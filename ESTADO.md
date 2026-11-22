@@ -1,3 +1,9 @@
+> **21 nov — auditoría de asociación (sin corrección aceptada):** `node simulator/tools/fusion_diagnostic.js 7 12` compara las asociaciones confirmadas con la verdad del simulador. En la semilla 7, a 6,11 s se asigna rojo a un punto a 5,9 cm del pilar verde; el juez acaba marcando paso incorrecto del rojo. En semilla 9 el verde no se ve en cámara durante la aproximación final. Experimentos rechazados: asociar por distancia estimada, desconfirmar colores contradictorios, y conservar brevemente cuadros anteriores introdujeron nuevos fallos; con `assoc_range_rel 0.2` y `assoc_range_abs_cm 5` el eslalon solo pasa 6 de 11 semillas (6–16), frente a 9 de 11 originales. Se conservan el firmware y el WASM previos. No se ha validado una solución.
+
+> **21 nov — frecuencia de cámara:** el simulador usa 71,4 FPS por defecto, medidos durante 120 s en el firmware de visión con `WRO_CAM_LINE_TOTAL=1500`. Se añadió esta opción al firmware integrado S3, cuyo rendimiento con visión y panel debe medirse. El enlace S3–P4 previsto será I²C, pero el código actual todavía implementa UART/USB; I²C y su frecuencia/latencia efectiva siguen pendientes de implementar y medir. En el eslalon Ackermann a 34 cm/s, con 30 FPS pasan semillas 6 y 7 y falla la 8; con 71,4 FPS pasan 6 y 8 y falla la 7. No queda validado el caso.
+
+> **21 nov — servo SCS0009 y eslalon:** los GPIO37 (TXD) y 38 (RXD) quedan asignados al módulo serial del servo; el S3 debe trasladarse a otros GPIO o a USB y su UART queda sin asignar. El modelo del servo en el simulador sigue siendo provisional: medir el retardo y la velocidad con el varillaje montado. El eslalon histórico diferencial con latencia P4 toca dos letreros a 34 cm/s; a 30 cm/s pasa el caso de regresión. En el Ackermann de 285 mm, con dos letreros y semilla 8 a 34 cm/s pasa el rojo por el lado incorrecto; no queda resuelto y no se debe dar por validada la navegación. Reproducir con `node simulator/tools/slalom_check.js 8`.
+
 # ESTADO del proyecto (actualizado 2026-11-11)
 
 > **Actualización del 10 nov 2026 (léela primero).** Todo lo de abajo que habla del parqueo de entrada es anterior. Lo nuevo:
@@ -189,7 +195,7 @@ El signo del giroscopio no se cambia solo con el robot armado.
 **Pendiente (necesita el robot / la mano):** girar el robot a mano para comprobar rumbo y signo del giroscopio; flashear el S3 (`S3 Robot`, ya compila con IDF 5.5.4) con su red WiFi en `S3 Robot/main/wifi_secrets.h`; motores y encoders al final.
 ## 10. Nota de lectura sobre el chasis Ackermann
 
-Las secciones 1-6 conservan resultados del chasis diferencial. Para el chasis actual (Ackermann, motor trasero de 800 rpm, servo MG90S) manda la
+Las secciones 1-6 conservan resultados del chasis diferencial. Para el chasis actual (Ackermann, motor trasero de 800 rpm, servo SCS0009, aun sin validar) manda la
 nota del 10-11 nov del principio, [`ACKERMANN.md`](ACKERMANN.md) y [`PENDIENTES_PARQUEO.md`](PENDIENTES_PARQUEO.md). Todo sigue siendo solo simulación:
 las medidas del chasis real (dimensiones, servo, encoder, velocidad frente a PWM) están sin tomar.
 

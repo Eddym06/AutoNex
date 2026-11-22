@@ -1,6 +1,7 @@
 /* Cuenta las repasadas (cambios de sentido) de la entrada al cajon y de la salida,
  * con la pose verdadera y la orden del firmware. Herramienta de medida y de regresion.
  *   node simulator/tests/parkentry.js [perfil] [modo] [segundos] [semillas]
+ * BODY_LENGTH_CM permite comparar longitudes sin cambiar el perfil; LOT_LENGTH_CM fija el cajon.
  * MAX_REVERSALS=3 exige las repasadas y resultado completo en cada ronda.
  * modo: entrada (arranca en la pista y aparca) | salida (arranca dentro del cajon) | ambos */
 const fs = require('node:fs'), path = require('node:path');
@@ -25,13 +26,14 @@ function reversals(seq) {
 }
 
 async function run(profile, mode, seconds, seeds) {
-  const robot = WRO.robot.PROFILES[profile];
+  const robot = Object.assign({}, WRO.robot.PROFILES[profile]);
+  if (process.env.BODY_LENGTH_CM) robot.bodyLength = Number(process.env.BODY_LENGTH_CM);
   const rows = [];
   for (const direction of (process.env.DIR ? [process.env.DIR] : ['ccw', 'cw'])) for (const seed of seeds) {
     const field = mode === 'ronda'
-      ? F.randomLayout(seed, { direction, signs: 0, parking: true, startInLot: true })
+      ? F.randomLayout(seed, { direction, signs: 0, parking: true, startInLot: true, robotLength: process.env.LOT_LENGTH_CM ? Number(process.env.LOT_LENGTH_CM) / 1.5 : undefined })
       : F.randomLayout(seed, { direction, signs: 0, parking: true,
-          startOnTrack: mode === 'entrada', startInLot: mode === 'salida' });
+          startOnTrack: mode === 'entrada', startInLot: mode === 'salida', robotLength: process.env.LOT_LENGTH_CM ? Number(process.env.LOT_LENGTH_CM) / 1.5 : undefined });
     const sim = new WRO.sim.Simulation(core, { field, seed, robot, mic: process.env.MIC === '1', ctrlConfig: process.env.EXACT === '1' ? 'park_exact_moves 1' : '' });
     const lot = field.lot, ccw = field.direction !== 'cw';
     const centre = (lot.a0 + lot.a1) / 2;
@@ -77,7 +79,7 @@ async function run(profile, mode, seconds, seeds) {
   const seeds = [];
   if (process.env.SEED) seeds.push(Number(process.env.SEED));
   else for (let i = 1; i <= n; i++) seeds.push(i);
-  if (profile === 'largo26' || profile === 'ackermann' || profile === 'differential17') {
+  if (profile === 'largo26' || profile === 'largo26d' || profile === 'ackermann' || profile === 'differential17') {
     const rows = await run(profile, mode, seconds, seeds);
     if (process.env.MAX_REVERSALS !== undefined) {
       const max = Number(process.env.MAX_REVERSALS);
@@ -89,7 +91,7 @@ async function run(profile, mode, seconds, seeds) {
     }
     console.log(`${profile}/${mode}: repasadas cmd=[${rows.map(r => r.cmd).join(',')}] verdad=[${rows.map(r => r.truth).join(',')}]`);
   } else {
-    console.error('perfil: largo26 | ackermann | differential17');
+    console.error('perfil: largo26 | largo26d | ackermann | differential17');
     process.exitCode = 2;
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });

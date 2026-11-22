@@ -1,4 +1,4 @@
-/* Prueba del perfil con dinamica (largo26d): servo MG90S y neumaticos que saturan con el peso detras.
+/* Prueba del perfil con dinamica (largo26d): servo provisional y neumaticos que saturan con el peso detras.
  *   node simulator/tests/test_robot_dynamics.js
  * Comprueba: (1) a baja velocidad coincide con el modelo cinematico; (2) el giro estacionario se queda por debajo del cinematico
  * cuando la aceleracion lateral se acerca a mu*g (subviraje: el eje delantero va ligero); (3) la aceleracion lateral nunca pasa de
@@ -53,7 +53,7 @@ for (const v of [60, 100, 140, 180]) {
   }
   console.log(`  servo: empieza a moverse a ${(tDelay * 1000).toFixed(0)} ms, llega a 29 grados a ${(t60 * 1000).toFixed(0)} ms`);
   ok(tDelay >= 0.018, 'el servo respeta el retardo de la orden');
-  ok(t60 > 0.08 && t60 < 0.25, 'recorrer 30 grados tarda como un MG90S cargado');
+  ok(t60 > 0.08 && t60 < 0.25, 'recorrer 30 grados respeta el modelo provisional de servo');
 }
 /* (5) traccion: arrancar a fondo y frenar, con y sin tope */
 {

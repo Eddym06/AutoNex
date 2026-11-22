@@ -1,5 +1,5 @@
 /* Banco de la trayectoria inteligente (IT): el planificador C (it_plan.c, en wasm) descubre la trayectoria y el perfil de velocidad
- * sobre el mapa de letreros, y un seguidor lo conduce con el robot del simulador CON dinamica (servo MG90S, neumaticos que saturan,
+ * sobre el mapa de letreros, y un seguidor lo conduce con el robot del simulador CON dinamica (servo provisional, neumaticos que saturan,
  * peso detras). El agarre se aprende vuelta a vuelta.
  *   node simulator/tools/it_lab.js [semillas=6] [--signs 3] [--laps 4] [--mu 0.8] [--grip0 0.6] [--noise 1] [--accel 350]
  *                                  [--vmax 150] [--map-err 0.9] [--out archivo.json]

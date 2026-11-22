@@ -134,7 +134,7 @@
         this.steer = Math.abs(this.v) > 1 ? Math.atan(yawRate * c.wheelbase / this.v) / DEG : 0;
       } else {
         let target = Math.max(-c.maxSteerDeg, Math.min(c.maxSteerDeg, this.cmd.steer));
-        /* Servo (MG90S): la orden llega con retardo (PWM de 50 Hz + electronica) y no se mueve por debajo de su zona muerta. */
+        /* Modelo del servo: retardo y zona muerta provisionales; medir el SCS0009 con el varillaje real. */
         if (c.steerDelayS > 0) {
           this.tNow = (this.tNow || 0) + dt;
           const q = this.steerQ || (this.steerQ = [[-1e9, this.steer]]);
@@ -251,22 +251,22 @@
   const PROFILES = {
     /* El vehiculo del equipo (perfil provisional, ver PERFIL_PROVISIONAL.md). */
     ackermann: DEFAULT_ROBOT,
-    /* Chasis medido del equipo: 260 x 130 mm, batalla 184,5 mm, rueda de 66 mm. Voladizos
-     * simetricos de 37,75 mm ((260 - 184,5) / 2). Es el mismo robot que `ackermann` en todo
+    /* Chasis del equipo: 285 x 130 mm, batalla 184,5 mm, rueda de 66 mm. Se conserva
+     * el voladizo trasero de 37,75 mm; los 25 mm adicionales se asignan delante. Es el mismo robot que `ackermann` en todo
      * lo demas; se separa para poder comparar y para que los planos puedan declararlo. */
     largo26: {
       motorModel: true,   /* velocidad y aceleracion salen del modelo del motor (MOTOR_RPM), ver sim.js */
-      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.775,
+      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
       wheelDiameterL: 6.6, wheelDiameterR: 6.6, maxSteerDeg: 40
     },
     /* Chasis anterior de 17 x 13 cm con traccion diferencial: los planos y las cifras
      * historicas se dibujaron para el. */
-    /* El mismo chasis con dinamica: servo MG90S (60 grados en 0,10-0,12 s sin carga a 4,8 V; cargado ~420 grados/s; el PWM de 50 Hz
-     * y la electronica suman ~20 ms; zona muerta ~0,5 grados) y neumaticos que saturan con el peso detras (62 % sobre el eje
+    /* El mismo chasis con dinamica: SCS0009 con parametros provisionales heredados del modelo anterior,
+     * pendientes de medir en el varillaje; neumaticos que saturan con el peso detras (62 % sobre el eje
      * trasero). TODO provisional: mu, reparto de peso y rigidez de curva se miden con el chasis montado (ver MEDICION_*). */
     largo26d: {
       motorModel: true,
-      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.775,
+      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
       wheelDiameterL: 6.6, wheelDiameterR: 6.6, maxSteerDeg: 40,
       steerRateDegS: 420, steerDelayS: 0.02, steerDeadbandDeg: 0.5,
       tire: { mu: 0.8, wr: 0.62, kc: 8, h: 4, kz: 0.38, vMin: 6 }

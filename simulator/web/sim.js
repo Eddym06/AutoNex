@@ -165,7 +165,10 @@
          * un sesgo de centimetros y la maniobra de salida se quedaria sin camino. */
         'park_lot_length_cm ' + (this.field.lot ? this.field.lot.length : 0)
       ].join('\n');
-      r = core.ctrlConfig(this.motorConfig + (this.p4 ? P4.config : '') + (o.ctrlConfig || '') + '\n' + venue + ackermann + '\n' + geometry);
+      /* El diferencial historico pierde holgura con la latencia medida del P4 a 34 cm/s.
+       * Arranca a 30 cm/s en ese perfil; una configuracion explicita puede sustituirlo. */
+      const diffP4 = this.p4 && rb.drive === 'differential' ? 'planner.speed_cm_s 30\n' : '';
+      r = core.ctrlConfig(this.motorConfig + (this.p4 ? P4.config : '') + diffP4 + (o.ctrlConfig || '') + '\n' + venue + ackermann + '\n' + geometry);
       if (!r.ok) throw new Error('configuracion del controlador: ' + r.error);
       core.ctrlInit();
       core.itWorkerBudget(this.p4 ? P4.itBudget : 250);

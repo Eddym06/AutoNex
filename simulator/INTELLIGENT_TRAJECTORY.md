@@ -25,7 +25,11 @@ de cada estación que minimiza el tiempo de vuelta.
 
 Si no hay plan válido (`why` ≠ 0) el llamador usa su respaldo: el controlador reactivo de siempre.
 
-## Servo MG90S (lo que se encontró y cómo se usa)
+## Dirección: SCS0009 y parámetros provisionales
+
+El vehículo usará un **SCS0009 serial**. Los valores de velocidad, retardo y zona muerta siguientes se heredaron del modelo del MG90S; no son mediciones del SCS0009 ni de su varillaje. Se conservan para no inventar una calibración. El P4 usa el controlador serial documentado en [STEERING_SCS0009.md](../LIDAR%20System/p4_firmware/STEERING_SCS0009.md).
+
+### Referencia histórica del MG90S
 
 | Dato | Valor encontrado | Fuente |
 | --- | --- | --- |
