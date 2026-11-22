@@ -120,6 +120,16 @@ Rondas 1–8 (16 pruebas) y 1–8 + 21–22 (20 pruebas) con las guardas de parq
 | A0M0m15 producción con holgura 1,5 | 20/20 | 0 | — |
 
 Las dos guardas son de la ruta de parqueo de producción, no del experimento: `PARK_ENTRY_CHECK_MARGIN_CM` (holgura con la que se comprueba cada arco del plan de entrada, `wro_controller.c:1205`) y `PARK_ACQ_MIN_WALL/SCORE` (mínimo del ajuste de la adquisición, `park_localize.c:9`). El binario `controller_v3.wasm` es exactamente el C de v2 con esas tres definiciones; en el eslalon da lo mismo que v2 (11/11, 11,73 secciones), porque ninguna de las dos guardas interviene en pista.
+
+Barrido de decisión sobre el **controlador de producción**, semillas 21–32 (24 rondas), con `reversals` (repasadas: cambios de sentido por encima de 2 cm/s en `PARKING`, mismo criterio que `simulator/tests/parkentry.js`):
+
+| holgura de arco | umbral de adquisición | completas | repasadas | contactos |
+|---|---|---|---|---|
+| 0,75 (actual) | 50/50 (actual) | 22/24 | 194 (8,08 de media) | 19 (semilla 23 antihoraria) |
+| 1,5 | 50/50 | 23/24 | 194 (8,08) | **0** |
+| 1,5 | 65/65 (`controller_v3` en la 28) | 24/24 en 21–22 y 28 | 8–9 por ronda | 0 |
+
+La holgura mayor no cuesta repasadas en esta muestra y quita todos los roces; el único fallo que queda con ella es el parqueo de la semilla 28 horaria, que arregla el umbral de adquisición.
 Conclusiones que sostienen los datos:
 
 1. **La asociación sola es la que empeora el eslalon** (9/11 → 6/11) y **no cambia ninguna

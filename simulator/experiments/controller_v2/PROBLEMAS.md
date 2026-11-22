@@ -30,11 +30,17 @@ confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.js
   bueno (`wall_hits = 117`, error de `u` 1,3 cm); también pasa la semilla 5 horaria. Las
   rondas 1–8 y 21–22 con el controlador de producción y 65/65 pasan todas (20 de 20) y con v2
   19 de 20 (el fallo que queda es el contacto de pared del apartado 1b, no el parqueo).
-- **Pendiente:** decidir si el umbral sube en producción (afecta también al controlador
-  actual) y repetir el barrido de rondas que sostiene el valor 50/50 en `ESTADO.md`
-  (48 de 48 con 62 puntos) antes de cambiarlo. Combinado con la guarda del apartado 1b, la
-  candidata `controller_v3.wasm` deja las 20 rondas en 20 de 20 sin contactos; el experimento
-  deja el umbral de producción intacto.
+- **Barrido de 24 rondas (semillas 21–32, controlador de producción, este banco):** con el
+  umbral en 50/50 el fallo de la semilla 28 horaria sigue ahí (44 puntos, sin parqueo) y
+  aparece un roce de pared en la 23 antihoraria; con 65/65 la semilla 28 (los dos sentidos)
+  acaba en 62 puntos con parqueo completo. Las repasadas no cambian: 194 en 24 rondas
+  (8,08 de media) con los dos umbrales.
+- **Recomendación:** subir a 65/65 combinado con la holgura de arco del apartado 1b (es lo que
+  hace `controller_v3.wasm`). No se ha tocado el C de producción: el valor 50/50 viene del
+  barrido de 48 rondas de `ESTADO.md` (16 nov), que no se ha repetido con este método. Ojo: las
+  cifras absolutas de este banco no son las del comentario de `wro_controller.c:1205`
+  (122 repasadas y 24 completas), porque el escenario no es el mismo; la comparación válida es
+  entre las dos configuraciones medidas aquí.
 
 ## 1b. Roce con la pared al aparcar (causa localizada; cerrado con la candidata v3)
 
@@ -51,11 +57,15 @@ confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.js
   cambia el plan. La guarda que sí manda es `PARK_ENTRY_CHECK_MARGIN_CM` (holgura con la que
   se comprueba cada arco del plan de entrada, `wro_controller.c:1205`, valor 0,75).
 - **Corrección medida:** con `PARK_ENTRY_CHECK_MARGIN_CM=1.5f` el roce desaparece (0
-  contactos, 62 puntos) y las 20 rondas de 1–8 y 21–22 quedan sin un solo contacto.
-- **Pendiente:** repetir el barrido de 24 rondas que fijó 0,75 (comentario en
-  `wro_controller.c:1205`) antes de subirlo en producción. En este banco, producción con 1,5
-  también pasa 20 de 20, así que no se ha visto coste en aprobados, pero no se ha medido el
-  coste en repasadas.
+  contactos, 62 puntos). **Barrido de 24 rondas (semillas 21–32, controlador de producción,
+  este banco):** con 0,75 hay **19 contactos** en un roce de la semilla 23 antihoraria y 22 de
+  24 rondas completas; con 1,5 hay **0 contactos** y 23 de 24 completas, y las repasadas son
+  las mismas (194 en 24 rondas, 8,08 de media), así que en esta muestra la holgura mayor no
+  cuesta repasadas. El único fallo que queda con 1,5 es el parqueo de la semilla 28 horaria,
+  que arregla el umbral del apartado 1.
+- **Pendiente:** decidir el cambio en producción; la comparación con el barrido original de
+  24 rondas que fijó 0,75 (122 repasadas, 24 completas, 0 contactos) no es directa porque el
+  escenario de medida no es el mismo.
 
 ## 2. Menor avance en el eslalon (descompuesto; con significación al ampliar la muestra)
 

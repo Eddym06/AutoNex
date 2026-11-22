@@ -53,11 +53,28 @@ async function load(mode) {
       const base = kind === 'ronda' ? 'it_enabled 1' : '';
       const sim = new W.sim.Simulation(core, { field, seed, robot: W.robot.PROFILES.largo26d,
         ctrlConfig: [base, extra].filter(Boolean).join('\n') });
+      /* Repasadas: cambios de sentido con movimiento durante el parqueo, con el mismo criterio
+       * que simulator/tests/parkentry.js (por debajo de 2 cm/s el motor no arranca). */
+      const speeds = [];
+      const tick = sim.tick.bind(sim);
+      sim.tick = () => {
+        const r = tick();
+        const c = sim.cmd;
+        if (c && (c.phase === 'PARKING' || c.phase === 'PARK_EXIT')) speeds.push(c.speed);
+        return r;
+      };
       const r = sim.run(kind === 'ronda' ? 180 : 45);
+      let reversals = 0, lastSign = 0;
+      for (const s of speeds) {
+        if (Math.abs(s) < 2.0) continue;
+        const sign = s > 0 ? 1 : -1;
+        if (lastSign && sign !== lastSign) reversals++;
+        lastSign = sign;
+      }
       const contacts = r.contacts.wall + r.contacts.sign + r.contacts.limiter;
       const ok = kind === 'ronda' ? r.endReason === 'finished' && r.parking === 'full' && r.points === 62 && !contacts && !r.violations.length
         : r.sections >= 4 && !contacts && !r.violations.length;
-      console.log(JSON.stringify({ mode, kind, seed, direction, ok, end: r.endReason, points: r.points, seconds: +sim.t.toFixed(2), sections: r.sections, parking: r.parking, contacts: r.contacts, violations: r.violations }));
+      console.log(JSON.stringify({ mode, kind, seed, direction, ok, end: r.endReason, points: r.points, seconds: +sim.t.toFixed(2), sections: r.sections, parking: r.parking, reversals, contacts: r.contacts, violations: r.violations }));
     }
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });
