@@ -1,0 +1,2 @@
+{"mode":"base","kind":"ronda","seed":22,"direction":"ccw","ok":true,"end":"finished","points":62,"seconds":82.71,"sections":24,"parking":"full","contacts":{"wall":0,"limiter":0,"sign":0},"violations":[]}
+{"mode":"base","kind":"ronda","seed":22,"direction":"cw","ok":true,"end":"finished","points":62,"seconds":74.51,"sections":24,"parking":"full","contacts":{"wall":0,"limiter":0,"sign":0},"violations":[]}
