@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('factorial', 'umbrales', 'puerta', 'verificar')] [string]$Set = 'factorial',
+    [ValidateSet('factorial', 'umbrales', 'puerta', 'maniobra', 'verificar')] [string]$Set = 'factorial',
     [int]$First = 6,
     [int]$Last = 16,
     [ValidateSet('slalom', 'ronda')] [string]$Kind = 'slalom'
@@ -29,10 +29,13 @@ $HI = 'const float hi = r * 1.25f + 8.0f;'
 
 function New-VariantSource {
     param([string]$Base, [string]$Name, [hashtable]$Replace)
-    $text = [System.IO.File]::ReadAllText((Join-Path $here $Base))
+    # El C del repositorio puede estar en CRLF: se normaliza a LF antes de sustituir
+    # para que los textos buscados (escritos con saltos LF) coincidan siempre.
+    $text = [System.IO.File]::ReadAllText((Join-Path $here $Base)).Replace("`r`n", "`n")
     foreach ($key in $Replace.Keys) {
-        if (-not $text.Contains($key)) { throw "No se encontro el texto a sustituir en $Base : $key" }
-        $text = $text.Replace($key, $Replace[$key])
+        $k = $key.Replace("`r`n", "`n")
+        if (-not $text.Contains($k)) { throw "No se encontro el texto a sustituir en $Base : $k" }
+        $text = $text.Replace($k, $Replace[$key].Replace("`r`n", "`n"))
     }
     $path = Join-Path $variants $Name
     [System.IO.File]::WriteAllText($path, $text)
@@ -83,17 +86,62 @@ switch ($Set) {
             $configs += @{ name = $v.tag; map = 'local_obstacle_map_v2.c'; ctrl = $src }
         }
     }
+    'maniobra' {
+        # Acotar la maniobra de observacion (apartado 1b): el roce con la pared de la
+        # semilla 7 antihoraria ocurre en PARKING, y la pose con la que se llega
+        # depende de la maniobra. Dos guardas candidatas:
+        #   sp  = no mirar pilares cuando ya se ha visto el cajon (trace_park_seen)
+        #   arc = no girar si el arco barrido no tiene holgura lateral
+        $GATE_SP = '!c->corner_active && c->debug.pass_cm >= 35.0f) {'
+        $GATE_SP_NEW = '!c->corner_active && c->debug.pass_cm >= 35.0f && !c->trace_park_seen) {'
+        # El bloque tal cual esta en wro_controller_v2.c (cinco lineas, sin salto final).
+        $BLOCK = @(
+            '            if (heading * sign < 15.0f) {'
+            '                out->steer_deg = fmaxf(-pc->steer_hard_deg, fminf(pc->steer_hard_deg, out->steer_deg + sign * 8.0f));'
+            '                if (out->speed_cm_s > 22.0f) out->speed_cm_s = 22.0f;'
+            '                out->yaw_rate_dps = out->speed_cm_s * tanf(out->steer_deg * DEG_TO_RAD) / pc->wheelbase_cm * RAD_TO_DEG;'
+            '            }'
+        ) -join "`n"
+        $ARC = {
+            param([string]$cm)
+            @(
+                '            if (heading * sign < 15.0f) {'
+                '                const float steer = fmaxf(-pc->steer_hard_deg, fminf(pc->steer_hard_deg, out->steer_deg + sign * 8.0f));'
+                '                /* Holgura lateral: no mirar el pilar si el arco barre la pared. */'
+                "                if (local_planner_arc_clear(&c->map, pc, steer, $cm)) {"
+                '                    out->steer_deg = steer;'
+                '                    if (out->speed_cm_s > 22.0f) out->speed_cm_s = 22.0f;'
+                '                    out->yaw_rate_dps = out->speed_cm_s * tanf(out->steer_deg * DEG_TO_RAD) / pc->wheelbase_cm * RAD_TO_DEG;'
+                '                }'
+                '            }'
+            ) -join "`n"
+        }
+        $srcSp = New-VariantSource -Base 'wro_controller_v2.c' -Name 'ctrl_gate_sp.c' -Replace @{ $GATE_SP = $GATE_SP_NEW }
+        $configs += @{ name = 'Gsp'; map = 'local_obstacle_map_v2.c'; ctrl = $srcSp }
+        foreach ($cm in @('30.0f', '45.0f')) {
+            $src = New-VariantSource -Base 'wro_controller_v2.c' -Name ("ctrl_gate_arc$($cm.Substring(0,2)).c") -Replace @{ $BLOCK = (& $ARC $cm) }
+            $configs += @{ name = "Garc$($cm.Substring(0,2))"; map = 'local_obstacle_map_v2.c'; ctrl = $src }
+        }
+        $srcBoth = New-VariantSource -Base 'wro_controller_v2.c' -Name 'ctrl_gate_sparc.c' -Replace @{
+            $GATE_SP = $GATE_SP_NEW
+            $BLOCK = (& $ARC '45.0f')
+        }
+        $configs += @{ name = 'GspArc'; map = 'local_obstacle_map_v2.c'; ctrl = $srcBoth }
+    }
     'verificar' {
-        # Recompila los dos binarios versionados y comprueba que salen identicos byte a
-        # byte: si no, el experimento medido y el C no son el mismo codigo.
+        # Recompila los binarios versionados y comprueba que salen identicos byte a byte:
+        # si no, el experimento medido y el C no son el mismo codigo. v3 es v2 con las
+        # guardas de parqueo (holgura de arco 1,5 cm y adquisicion 65/65).
         $pairs = @(
-            @{ wasm = 'controller_v2.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c' },
-            @{ wasm = 'controller_v1.wasm'; map = 'local_obstacle_map_v1.c'; ctrl = 'wro_controller_v1.c' }
+            @{ wasm = 'controller_v2.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'; define = @() },
+            @{ wasm = 'controller_v1.wasm'; map = 'local_obstacle_map_v1.c'; ctrl = 'wro_controller_v1.c'; define = @() },
+            @{ wasm = 'controller_v3.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'
+               define = @('PARK_ENTRY_CHECK_MARGIN_CM=1.5f', 'PARK_ACQ_MIN_WALL=65', 'PARK_ACQ_MIN_SCORE=65.0f') }
         )
         $fail = 0
         foreach ($p in $pairs) {
             $out = Join-Path $variants "recompilado_$($p.wasm)"
-            & (Join-Path $here 'build.ps1') -Map $p.map -Controller $p.ctrl -Out $out | Out-Null
+            & (Join-Path $here 'build.ps1') -Map $p.map -Controller $p.ctrl -Out $out -Define $p.define | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Fallo al recompilar $($p.wasm)" }
             $a = (Get-FileHash -Algorithm SHA256 $out).Hash
             $b = (Get-FileHash -Algorithm SHA256 (Join-Path $here $p.wasm)).Hash

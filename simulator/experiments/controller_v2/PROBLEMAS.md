@@ -4,7 +4,7 @@ Cada apartado dice qué está comprobado, con qué comando se reproduce y qué f
 mediciones de este documento salen del banco de este directorio sobre el estado
 confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.jsonl`.
 
-## 1. El parqueo falla en una ronda completa (causa localizada, corrección pendiente de decisión)
+## 1. El parqueo falla en una ronda completa (causa localizada; cerrado con la candidata v3)
 
 - **Reproducción:** `node simulator/experiments/controller_v2/benchmark.js v2 22 22 ronda`
   (dirección `ccw`), o `A0M1` en el factorial.
@@ -32,21 +32,30 @@ confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.js
   19 de 20 (el fallo que queda es el contacto de pared del apartado 1b, no el parqueo).
 - **Pendiente:** decidir si el umbral sube en producción (afecta también al controlador
   actual) y repetir el barrido de rondas que sostiene el valor 50/50 en `ESTADO.md`
-  (48 de 48 con 62 puntos) antes de cambiarlo. Mientras tanto el experimento deja el
-  umbral de producción intacto.
+  (48 de 48 con 62 puntos) antes de cambiarlo. Combinado con la guarda del apartado 1b, la
+  candidata `controller_v3.wasm` deja las 20 rondas en 20 de 20 sin contactos; el experimento
+  deja el umbral de producción intacto.
 
-## 1b. La maniobra roza la pared en la semilla 7 antihoraria (abierto)
+## 1b. Roce con la pared al aparcar (causa localizada; cerrado con la candidata v3)
 
-- **Observado:** `benchmark.js v2 7 7 ronda` (y `A1M1q`, con el umbral ya a 65/65): 62 puntos y
-  parqueo completo, pero **5 contactos con la pared** y por tanto ronda no válida. Producción,
-  en el mismo caso, 0 contactos.
-- **Lo que descarta:** no es la adquisición del cajón (parquea y puntúa bien) ni el umbral de
-  65/65 (el fallo sigue con él). Apunta a la corrección de rumbo de la maniobra: mueve el
-  volante hacia el pilar sin comprobar la holgura lateral de ese lado.
-- **Pendiente:** registrar en qué instante y en qué tramo ocurren los 5 contactos (la traza de
-  la ronda con `trace_ronda.js v2 7 ccw 180 0,2` da la posición real) y acotar el giro con
-  `local_obstacle_map_unlabeled_pillar` o con `arcClear` antes de aplicarlo.
-- **Criterio de corrección:** cero contactos en esta ronda sin perder las que hoy pasan.
+- **Observado:** `benchmark.js v2 7 7 ronda` en sentido antihorario: 62 puntos y parqueo
+  completo, pero **5 contactos con la pared** y ronda no válida. Producción, en el mismo
+  caso, 0 contactos. El umbral 65/65 del apartado 1 no lo cambia.
+- **Traza:** `trace_ronda.js v2 7 ccw 180 0,2`. Los cinco contactos son **un solo roce de
+  0,06 s** (cinco pasos de física) a t ≈ 72,5 s, siempre en el mismo punto: a **7,4 cm de la
+  pared** y con el coche a 20–40° respecto a ella, en fase `PARKING` con 30° de volante. No
+  ocurre en la fase `RUN`, así que **no es el giro de la maniobra de observación**: es el
+  plan de entrada al cajón el que pasa por esa esquina.
+- **Lo que no funciona:** acotar el giro de la maniobra con `local_planner_arc_clear` (30 y
+  45 cm) no cambia nada (la maniobra no se ejecuta aparcando); y `park_margin_cm` (2 cm) no
+  cambia el plan. La guarda que sí manda es `PARK_ENTRY_CHECK_MARGIN_CM` (holgura con la que
+  se comprueba cada arco del plan de entrada, `wro_controller.c:1205`, valor 0,75).
+- **Corrección medida:** con `PARK_ENTRY_CHECK_MARGIN_CM=1.5f` el roce desaparece (0
+  contactos, 62 puntos) y las 20 rondas de 1–8 y 21–22 quedan sin un solo contacto.
+- **Pendiente:** repetir el barrido de 24 rondas que fijó 0,75 (comentario en
+  `wro_controller.c:1205`) antes de subirlo en producción. En este banco, producción con 1,5
+  también pasa 20 de 20, así que no se ha visto coste en aprobados, pero no se ha medido el
+  coste en repasadas.
 
 ## 2. Menor avance en el eslalon (descompuesto; con significación al ampliar la muestra)
 

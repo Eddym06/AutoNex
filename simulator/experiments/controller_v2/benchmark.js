@@ -40,6 +40,9 @@ async function load(mode) {
 }
 (async () => {
   const mode = process.argv[2] || 'base', first = Number(process.argv[3] || 6), last = Number(process.argv[4] || first), kind = process.argv[5] || 'slalom';
+  /* Extra de configuracion separado por ';' (por ejemplo "park_margin_cm 2") para
+   * medir un parametro de produccion sin recompilar. */
+  const extra = (process.argv[6] || '').split(';').map(s => s.trim()).filter(Boolean).join('\n');
   if (!Number.isInteger(first) || !Number.isInteger(last) || first > last || !['slalom', 'ronda'].includes(kind)) throw Error('argumentos invalidos');
   const core = await load(mode);
   for (let seed = first; seed <= last; seed++) {
@@ -47,7 +50,9 @@ async function load(mode) {
       const field = kind === 'slalom'
         ? W.field.create({ direction, signs: [{ color: 'green', x: 100, z: -30 }, { color: 'red', x: 100, z: 25 }] })
         : W.field.randomLayout(seed, { direction, signs: 5, parking: true, startInLot: true, feasible: true, allowGates: false });
-      const sim = new W.sim.Simulation(core, { field, seed, robot: W.robot.PROFILES.largo26d, ctrlConfig: kind === 'ronda' ? 'it_enabled 1' : '' });
+      const base = kind === 'ronda' ? 'it_enabled 1' : '';
+      const sim = new W.sim.Simulation(core, { field, seed, robot: W.robot.PROFILES.largo26d,
+        ctrlConfig: [base, extra].filter(Boolean).join('\n') });
       const r = sim.run(kind === 'ronda' ? 180 : 45);
       const contacts = r.contacts.wall + r.contacts.sign + r.contacts.limiter;
       const ok = kind === 'ronda' ? r.endReason === 'finished' && r.parking === 'full' && r.points === 62 && !contacts && !r.violations.length

@@ -39,10 +39,33 @@ function truth(p, lot, ccw) {
   const sim = new W.sim.Simulation(core, { field, seed, robot: W.robot.PROFILES.largo26d, ctrlConfig: 'it_enabled 1' });
   console.log(JSON.stringify({ mode, seed, direction, axis: lot.axis, a0: lot.a0, a1: lot.a1, length: lot.length,
     wallCoord: lot.wallCoord, innerCoord: lot.innerCoord, robot: sim.robot.cfg.bodyLength, fps: sim.camCfg.fps }));
-  let lastPhase = null, last = -1, plans = 0, lastPlans = -1;
+  let lastPhase = null, last = -1, plans = 0, lastPlans = -1, seen = false;
+  /* Contactos con instante y posicion: el juez los recibe en cada paso. Sin esto solo
+   * se ve el total al final y no se puede localizar el tramo. */
+  const contacts = [];
+  const judgeUpdate = sim.judge.update.bind(sim.judge);
+  sim.judge.update = (t, robot, body, events, done) => {
+    for (const e of events) {
+      if (e.kind !== 'wall' && e.kind !== 'limiter' && e.kind !== 'sign') continue;
+      const c = sim.cmd || {};
+      contacts.push({ t: +t.toFixed(2), kind: e.kind, x: +robot.x.toFixed(1), z: +robot.z.toFixed(1),
+        yaw: +(robot.yaw * 180 / Math.PI).toFixed(0), v: +(robot.v || 0).toFixed(0),
+        phase: c.phase, action: c.action, steer: +(c.steer || 0).toFixed(1) });
+      console.log(`t=${t.toFixed(2)} CONTACTO ${e.kind} pos=(${robot.x.toFixed(1)}, ${robot.z.toFixed(1)}) rumbo=${(robot.yaw * 180 / Math.PI).toFixed(0)} v=${(robot.v || 0).toFixed(0)} ${c.phase}/${c.action} volante=${(c.steer || 0).toFixed(1)}`);
+    }
+    return judgeUpdate(t, robot, body, events, done);
+  };
   while (sim.t < seconds && !sim.finished) {
     sim.tick();
     const c = sim.cmd || {};
+    if (!seen) {
+      const s0 = core.traceParking();
+      if (s0.seen) {
+        seen = true;
+        const t = truth(sim.robot.pose(), lot, ccw);
+        console.log(`t=${sim.t.toFixed(2)} CAJON VISTO verdad(u=${t.u.toFixed(1)}, w=${t.w.toFixed(1)}, th=${t.theta.toFixed(1)}) fase=${c.phase}/${c.action} v=${sim.robot.v.toFixed(0)}`);
+      }
+    }
     const park = c.phase === 'PARK_SEARCH' || c.phase === 'PARKING' || c.phase === 'PARK_EXIT';
     if (c.phase !== lastPhase) {
       lastPhase = c.phase;
@@ -62,4 +85,5 @@ function truth(p, lot, ccw) {
   const r = sim.result();
   console.log(JSON.stringify({ fin: { end: r.endReason, points: r.points, sections: r.sections, parking: r.parking,
     seconds: +sim.t.toFixed(2), contacts: r.contacts, violations: r.violations.map(v => v.kind + '@' + v.t.toFixed(1)) } }));
+  if (contacts.length) console.log(JSON.stringify({ contactos: contacts }));
 })().catch(e => { console.error(e); process.exitCode = 1; });

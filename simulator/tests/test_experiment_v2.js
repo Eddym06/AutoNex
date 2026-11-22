@@ -9,7 +9,7 @@ const { load, W } = require(path.join(exp, 'loader.js'));
 (async () => {
   /* --- 1. Manifiesto: el binario es el que se compilo y sus fuentes no han cambiado ---
    * Si falla, la medicion guardada en *.jsonl no se corresponde con este arbol. */
-  for (const wasm of ['controller_v1.wasm', 'controller_v2.wasm']) {
+  for (const wasm of ['controller_v1.wasm', 'controller_v2.wasm', 'controller_v3.wasm']) {
     const v = manifest.verify(path.join(exp, wasm));
     assert.equal(v.status, 'ok', wasm + ': ' + v.status + ' ' + [...v.sources_changed, ...v.sources_missing].join(', ') +
       ' (recompila con build.ps1 y vuelve a medir el banco)');

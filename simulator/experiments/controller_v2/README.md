@@ -18,8 +18,12 @@ producción.
   guardas de rumbo y sin la puerta de avance. **No es el controlador original**: v1 es
   producción + maniobra, y su mapa es byte a byte idéntico a `local_obstacle_map_v2.c`
   (la única diferencia entre v1 y v2 está en el controlador). Se conserva como histórico.
-- `controller_v1.wasm` y `controller_v2.wasm`: binarios separados de la prueba; no tocan
-  `simulator/web/wro_core.wasm`. Cada uno tiene su `<wasm>.manifest.json`.
+- `controller_v1.wasm`, `controller_v2.wasm` y `controller_v3.wasm`: binarios separados de
+  la prueba; no tocan `simulator/web/wro_core.wasm`. Cada uno tiene su
+  `<wasm>.manifest.json`. **v3 es v2 con las guardas de parqueo** que cierran los dos
+  fallos de ronda: el mismo C de v2 compilado con
+  `-DPARK_ENTRY_CHECK_MARGIN_CM=1.5f -DPARK_ACQ_MIN_WALL=65 -DPARK_ACQ_MIN_SCORE=65.0f`
+  (el manifiesto anota las definiciones).
 - `benchmark.js`, `sweep.ps1`, `report.js`, `trace_ronda.js`, `measure_cost.ps1`,
   `manifest.js`, `loader.js` y `build.ps1`: banco, variantes, resumen estadístico, traza
   de la ronda, coste en el PC, manifiesto, cargador y compilación.
@@ -104,15 +108,18 @@ Rondas (semillas 21 y 22, dos sentidos):
 | A0M1n maniobra sin tope | 4/4 | — |
 | A1M1n las dos sin tope | 4/4 | — |
 
-Rondas 1–8 (16 pruebas) y 1–8 + 21–22 con el umbral de adquisición a 65/65 (20 pruebas):
+Rondas 1–8 (16 pruebas) y 1–8 + 21–22 (20 pruebas) con las guardas de parqueo:
 
-| variante | aprobadas | fallos |
-|---|---|---|
-| A0M0 producción (50/50) | 16/16 | — |
-| A1M1 v2 (50/50) | 14/16 | semilla 5 horaria: 44 puntos sin parqueo; semilla 7 antihoraria: 5 contactos con la pared |
-| A0M0q producción (65/65) | 20/20 | — |
-| A1M1q v2 (65/65) | 19/20 | semilla 7 antihoraria: los mismos 5 contactos |
+| variante | aprobadas | contactos de pared | fallos |
+|---|---|---|---|
+| A0M0 producción (0,75 / 50-50) | 16/16 en 1–8 | 0 | — |
+| A1M1 v2 (0,75 / 50-50) | 14/16 | 5 | semilla 5 horaria: 44 puntos sin parqueo; semilla 7 antihoraria: los 5 contactos |
+| A0M0q producción (65/65) | 20/20 | 0 | — |
+| M15 v2 con holgura de arco 1,5 | 18/20 | 0 | sin parqueo en 5 horaria y 22 antihoraria |
+| **controller_v3** (holgura 1,5 + 65/65) | **20/20** | **0** | — |
+| A0M0m15 producción con holgura 1,5 | 20/20 | 0 | — |
 
+Las dos guardas son de la ruta de parqueo de producción, no del experimento: `PARK_ENTRY_CHECK_MARGIN_CM` (holgura con la que se comprueba cada arco del plan de entrada, `wro_controller.c:1205`) y `PARK_ACQ_MIN_WALL/SCORE` (mínimo del ajuste de la adquisición, `park_localize.c:9`). El binario `controller_v3.wasm` es exactamente el C de v2 con esas tres definiciones; en el eslalon da lo mismo que v2 (11/11, 11,73 secciones), porque ninguna de las dos guardas interviene en pista.
 Conclusiones que sostienen los datos:
 
 1. **La asociación sola es la que empeora el eslalon** (9/11 → 6/11) y **no cambia ninguna
