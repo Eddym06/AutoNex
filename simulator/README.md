@@ -64,12 +64,22 @@ node simulator\tests\test_axle_encoder.js   # encoder de eje y reducción extern
 node simulator\tests\test_parking_exit.js   # salida del cajón, 6 combinaciones sentido/semilla
 node simulator\tests\test_parking_entry.js  # entrada al cajón: repasadas contadas y acotadas
 node simulator\tests\test_ui_smoke.js       # la interfaz arranca
+node simulator\tests\test_experiment_v2.js # controlador experimental: manifiesto de fuentes y caso de regresión
 node simulator\tests\test_missions.js       # rondas completas (minutos)
 python simulator\sequence_simulation.py     # secuencias de visión (129 comprobaciones) -> build\sequence-simulation\report.html
 ```
 
 `Vision System\tools\simulate.ps1` ejecuta las pruebas en C y todas las de arriba
 en orden (`-Quick` se salta las rondas completas).
+
+## Controlador experimental de dirección
+
+En [`experiments/controller_v2/`](experiments/controller_v2/README.md) hay una variante
+**aislada** del controlador (asociación cámara–LiDAR distinta y una maniobra para mirar
+pilares sin color) con su banco emparejado, sus resultados y los problemas abiertos. No
+está habilitada en el firmware del P4 y no sustituye al controlador de producción: sus
+binarios se compilan aparte con `experiments/controller_v2/build.ps1` y el banco los carga
+sin tocar `web/wro_core.wasm`.
 
 Herramientas de depuración en `simulator/tests/` (`batch.js`, `scenario.js`, `inspect.js`, `planat.js`, `mapdump.js`…): ejecutan lotes de diseños aleatorios o muestran el mapa/plan en un instante dado.
 

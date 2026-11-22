@@ -1,3 +1,9 @@
+param(
+    [string]$Map = 'local_obstacle_map_v2.c',
+    [string]$Controller = 'wro_controller_v2.c',
+    [string]$Out = 'controller_v2.wasm',
+    [string[]]$Define = @()
+)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $sdk = Get-ChildItem (Join-Path $repo 'simulator/.toolchain') -Directory -Filter 'wasi-sdk-*' | Select-Object -First 1
@@ -8,19 +14,31 @@ $orch = Join-Path $repo 'LIDAR System/orchestrator'
 $vision = Join-Path $repo 'Vision System/main'
 $shared = Join-Path $repo 'shared'
 $mic = Join-Path $repo 'Motor Control/MIC'
-$sources = @(
- (Join-Path $repo 'simulator/wasm/core_api.c'), (Join-Path $orch 'p4_runtime.c'),
- (Join-Path $lidar 'park_ackermann.c'), (Join-Path $mic 'mic.c'),
- (Join-Path $lidar 'trace_map.c'), (Join-Path $lidar 'trace_parking.c'), (Join-Path $PSScriptRoot 'local_obstacle_map_v2.c'),
- (Join-Path $lidar 'camera_table_receiver.c'), (Join-Path $lidar 'imu_yaw.c'), (Join-Path $PSScriptRoot 'wro_controller_v2.c'),
- (Join-Path $lidar 'park_planner.c'), (Join-Path $lidar 'park_localize.c'), (Join-Path $lidar 'odometry.c'),
- (Join-Path $lidar 'race_line.c'), (Join-Path $lidar 'it_plan.c'), (Join-Path $lidar 'arena_localizer.c'),
- (Join-Path $vision 'vision.c'), (Join-Path $vision 'vision_table.c'),
- (Join-Path $shared 'sensor_table_protocol.c'), (Join-Path $shared 'config_fields.c')
-)
-$output = Join-Path $PSScriptRoot 'controller_v2.wasm'
+# Las rutas relativas se buscan primero junto a este script (las copias del
+# experimento) y despues en la raiz del repositorio (el C de produccion), de modo
+# que el mismo script compila una variante sin tocar los archivos de por medio.
+function Resolve-Source([string]$p) {
+    if ([System.IO.Path]::IsPathRooted($p)) { return $p }
+    foreach ($base in @($PSScriptRoot, $repo)) {
+        $candidate = Join-Path $base $p
+        if (Test-Path $candidate) { return $candidate }
+    }
+    throw "No existe la fuente: $p"
+}
+$mapFull = Resolve-Source $Map
+$ctrlFull = Resolve-Source $Controller
+$outFull = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $PSScriptRoot $Out }
+# La lista de unidades vive en manifest.js: una sola definicion para compilar y para
+# la huella de fuentes (antes solo existia aqui y el binario no tenia manifiesto).
+$sources = @(& node (Join-Path $PSScriptRoot 'manifest.js') --sources $mapFull $ctrlFull | Where-Object { $_ })
+if ($LASTEXITCODE -ne 0 -or $sources.Count -lt 2) { throw 'Fallo al enumerar las fuentes del controlador experimental' }
 $flags = @('--target=wasm32-wasi','-O2','-std=c11','-Wall','-Wextra','-Werror','-nostartfiles',
- '-Wl,--no-entry','-Wl,-z,stack-size=262144','-Wl,--strip-all','-I',$lidar,'-I',$orch,'-I',$vision,'-I',$shared,'-I',$mic)
-& $clang @flags @sources -o $output -lm
+    '-Wl,--no-entry','-Wl,-z,stack-size=262144','-Wl,--strip-all','-I',$lidar,'-I',$orch,'-I',$vision,'-I',$shared,'-I',$mic)
+# -Define permite medir una constante de produccion (por ejemplo el umbral de la
+# adquisicion del cajon) sin tocar el C: el manifiesto anota las definiciones.
+$flags += @($Define | Where-Object { $_ } | ForEach-Object { "-D$_" })
+& $clang @flags @sources -o $outFull -lm
 if ($LASTEXITCODE -ne 0) { throw 'Fallo al compilar el controlador experimental' }
-Write-Host "Controlador experimental: $output"
+& node (Join-Path $PSScriptRoot 'manifest.js') --write $outFull $mapFull $ctrlFull @($Define | Where-Object { $_ })
+if ($LASTEXITCODE -ne 0) { throw 'Fallo al escribir el manifiesto de fuentes' }
+Write-Host "Controlador experimental: $outFull"

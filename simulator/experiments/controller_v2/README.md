@@ -1,26 +1,149 @@
 # Controlador experimental v2
 
-Prototipo aislado para comparar asociación cámara–LiDAR y observación activa de pilares. Conserva los archivos y el binario del controlador original. Reutiliza el resto de módulos de producción: no es un controlador independiente ni está habilitado en el firmware del P4.
+Prototipo **aislado** para comparar asociación cámara–LiDAR y observación activa de
+pilares. Reutiliza el resto de módulos de producción: no es un controlador
+independiente ni está habilitado en el firmware del P4. No sustituye al controlador de
+producción.
 
-- `local_obstacle_map_v2.c`: asociación con filtro de distancia asimétrico y puntuación por distancia y ángulo. Los umbrales de asociación de esta variante son fijos, no los parámetros configurables originales.
-- `wro_controller_v2.c`: corrige suavemente el rumbo para observar algunos pilares no identificados y reduce la velocidad en esa maniobra. La versión v1 se conserva para comparación histórica; mostró regresiones y no se recomienda.
-- `controller_v2.wasm`: binario separado para la prueba. No modifica `simulator/web/wro_core.wasm`.
-- `benchmark.js`: ejecuta el mismo simulador con ambos binarios. El cargador experimental comprueba la ABI pero no el manifiesto de fuentes del cargador normal.
+## Qué hay aquí
 
-## Reproducir desde la raíz del repositorio
+- `local_obstacle_map_v2.c`: asociación con filtro de distancia asimétrico fijo
+  (`[r·0,80 − 5, r·1,25 + 8]`) y selección por puntuación (distancia relativa + 0,7 ×
+  error de ángulo normalizado) en vez de por distancia mínima. Los umbrales fijos **no**
+  son los parámetros configurables de producción.
+- `wro_controller_v2.c`: la maniobra de observación. Con un pilar compacto sin color
+  delante, dentro de 28–65 cm y con `pass_cm ≥ 35`, corrige el rumbo como mucho 20° fuera
+  del carril y baja a 22 cm/s mientras mira.
+- `wro_controller_v1.c` y `local_obstacle_map_v1.c`: primera versión de la maniobra, sin
+  guardas de rumbo y sin la puerta de avance. **No es el controlador original**: v1 es
+  producción + maniobra, y su mapa es byte a byte idéntico a `local_obstacle_map_v2.c`
+  (la única diferencia entre v1 y v2 está en el controlador). Se conserva como histórico.
+- `controller_v1.wasm` y `controller_v2.wasm`: binarios separados de la prueba; no tocan
+  `simulator/web/wro_core.wasm`. Cada uno tiene su `<wasm>.manifest.json`.
+- `benchmark.js`, `sweep.ps1`, `report.js`, `trace_ronda.js`, `measure_cost.ps1`,
+  `manifest.js`, `loader.js` y `build.ps1`: banco, variantes, resumen estadístico, traza
+  de la ronda, coste en el PC, manifiesto, cargador y compilación.
+
+## Estado y reproducibilidad
+
+El estado del simulador con el que se midió está confirmado en el commit
+`bf7faf2` (chasis `largo26d` de 28,5 cm, cámara a 71,4 FPS y el límite de 30 cm/s del
+diferencial con la emulación del P4). Desde ese árbol el banco reproduce **exactamente**
+los 30 resultados guardados en `*.jsonl` (11 + 11 del eslalon y 4 + 4 de las rondas):
+misma condición de aprobado, mismos puntos, mismas secciones y mismos tiempos.
+
+Cada binario lleva su manifiesto de fuentes (unidades compiladas + cabeceras visibles).
+`benchmark.js` **falla** si el wasm no coincide con su manifiesto y **avisa** si alguna
+fuente ha cambiado desde que se compiló; así una medición no queda como si fuera del
+árbol actual.
 
 ```powershell
-.\simulator\experiments\controller_v2\build.ps1
+.\simulator\experiments\controller_v2\sweep.ps1 -Set verificar   # recompila y compara con los .wasm versionados
+node simulator\tests\test_experiment_v2.js                        # manifiesto + carga estricta + caso de regresión
+```
+
+Comprobado: recompilar `controller_v1.wasm` y `controller_v2.wasm` da el mismo binario
+byte a byte, y compilar producción con este `build.ps1` reproduce `simulator/web/wro_core.wasm`.
+
+## Reproducir una medición
+
+```powershell
+.\simulator\experiments\controller_v2\build.ps1                  # controller_v2.wasm + manifiesto
 node simulator/experiments/controller_v2/benchmark.js base 6 16 slalom
 node simulator/experiments/controller_v2/benchmark.js v2 6 16 slalom
 node simulator/experiments/controller_v2/benchmark.js base 21 22 ronda
 node simulator/experiments/controller_v2/benchmark.js v2 21 22 ronda
+node simulator/experiments/controller_v2/benchmark.js variants/mi_variante.wasm 6 16 slalom   # cualquier binario con manifiesto
 ```
 
-Las salidas JSONL guardadas corresponden al chasis `largo26d`, con cámara simulada a 71,4 FPS y emulación P4. El eslalon dura 45 s simulados como máximo; una prueba limpia exige al menos cuatro secciones, ausencia de contactos e infracciones. La cantidad de secciones también importa: la condición de aprobado por sí sola no mide rapidez. Las rondas usan dos sentidos, cinco pilares, salida en cajón, estacionamiento y `it_enabled 1`; se considera éxito una ronda de 62 puntos con parqueo completo, sin contactos ni infracciones.
+`benchmark.js` también acepta una ruta a cualquier wasm compilado con `build.ps1`. El
+eslalon dura 45 s simulados como máximo; una prueba limpia exige al menos cuatro
+secciones, sin contactos ni infracciones (la cantidad de secciones mide además rapidez).
+Las rondas usan dos sentidos, cinco pilares, salida en cajón, estacionamiento y
+`it_enabled 1`; el éxito es una ronda de 62 puntos con parqueo completo, sin contactos ni
+infracciones.
 
-En las cuatro rondas de las semillas 21 y 22, el original logró 4/4 y v2 3/4: en la semilla 22 antihoraria terminó sin estacionar. En consecuencia, v2 es un experimento y no debe sustituir al original. Las velocidades y distancias del servo son modelos, y no se ha medido el coste de cómputo adicional en el P4: la emulación de tiempos existente no reproduce necesariamente ese coste. Tampoco se ha probado el enlace I²C ni el servo físico con este binario.
+## Banco de variantes
 
-Resultado del eslalon: original 9/11 y v2 11/11. Las semillas 7 y 9 terminaron por lado incorrecto con el original; v2 completó la ventana de 45 s sin esas infracciones. En las nueve semillas que pasó el original, este promedió 13,22 secciones; v2 promedió 11,73 entre sus once pruebas limpias, por lo que no se demuestra una mejora de velocidad. Resultados por prueba en `slalom_base_*.jsonl`, `slalom_v2_*.jsonl` y `results_*.jsonl`.
+`sweep.ps1` genera cada variante sustituyendo texto exacto en el C (falla si el texto no
+aparece), compila y mide; las fuentes, los binarios y los resultados van a `variants/`
+(ignorado por git). `report.js` resume cualquier JSONL con comparación **emparejada**
+contra producción: McNemar exacto para los aprobados y prueba de signos para el avance.
 
-Ver [PROBLEMAS.md](PROBLEMAS.md) para los fallos abiertos, criterios de corrección y limitaciones de reproducibilidad. Las mediciones utilizaron cambios previos sin confirmar del simulador; el commit del experimento por sí solo no fija ese estado.
+```powershell
+.\sweep.ps1 -Set factorial -First 6 -Last 16 -Kind slalom
+.\sweep.ps1 -Set umbrales -Kind slalom        # cuatro anchos del filtro de asociación
+.\sweep.ps1 -Set puerta -Kind slalom          # pass_cm 20 / 50 / 0
+node report.js
+```
+
+El factorial separa los dos cambios: `A` = asociación (A0 producción, A1 variante) y
+`M` = maniobra (M0 ninguna, M1 la del experimento); `n` = sin el tope de 22 cm/s.
+
+## Resultados
+
+Eslalon, semillas 6–16 (11 emparejadas):
+
+| variante | aprobadas | avance medio de las aprobadas |
+|---|---|---|
+| A0M0 producción | 9/11 | 13,22 secciones |
+| A1M0 sólo asociación | 6/11 | 12,67 |
+| A0M1 sólo maniobra | 9/11 | 12,44 |
+| A1M1 las dos (v2) | **11/11** | 11,73 |
+| A0M1n maniobra sin tope | 8/11 | 12,88 |
+| A1M1n las dos sin tope | 8/11 | 12,75 |
+
+Rondas (semillas 21 y 22, dos sentidos):
+
+| variante | aprobadas | fallo |
+|---|---|---|
+| A0M0 producción | 4/4 | — |
+| A1M0 sólo asociación | 4/4 | — |
+| A0M1 sólo maniobra | 3/4 | 22 antihoraria: 44 puntos, sin parqueo |
+| A1M1 las dos (v2) | 3/4 | el mismo |
+| A0M1n maniobra sin tope | 4/4 | — |
+| A1M1n las dos sin tope | 4/4 | — |
+
+Rondas 1–8 (16 pruebas) y 1–8 + 21–22 con el umbral de adquisición a 65/65 (20 pruebas):
+
+| variante | aprobadas | fallos |
+|---|---|---|
+| A0M0 producción (50/50) | 16/16 | — |
+| A1M1 v2 (50/50) | 14/16 | semilla 5 horaria: 44 puntos sin parqueo; semilla 7 antihoraria: 5 contactos con la pared |
+| A0M0q producción (65/65) | 20/20 | — |
+| A1M1q v2 (65/65) | 19/20 | semilla 7 antihoraria: los mismos 5 contactos |
+
+Conclusiones que sostienen los datos:
+
+1. **La asociación sola es la que empeora el eslalon** (9/11 → 6/11) y **no cambia ninguna
+   ronda** (idéntica a producción en las cuatro de 21 y 22). La maniobra sola no cambia el
+   número de aprobados del eslalon y **es la única causa de los fallos de ronda**: con la
+   maniobra y sin el cambio de asociación falla la semilla 22 antihoraria igual.
+2. **El ancho del filtro de asociación y la puerta `pass_cm` no cambian nada** en el
+   eslalon bajo v2: cuatro anchos (0,90·r a 1,35·r) y tres puertas (0, 20, 35, 50 cm) dan
+   resultados idénticos semilla por semilla a `A1M1`.
+3. **El tope de 22 cm/s de la maniobra es necesario para el eslalon** (quitarlo empeora los
+   aprobados, 11/11 → 8/11, aunque deje algo más de avance) y, sin embargo, **provoca el
+   parqueo fallido**: sin el tope las cuatro rondas de 21 y 22 pasan.
+4. **Con 11 semillas la ventaja no se puede afirmar; con 30 sí.** En las 11 semillas de
+   referencia v2 pasa 9 → 11 (McNemar p = 0,500). Ampliando a las semillas 6–35 emparejadas
+   (30 pruebas) producción pasa 18/30 y v2 28/30, con 11 pares discordantes a favor y 1 en
+   contra (**McNemar p = 0,006**); el avance baja 13,00 → 11,68 secciones, menor en 12
+   semillas, igual en 3 y mayor en 2 (**signo p = 0,013**). Es decir: **v2 mejora de forma
+   medible la tasa de eslalon y también pierde de forma medible avance** (≈1,3 secciones).
+   El modo de fallo cambia: producción falla por lado incorrecto en 7 y 9; v2 no comete
+   ninguna infracción y pierde avance.
+5. **Asociación medida contra la verdad del mundo** (`fusion_diagnostic.js`): en las
+   semillas 7, 8, 9 y 13 el original confirma alguna vez el color equivocado (1, 2, 0 y 3
+   veces) y v2 ninguna; v2 confirma además muchas más veces (semilla 7: 19 → 204) pero
+   introduce asociaciones lejanas (5 en la semilla 7, a más de 15 cm).
+6. **Coste en el PC** (`measure_cost.ps1`, mediana de 9 ejecuciones del perfilador de
+   producción con la máquina en reposo): el barrido pasa de 5,02 a 5,40 ms p50 (+7,5 %) y de
+   5,95 a 7,14 ms p95 (+20 %). Es una cota inferior relativa: el P4 no está medido.
+## Límites
+
+Las velocidades y distancias del servo son modelos provisionales; no se ha medido el
+coste de cómputo en el P4 (la emulación de tiempos no lo reproduce), ni el enlace I²C, ni
+el servo físico con este binario, y la variante no se ha instalado en el vehículo. El
+banco mide en el simulador: no demuestra rendimiento real. Ver
+[PROBLEMAS.md](PROBLEMAS.md) para los problemas abiertos y su criterio de corrección.

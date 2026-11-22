@@ -1,18 +1,42 @@
 /* Comparacion emparejada con el mismo simulador y sin leer la verdad de la pista
- * desde el controlador. node benchmark.js base|v2 inicio fin [slalom|ronda] */
+ * desde el controlador.
+ *   node benchmark.js base|v2|<ruta.wasm> inicio fin [slalom|ronda]
+ * Cualquier otro nombre se interpreta como una variante compilada con build.ps1
+ * (ruta absoluta o relativa a esta carpeta). */
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.resolve(__dirname, '../../..'), web = path.join(root, 'simulator/web');
 const W = require(path.join(web, 'sim.js')); require(path.join(web, 'core.js'));
+const manifest = require(path.join(__dirname, 'manifest.js'));
+
+function wasmPath(mode) {
+  if (mode === 'v2') return path.join(__dirname, 'controller_v2.wasm');
+  return path.isAbsolute(mode) ? mode : path.resolve(process.cwd(), mode);
+}
+
+/* Comprobacion del manifiesto de fuentes: el binario debe coincidir con el que se
+ * compilo y, si las fuentes han cambiado desde entonces, se avisa por stderr para
+ * que la medicion no quede como si fuera del arbol actual. */
+function checkManifest(file) {
+  const v = manifest.verify(file);
+  if (v.status === 'wasm-mismatch') throw Error('el wasm no coincide con su manifiesto: ' + v.wasm + ' (recompila con build.ps1)');
+  if (v.status === 'missing-manifest') throw Error('wasm sin manifiesto (compilalo con build.ps1): ' + v.wasm);
+  if (v.status === 'sources-drift') {
+    console.error('aviso: fuentes cambiadas desde la compilacion de ' + v.wasm + ': ' + [...v.sources_changed, ...v.sources_missing].join(', '));
+  }
+  return v.status;
+}
+
 async function load(mode) {
   if (mode === 'base') return W.core.load(fs.readFileSync(path.join(web, 'wro_core.wasm')));
-  if (mode !== 'v2') throw Error('controlador: base o v2');
+  const file = wasmPath(mode);
+  checkManifest(file);
   /* El cargador normal comprueba su propio manifiesto; esta variante aislada
    * mantiene la comprobacion ABI y carga el binario experimental por separado. */
   const sandbox = { WRO: W, WebAssembly, TextEncoder, TextDecoder, Uint8Array, Uint8ClampedArray, Float32Array, Math, Number, Object, Array, Promise };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(fs.readFileSync(path.join(web, 'core.js'), 'utf8'), sandbox, { filename: 'core.js' });
-  return W.core.load(fs.readFileSync(path.join(__dirname, 'controller_v2.wasm')));
+  return W.core.load(fs.readFileSync(file));
 }
 (async () => {
   const mode = process.argv[2] || 'base', first = Number(process.argv[3] || 6), last = Number(process.argv[4] || first), kind = process.argv[5] || 'slalom';

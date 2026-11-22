@@ -76,6 +76,14 @@ if ($LASTEXITCODE -ne 0) { throw 'La salida del cajon falló' }
 if ($LASTEXITCODE -ne 0) { throw 'La entrada del cajon falló' }
 & node (Join-Path $repoRoot 'simulator\tests\test_ui_smoke.js')
 if ($LASTEXITCODE -ne 0) { throw 'La interfaz no arranca' }
+# Controlador experimental aislado: manifiesto de fuentes y caso de regresion del banco.
+& node (Join-Path $repoRoot 'simulator\tests\test_experiment_v2.js')
+if ($LASTEXITCODE -ne 0) { throw 'El experimento del controlador no cuadra con sus fuentes o con el banco' }
+# Recompilar los binarios experimentales tiene que dar el mismo wasm versionado.
+$psHost = (Get-Command pwsh -ErrorAction SilentlyContinue)
+if ($psHost) { $psExe = $psHost.Source } else { $psExe = (Get-Command powershell).Source }
+& $psExe -NoProfile -File (Join-Path $repoRoot 'simulator\experiments\controller_v2\sweep.ps1') -Set verificar
+if ($LASTEXITCODE -ne 0) { throw 'Los binarios experimentales no se reproducen desde su C' }
 & python (Join-Path $repoRoot 'simulator\tests\test_trace_parking.py')
 if ($LASTEXITCODE -ne 0) { throw 'El detector C de trace_parking falló' }
 if (-not $Quick) {
