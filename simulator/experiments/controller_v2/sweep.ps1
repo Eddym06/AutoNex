@@ -130,13 +130,16 @@ switch ($Set) {
     }
     'verificar' {
         # Recompila los binarios versionados y comprueba que salen identicos byte a byte:
-        # si no, el experimento medido y el C no son el mismo codigo. v3 es v2 con las
-        # guardas de parqueo (holgura de arco 1,5 cm y adquisicion 65/65).
+        # si no, el experimento medido y el C no son el mismo codigo.
+        # Las copias v1 y v2 se midieron cuando produccion tenia las guardas antiguas (0,75 y
+        # 50/50); desde que produccion usa 1,5 y 65/65 hay que fijarlas con -D para que el
+        # binario siga siendo el que se midio. v3 es v2 con las guardas nuevas.
+        $oldGuard = @('PARK_ENTRY_CHECK_MARGIN_CM=0.75f', 'PARK_ACQ_MIN_WALL=50', 'PARK_ACQ_MIN_SCORE=50.0f')
+        $newGuard = @('PARK_ENTRY_CHECK_MARGIN_CM=1.5f', 'PARK_ACQ_MIN_WALL=65', 'PARK_ACQ_MIN_SCORE=65.0f')
         $pairs = @(
-            @{ wasm = 'controller_v2.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'; define = @() },
-            @{ wasm = 'controller_v1.wasm'; map = 'local_obstacle_map_v1.c'; ctrl = 'wro_controller_v1.c'; define = @() },
-            @{ wasm = 'controller_v3.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'
-               define = @('PARK_ENTRY_CHECK_MARGIN_CM=1.5f', 'PARK_ACQ_MIN_WALL=65', 'PARK_ACQ_MIN_SCORE=65.0f') }
+            @{ wasm = 'controller_v2.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'; define = $oldGuard },
+            @{ wasm = 'controller_v1.wasm'; map = 'local_obstacle_map_v1.c'; ctrl = 'wro_controller_v1.c'; define = $oldGuard },
+            @{ wasm = 'controller_v3.wasm'; map = 'local_obstacle_map_v2.c'; ctrl = 'wro_controller_v2.c'; define = $newGuard }
         )
         $fail = 0
         foreach ($p in $pairs) {

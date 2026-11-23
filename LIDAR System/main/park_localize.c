@@ -6,11 +6,17 @@
 #define DEG2RAD 0.017453292519943295f
 #define TAU_CM 1.5f          /* distancia maxima de un punto al modelo para contar */
 #define MAX_RANGE_CM 100.0f
+/* Minimos del ajuste de la adquisicion del cajon. Un ajuste aceptado con 50 puntos de pared
+ * y ~54 de puntuacion llego a tener 45 cm de error en u (estando a 54 cm del cajon) y el
+ * coche aparco 46,7 cm antes: se detiene la ronda sin parqueo. Los ajustes buenos miden 114-117
+ * de pared y 127-131 de puntuacion, asi que el minimo se pone en 65/65. Medido en 24 rondas
+ * (semillas 21-32, simulator/experiments/controller_v2): 50/50 falla el parqueo de la semilla 28
+ * horaria; con 65/65 pasa, y 20 de 20 en las semillas 1-8 y 21-22. */
 #ifndef PARK_ACQ_MIN_WALL
-#define PARK_ACQ_MIN_WALL 50
+#define PARK_ACQ_MIN_WALL 65
 #endif
 #ifndef PARK_ACQ_MIN_SCORE
-#define PARK_ACQ_MIN_SCORE 50.0f
+#define PARK_ACQ_MIN_SCORE 65.0f
 #endif
 
 static float g_x[LOCAL_MAP_MAX_POINTS], g_f[LOCAL_MAP_MAX_POINTS];

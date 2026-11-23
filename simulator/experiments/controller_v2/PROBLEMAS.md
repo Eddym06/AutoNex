@@ -4,7 +4,7 @@ Cada apartado dice qué está comprobado, con qué comando se reproduce y qué f
 mediciones de este documento salen del banco de este directorio sobre el estado
 confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.jsonl`.
 
-## 1. El parqueo falla en una ronda completa (causa localizada; cerrado con la candidata v3)
+## 1. El parqueo fallaba en una ronda completa (CERRADO: aplicado en producción)
 
 - **Reproducción:** `node simulator/experiments/controller_v2/benchmark.js v2 22 22 ronda`
   (dirección `ccw`), o `A0M1` en el factorial.
@@ -35,14 +35,15 @@ confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.js
   aparece un roce de pared en la 23 antihoraria; con 65/65 la semilla 28 (los dos sentidos)
   acaba en 62 puntos con parqueo completo. Las repasadas no cambian: 194 en 24 rondas
   (8,08 de media) con los dos umbrales.
-- **Recomendación:** subir a 65/65 combinado con la holgura de arco del apartado 1b (es lo que
-  hace `controller_v3.wasm`). No se ha tocado el C de producción: el valor 50/50 viene del
-  barrido de 48 rondas de `ESTADO.md` (16 nov), que no se ha repetido con este método. Ojo: las
-  cifras absolutas de este banco no son las del comentario de `wro_controller.c:1205`
-  (122 repasadas y 24 completas), porque el escenario no es el mismo; la comparación válida es
-  entre las dos configuraciones medidas aquí.
+- **Aplicado en producción (22 nov):** `PARK_ACQ_MIN_WALL/SCORE` valen ya **65/65**
+  (`LIDAR System/main/park_localize.c:9-22`). Con eso y la holgura de arco del apartado 1b,
+  el controlador de producción recompilado (`simulator/web/wro_core.wasm`) hace **40 de 40
+  rondas** completas sin contactos en las semillas 1–8 y 21–32 (8,07 repasadas de media), y
+  las pruebas de entrada y salida del cajón siguen pasando con las mismas repasadas (4 y 6).
+  Aviso de método: las cifras absolutas de este banco no son las del comentario de
+  `wro_controller.c:1205` (122 repasadas y 24 completas), porque el escenario no es el mismo.
 
-## 1b. Roce con la pared al aparcar (causa localizada; cerrado con la candidata v3)
+## 1b. Roce con la pared al aparcar (CERRADO: aplicado en producción)
 
 - **Observado:** `benchmark.js v2 7 7 ronda` en sentido antihorario: 62 puntos y parqueo
   completo, pero **5 contactos con la pared** y ronda no válida. Producción, en el mismo
@@ -63,9 +64,15 @@ confirmado en `bf7faf2`; el banco reproduce los 30 resultados guardados en `*.js
   las mismas (194 en 24 rondas, 8,08 de media), así que en esta muestra la holgura mayor no
   cuesta repasadas. El único fallo que queda con 1,5 es el parqueo de la semilla 28 horaria,
   que arregla el umbral del apartado 1.
-- **Pendiente:** decidir el cambio en producción; la comparación con el barrido original de
-  24 rondas que fijó 0,75 (122 repasadas, 24 completas, 0 contactos) no es directa porque el
-  escenario de medida no es el mismo.
+- **Aplicado en producción (22 nov):** `PARK_ENTRY_CHECK_MARGIN_CM` vale ya **1,5f**
+  (`wro_controller.c:1205-1212`). Producción recompilada: 40 de 40 rondas completas y **0
+  contactos** en las semillas 1–8 y 21–32, con 323 repasadas en 40 rondas (8,07 de media),
+  frente a 19 contactos y dos rondas perdidas en la muestra anterior con 0,75. Los binarios
+  históricos del experimento (`controller_v1/v2.wasm`) siguen compilando con las guardas
+  antiguas fijadas con `-D` (`sweep.ps1 -Set verificar`), porque se midieron así.
+- **Lo que sigue abierto:** la comparación con el barrido original de 24 rondas que fijó 0,75
+  (122 repasadas, 24 completas, 0 contactos) no es directa porque el escenario de medida no es
+  el mismo; y no se ha probado en el coche real.
 
 ## 2. Menor avance en el eslalon (descompuesto; con significación al ampliar la muestra)
 

@@ -1204,9 +1204,11 @@ static park_params_t g_ack_park_params;
 #endif
 /* Holgura con la que se comprueba cada arco del plan de entrada (la del plan es park_margin_cm). Medido en 24 rondas (semillas 21-32):
  * 0,75 -> 122 repasadas, 24 completas y 0 contactos; 0,5 -> 104-108 y 23; 0,25 -> 92 y 22; 0 -> 74 y 20 (con 2 contactos). Un contacto con el
- * tope termina la ronda (47 puntos), una repasada de mas no: se prefiere la holgura mayor. */
+ * tope termina la ronda (47 puntos), una repasada de mas no: se prefiere la holgura mayor.
+ * Con el banco del experimento (simulator/experiments/controller_v2, mismas semillas 21-32 y 5 pilares) 0,75 producia un roce de pared
+ * (19 contactos en la semilla 23 antihoraria) y 1,5 ninguno, con las mismas 194 repasadas en 24 rondas: 1,5 no cuesta repasadas y quita roces. */
 #ifndef PARK_ENTRY_CHECK_MARGIN_CM
-#define PARK_ENTRY_CHECK_MARGIN_CM 0.75f
+#define PARK_ENTRY_CHECK_MARGIN_CM 1.5f
 #endif
 #ifndef PARK_RETRACE_ENABLED
 #define PARK_RETRACE_ENABLED 0

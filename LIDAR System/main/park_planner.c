@@ -159,10 +159,13 @@ static bool pose_hits_cs(const park_params_t *p, float u, float w, float c, floa
         poly[n][0] = u + fs[n][0] * c - fs[n][1] * s;
         poly[n][1] = w + fs[n][0] * s + fs[n][1] * c;
     }
+    /* Vista const explicita: anadir const a las filas de un array no es una conversion
+     * implicita valida en ISO C antes de C23 (GCC -Wpedantic con -Werror lo rechaza). */
+    const float (*poly_c)[2] = (const float (*)[2])poly;
     const float half = lot_len(p) * 0.5f, t = p->limiter_thickness_cm;
-    return hits_rect_cs(poly, c, s, -400.0f, 400.0f, -100.0f, 0.0f, margin) ||
-           hits_rect_cs(poly, c, s, -half - t, -half, 0.0f, p->lot_width_cm, margin) ||
-           hits_rect_cs(poly, c, s, half, half + t, 0.0f, p->lot_width_cm, margin);
+    return hits_rect_cs(poly_c, c, s, -400.0f, 400.0f, -100.0f, 0.0f, margin) ||
+           hits_rect_cs(poly_c, c, s, -half - t, -half, 0.0f, p->lot_width_cm, margin) ||
+           hits_rect_cs(poly_c, c, s, half, half + t, 0.0f, p->lot_width_cm, margin);
 }
 
 bool park_pose_free2cs(const park_params_t *p, float extra_margin_cm, const park_pose_t *pose, float c, float s, bool *free_wide)
