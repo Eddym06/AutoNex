@@ -4,17 +4,17 @@ Estado (11 nov 2026): **en desarrollo**. El firmware del P4 compila (ESP-IDF 5.5
 completa con este chasis, pero **nada está probado en el coche real**. No se debe usar para mover el robot hasta completar
 y comprobar las tareas pendientes.
 
-Se ha elegido un [perfil provisional de simulación](simulator/PERFIL_PROVISIONAL.md)
+Se ha elegido un [perfil provisional de simulación](code/simulator/PERFIL_PROVISIONAL.md)
 de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot.
 
 ## Hardware indicado por el equipo
 
-- Un motor trasero JGB37-520 de 12 V y 800 rpm (etiqueta; 844 rpm medidas sin carga el 16 nov; el definitivo será de 1000 rpm), con encoder integrado A/B en
+- Un motor trasero JGB37-520 de 12 V y 800 rpm (etiqueta; 844 rpm medidas sin carga el 16 nov), con encoder integrado A/B en
   cuadratura y conectado a un eje común para las ruedas traseras.
-- Puente H L298N; servo FEETECH SCS0009 para las ruedas directrices, mediante módulo TTL serial.
-- Batería Gens Ace 3S, 11,1 V nominales, 2200 mAh, 25C; 12,6 V cargada.
+- Puente H DRV8871; servo de bus SCS0009 para las ruedas directrices delanteras.
+- Batería HOOVO 3S, 11,1 V nominales, 2200 mAh, 50C; 12,6 V cargada.
 - Placas y sensores a través de un convertidor a 5 V. IMU MPU-6050; cámara
-  S3 existente. LiDAR WitMotion D6 o D500: confirmar modelo y protocolo.
+  S3 existente; ToF VL53L0X para los letreros bajos de la regla sorpresa. LiDAR WitMotion D6 o D500: confirmar modelo y protocolo.
 
 ## Cambios y límites
 
@@ -45,7 +45,7 @@ de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot
 - El simulador selecciona el modelo bicicleta y desactiva esas mismas opciones.
   Su geometría y su modelo de encoder aún son provisionales. El WASM versionado
   y los resultados históricos no validan esta adaptación.
-- Parámetros del servo y pines en `LIDAR System/p4_firmware/main/Kconfig.projbuild`.
+- Parámetros del servo y pines en `code/LIDAR System/p4_firmware/main/Kconfig.projbuild`.
   Los `sdkconfig` previos pueden conservar valores del vehículo anterior: revisar
   todos antes de usarlos. El bloqueo nuevo permanece desactivado por defecto.
 
