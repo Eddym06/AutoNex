@@ -146,12 +146,20 @@ static void reset_runtime(void)
     cfg.pivot_enabled = false;       /* Ackermann no gira sobre su eje. */
     cfg.sidestep_enabled = false;
     cfg.peek_enabled = false;
+    /* El planificador usa el menor tope medido: no debe planear una curva
+     * que el varillaje no pueda seguir en uno de los dos sentidos. */
+    if (CONFIG_WRO_SERVO_LEFT_DEG > 0 && CONFIG_WRO_SERVO_RIGHT_DEG > 0) {
+        const float limit = fminf((float)CONFIG_WRO_SERVO_LEFT_DEG, (float)CONFIG_WRO_SERVO_RIGHT_DEG);
+        cfg.planner.steer_hard_deg = fminf(cfg.planner.steer_hard_deg, limit);
+        cfg.planner.steer_soft_deg = fminf(cfg.planner.steer_soft_deg, cfg.planner.steer_hard_deg);
+        cfg.planner.steer_nudge_deg = fminf(cfg.planner.steer_nudge_deg, cfg.planner.steer_soft_deg);
+    }
     cfg.parking_enabled = false;     /* el parqueo actual incluye giros sobre el eje */
     cfg.park_external_worker = true;   /* idem el A* del parqueo (it_worker_task) */
     cfg.it_external_worker = true;   /* el plan de IT lo calcula it_worker_task en el nucleo 1, no en el barrido */
     cfg.start_in_lot = false;
     cfg.odometry_enabled = CONFIG_WRO_AXLE_ENCODER_CALIBRATED && hw_encoders_ready();
-    cfg.odom.wheel_diameter_cm = 0.2f * (float)CONFIG_WRO_WHEEL_RADIUS_MM;   /* rueda de 68 mm */
+    cfg.odom.wheel_diameter_cm = 0.1f * (float)CONFIG_WRO_WHEEL_DIAMETER_MM;   /* rueda de 65 mm */
     cfg.odom.track_width_cm = 0.1f * (float)CONFIG_WRO_TRACK_MM;
     const p4_hal_t hal = {
         .ctx = NULL,

@@ -10,6 +10,7 @@
 
 #include "camera_source.h"
 #include "img_converters.h"
+#include "driver/i2c_slave.h"
 #include "driver/uart.h"
 #include "esp_attr.h"
 #include "esp_event.h"
@@ -18,8 +19,10 @@
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/ringbuf.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "hw_lidar.h"
 #include "link_protocol.h"
 #include "flip.h"
 #include "nvs_flash.h"
@@ -72,11 +75,41 @@ static const char *const MSG_TEXT[LINK_MSG_COUNT] = {
     [LINK_MSG_TURN_RIGHT] = "Giro a la derecha", [LINK_MSG_TURN_LEFT] = "Giro a la izquierda",
 };
 
-/* ---------- Enlace con el P4 (UART0) ---------- */
+/* ---------- Enlace con el P4 (I2C slave o UART0) ---------- */
+#if CONFIG_WRO_LINK_I2C
+static i2c_slave_dev_handle_t s_i2c_slave;
+static RingbufHandle_t s_i2c_rx_ring;
+
+static bool IRAM_ATTR i2c_on_recv(i2c_slave_dev_handle_t dev, const i2c_slave_rx_done_event_data_t *evt, void *arg)
+{
+    (void)dev; (void)arg;
+    BaseType_t woken = pdFALSE;
+    if (s_i2c_rx_ring && evt->buffer && evt->length)
+        xRingbufferSendFromISR(s_i2c_rx_ring, evt->buffer, evt->length, &woken);
+    return woken == pdTRUE;
+}
+#endif
+
 static void link_write(const uint8_t *data, size_t len)
 {
     xSemaphoreTake(s_tx_lock, portMAX_DELAY);       /* una trama entera a la vez */
+#if CONFIG_WRO_LINK_I2C
+    if (s_i2c_slave && data && len) {
+        size_t off = 0;
+        while (off < len) {
+            uint8_t blk[64];
+            const size_t chunk = (len - off) > 63 ? 63 : (len - off);
+            blk[0] = (uint8_t)chunk;
+            memcpy(blk + 1, data + off, chunk);
+            if (chunk < 63) memset(blk + 1 + chunk, 0xFF, 63 - chunk);
+            uint32_t wlen = 0;
+            (void)i2c_slave_write(s_i2c_slave, blk, sizeof blk, &wlen, 5);
+            off += chunk;
+        }
+    }
+#else
     uart_write_bytes(LINK_UART, data, len);
+#endif
     xSemaphoreGive(s_tx_lock);
 }
 
@@ -85,6 +118,23 @@ static void link_rx_task(void *arg)
     (void)arg;
     static link_decoder_t dec;
     static EXT_RAM_BSS_ATTR link_state_t tmp;
+#if CONFIG_WRO_LINK_I2C
+    for (;;) {
+        size_t n = 0;
+        uint8_t *buf = (uint8_t *)xRingbufferReceiveUpTo(s_i2c_rx_ring, &n, pdMS_TO_TICKS(20), 256);
+        if (!buf) continue;
+        for (size_t i = 0; i < n; ++i) {
+            if (link_decoder_feed(&dec, buf[i]) != LINK_TYPE_STATE) continue;
+            if (!link_decode_state(dec.payload, dec.payload_len, &tmp)) continue;
+            xSemaphoreTake(s_state_lock, portMAX_DELAY);
+            memcpy(&s_state, &tmp, sizeof tmp);
+            s_state_us = esp_timer_get_time();
+            ++s_frames_ok;
+            xSemaphoreGive(s_state_lock);
+        }
+        vRingbufferReturnItem(s_i2c_rx_ring, buf);
+    }
+#else
     uint8_t buf[256];
     for (;;) {
         const int n = uart_read_bytes(LINK_UART, buf, sizeof buf, pdMS_TO_TICKS(20));
@@ -97,6 +147,59 @@ static void link_rx_task(void *arg)
             ++s_frames_ok;
             xSemaphoreGive(s_state_lock);
         }
+    }
+#endif
+}
+
+/* ---------- LiDAR WitMotion D6 (UART1, TX del LiDAR al GPIO CONFIG_WRO_LIDAR_RX_GPIO) ---------- */
+static volatile uint32_t s_lidar_revs;
+static volatile float s_lidar_hz;
+
+/* Lee el LiDAR y, una vez por segundo, imprime un resumen por la UART0 (el cable que ve el PC por el CH343) mientras el P4 no responde. */
+static void lidar_task(void *arg)
+{
+    (void)arg;
+    static local_lidar_point_t pts[LOCAL_MAP_MAX_POINTS];
+    size_t n = 0;
+    uint64_t t_us = 0;
+    int64_t t_report = esp_timer_get_time();
+    uint32_t revs_at_report = 0;
+    float near_d[4] = {1e9f, 1e9f, 1e9f, 1e9f};
+    size_t last_n = 0;
+    for (;;) {
+        while (hw_lidar_poll_scan(NULL, pts, LOCAL_MAP_MAX_POINTS, &n, &t_us)) {
+            ++s_lidar_revs;
+            last_n = n;
+            for (size_t i = 0; i < n; ++i) {
+                if (!pts[i].valid || !(pts[i].distance_cm > 0.0f)) continue;
+                float a = pts[i].angle_deg;
+                while (a < 0.0f) a += 360.0f;
+                while (a >= 360.0f) a -= 360.0f;
+                const int q = (int)(a / 90.0f) & 3;
+                if (pts[i].distance_cm < near_d[q]) near_d[q] = pts[i].distance_cm;
+            }
+        }
+        const int64_t now = esp_timer_get_time();
+        if (now - t_report >= 1000000) {
+            const float dt = (float)(now - t_report) * 1.0e-6f;
+            s_lidar_hz = (float)(s_lidar_revs - revs_at_report) / dt;
+            revs_at_report = s_lidar_revs;
+            t_report = now;
+            uint32_t ok = 0, bad = 0, revs = 0, np = 0, drop = 0, raw = 0;
+            uint8_t head[8];
+            hw_lidar_stats(&ok, &bad, &revs, &np, &drop);
+            hw_lidar_raw(&raw, head);
+            if (!s_state_us || now - s_state_us > 2000000) {      /* el P4 no esta: sale por el CH343 para probar el LiDAR */
+                char line[240];
+                const int len = snprintf(line, sizeof line,
+                    "\nLIDAR hz=%.1f revs=%lu pkts=%lu cs_err=%lu bytes=%lu pts=%u cerca_cm[0-90,90-180,180-270,270-360]=%.0f,%.0f,%.0f,%.0f head=%02X%02X%02X%02X\n",
+                    (double)s_lidar_hz, (unsigned long)revs, (unsigned long)ok, (unsigned long)bad, (unsigned long)raw, (unsigned)last_n,
+                    (double)near_d[0], (double)near_d[1], (double)near_d[2], (double)near_d[3], head[0], head[1], head[2], head[3]);
+                if (len > 0) link_write((const uint8_t *)line, (size_t)len);
+            }
+            for (int q = 0; q < 4; ++q) near_d[q] = 1e9f;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
 
@@ -328,6 +431,25 @@ void app_main(void)
     s_state_lock = xSemaphoreCreateMutex();
     s_cam_lock = xSemaphoreCreateMutex();
 
+#if CONFIG_WRO_LINK_I2C
+    s_i2c_rx_ring = xRingbufferCreate(4096, RINGBUF_TYPE_BYTEBUF);
+    const i2c_slave_config_t sc = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = CONFIG_WRO_LINK_I2C_SDA_GPIO,
+        .scl_io_num = CONFIG_WRO_LINK_I2C_SCL_GPIO,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .send_buf_depth = 1024,
+        .receive_buf_depth = 1024,
+        .slave_addr = CONFIG_WRO_LINK_I2C_ADDR,
+        .addr_bit_len = I2C_ADDR_BIT_LEN_7,
+        .flags.enable_internal_pullup = true,
+    };
+    ESP_ERROR_CHECK(i2c_new_slave_device(&sc, &s_i2c_slave));
+    const i2c_slave_event_callbacks_t cbs = {.on_receive = i2c_on_recv};
+    ESP_ERROR_CHECK(i2c_slave_register_event_callbacks(s_i2c_slave, &cbs, NULL));
+    ESP_LOGI(TAG, "Enlace I2C slave listo: SDA=%d SCL=%d addr=0x%02X",
+             CONFIG_WRO_LINK_I2C_SDA_GPIO, CONFIG_WRO_LINK_I2C_SCL_GPIO, CONFIG_WRO_LINK_I2C_ADDR);
+#else
     const uart_config_t uc = {
         .baud_rate = LINK_BAUD, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT,
@@ -336,6 +458,10 @@ void app_main(void)
     ESP_ERROR_CHECK(uart_param_config(LINK_UART, &uc));
     /* Con la consola en el USB nativo, GPIO43/44 no quedan como UART0 solos: hay que enrutarlos. */
     ESP_ERROR_CHECK(uart_set_pin(LINK_UART, 43, 44, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
+#endif
+
+    hw_lidar_init();
+    xTaskCreatePinnedToCore(lidar_task, "lidar", 6144, NULL, 5, NULL, 0);
 
     vision_settings_init();
     wifi_start();

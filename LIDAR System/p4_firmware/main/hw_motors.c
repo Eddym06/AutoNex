@@ -81,7 +81,7 @@ static void mic_build_cfg(mic_cfg_t *c)
     c->gear_ratio = (float)CONFIG_WRO_MIC_GEAR_REDUCTION * final_ratio;
     c->rpm_nl_out = (float)CONFIG_WRO_MIC_RPM_NOLOAD / final_ratio;     /* en la rueda */
     c->counts_per_motor_rev = 4.0f * (float)CONFIG_WRO_MIC_ENC_PPR;
-    c->wheel_diam_cm = 0.2f * (float)CONFIG_WRO_WHEEL_RADIUS_MM;
+    c->wheel_diam_cm = 0.1f * (float)CONFIG_WRO_WHEEL_DIAMETER_MM;
     c->r_ohm = 0.001f * (float)CONFIG_WRO_MIC_MOTOR_R_MOHM;
     c->mass_kg = 0.001f * (float)CONFIG_WRO_MIC_MASS_G;
     c->vbat_nominal = 0.00088f * (float)CONFIG_WRO_BATT_MV;           /* 12,6 V cargada -> 11,1 V nominales */
@@ -219,7 +219,7 @@ void hw_motors_init(void)
 #if CONFIG_WRO_USE_MIC
     mic_start();
 #endif
-    ESP_LOGI(TAG, "L298N: PWM %d Hz en GPIO %d/%d, traccion %s", PWM_FREQ_HZ,
+    ESP_LOGI(TAG, "DRV8871: PWM %d Hz en GPIO %d/%d, traccion %s", PWM_FREQ_HZ,
              s_pins[0], s_pins[1],
              CONFIG_WRO_MOTORS_ENABLED ? "HABILITADOS" : "deshabilitados (solo calculo)");
 }

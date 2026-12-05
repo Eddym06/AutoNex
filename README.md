@@ -117,7 +117,7 @@ This is our first WRO.
 | Wheelbase | 163 mm | Measured; the firmware still uses 184.5 mm |
 | Track width | Pending | Not measured yet |
 | Ground clearance | 34 mm | Measured |
-| Wheel | Ø65 × 25 mm | Bought; CAD models it at 69 × 30 mm and the firmware uses 66 mm |
+| Wheel | Ø65 × 25 mm | Bought; CAD models it at 69 × 30 mm and the firmware uses 65 mm |
 | Mass | Pending; target ≤ 1.2 kg, limit 1.5 kg | Not weighed yet |
 | Centre of gravity | Pending; the software assumes 40 mm height and 62 % of the weight at the rear | Assumed |
 | Chassis | 260 × 120 × 45.65 mm, PETG printed in 3D, 4 mm base | CAD |
@@ -281,7 +281,7 @@ A `Servo-MG90S.SLDPRT` was left in `Electronic part` and no longer matches the c
 
 1. Front or rear bearings. The v2 manual puts them in the front knuckles and Sebastián corrects that they go in the rear drivetrain. The CAD still shows front seats, so this has to be settled before manufacturing.
 2. Wheelbase. The firmware uses 184.5 mm and the measured value is 163 mm. That is 21.5 mm, between 12 and 13 % of the wheelbase, and it affects every turn, the parking and the simulated line. It is the first value to correct.
-3. Wheel diameter. The bought wheel is 65 mm, the CAD models it at 69 and the firmware uses 66. A 6.15 % difference in circumference goes straight into the odometry.
+3. Wheel diameter. The bought wheel is 65 mm (now set in firmware) and the CAD models it at 69 mm. A 6.15 % difference in circumference goes straight into the odometry.
 4. Steering angle. The servo programs 62° and the firmware limits the wheel to 40°, with no measured mapping between the two.
 5. Computer model. The file is called `Esp32p4`, but the model inside is a Raspberry Pi 4B of 85 × 56 mm. It has to be renamed or replaced.
 
@@ -307,7 +307,7 @@ flowchart LR
     ENC --> P4
     LID --> P4
     IMU --> P4
-    S3 <-->|"serial link 921600"| P4
+    S3 <-->|"I²C 400 kHz"| P4
 ```
 
 ### 6.2 Components and why
@@ -317,7 +317,7 @@ flowchart LR
 | Battery | 3S LiPo 11.1 V 2200 mAh 50C (HOOVO, 174 g) | Single source; EC3 on the battery and XT60H on the car, with an adapter lead |
 | Converter | XL4015, 5 A, non-isolated | Steps down to 5.1 V; input and output share GND |
 | H-bridge | DRV8871, 3.6 A | Forward and reverse with PWM and direction on two pins |
-| Motor | JGB37-520 12 V, 600 rpm today and 1000 rpm final | Built-in quadrature Hall encoder, 440 counts per revolution |
+| Motor | JGB37-520 12 V, 800 rpm today and 1000 rpm final | Built-in quadrature Hall encoder, 440 counts per revolution |
 | Servo | SCS0009 bus servo | Metal gears and real position feedback |
 | Servo adapter | Waveshare Bus Servo Adapter (A), SKU 25514 | Half-duplex, 3.3 V levels and a protected power terminal |
 | IMU | MPU-6050 on GY-521 | Z-axis gyro; onboard regulator and pull-ups |
@@ -363,7 +363,7 @@ At 440 counts per revolution, each count is 0.047 cm of travel. That is the reso
 
 ### 6.5 Steering servo
 
-The SCS0009 speaks over a single half-duplex wire. The Waveshare adapter separates TX and RX, keeps the response at 3.3 V and distributes power. Both jumpers go in row A (UART). TX goes to GPIO26 and RX to GPIO21, without crossing them: RX to RX and TX to TX.
+The SCS0009 speaks over a single half-duplex wire. The Waveshare adapter separates TX and RX, keeps the response at 3.3 V and distributes power. Both jumpers go in row A (UART). TX goes to GPIO37 and RX to GPIO38, without crossing them: RX to RX and TX to TX.
 
 The adapter does not regulate the servo voltage. If the PWR LED does not light, the fix is to power only the adapter from a 6 V branch, not to raise the whole bus.
 
@@ -371,16 +371,16 @@ The adapter does not regulate the servo voltage. If the PWR LED does not light, 
 
 | Function | GPIO | Note |
 |---|---|---|
-| Motor IN1 / IN2 | 32 / 33 | 1 kHz PWM |
-| Servo TX / RX | 26 / 21 | To the adapter, 3.3 V |
+| Motor IN1 / IN2 | 32 / 33 | 5 kHz PWM |
+| Servo TX / RX | 37 / 38 | To the adapter, 3.3 V |
 | Encoder A / B | 27 / 23 | 4.7 kΩ pull-up |
 | LiDAR RX | 22 | 230400 baud |
-| S3 link RX / TX | 38 / 37 | From GPIO1 and to S3 GPIO14 |
+| S3 link SDA / SCL | 21 / 47 | I²C 400 kHz (P4 master, S3 slave 0x42) |
 | IMU SDA / SCL | 7 / 8 | I²C, address 0x68 |
 | START button | 5 | To GND, internal pull-up |
 | Battery (future) | 20 | ADC, divider pending |
 
-Pins 2, 3, 4, 6, 46, 47 and 48 are free. Do not use 24 and 25 (USB OTG/JTAG), 0, 34, 35 and 36 (boot), or the audio, microSD, Ethernet and LED pins of the board.
+Pins 2, 3, 4, 6, 26, 46 and 48 are free. Do not use 24 and 25 (USB OTG/JTAG), 0, 34, 35 and 36 (boot), or the audio, microSD, Ethernet and LED pins of the board.
 
 ### 6.7 Camera and FPC extension
 
@@ -417,7 +417,7 @@ If something fails, we disconnect the last thing added and step back. That way t
 
 ### 7.1 Two brains
 
-The ESP32-P4 carries the mission: local map, localisation, planning, parking and control. The ESP32-S3-CAM only looks. It processes the image, detects the pillars and their colour, and sends the objects over a serial link at 921600 baud. That split leaves the P4 free to decide at 10 Hz without a slow image stealing its time.
+The ESP32-P4 carries the mission: local map, localisation, planning, parking and control. The ESP32-S3-CAM only looks. It processes the image, detects the pillars and their colour, and sends the objects over an I²C link (400 kHz). That split leaves the P4 free to decide at 10 Hz without a slow image stealing its time.
 
 ### 7.2 The control loop
 
@@ -534,7 +534,7 @@ The bay is 1.5 times the length of the car. The car enters with a two-cusp paral
 - Cost: 3.5 cm per step, 1.1× in reverse, plus 12 cm for each direction change.
 - Entry goal: all four corners inside the bay with 0.5 cm clearance and |θ| ≤ 4°. The exit is accepted with |θ| ≤ 10°.
 - Normal entry: symmetric to the exit, crossing the lane up to 2 cm ahead and 1.5 cm farther from the wall than the pose where the exit ended.
-- Candidate plans: five, if the arrival pose has no plan. If the measurement overlaps the bay, the nearest free pose is used, up to 2 cm and 6°.
+- Candidate plans: one (`PARK_PLAN_VARIANTS = 1`), if the arrival pose has no plan; five variants were tested but took too long on the P4. If the measurement overlaps the bay, the nearest free pose is used, up to 2 cm and 6°.
 - Arcs: cut by gyroscope heading, and steering is applied with the car stopped.
 
 The simulation result is 2 to 5 passes, about 4 on average, in 16 to 17 s. On seeds 1 to 8 there were no failures. On seeds 9 to 32, 5 of 56 failed, 9 %, where it used to fail 17 %.
@@ -563,7 +563,7 @@ Documenting what did not work is also part of the method. These ideas were teste
 | Clearance braking (`tight_clear`) | Cost about 18 s and broke parking |
 | Three-segment manoeuvre | The steering pattern was inverted and, once fixed, found no solution |
 | Two-arc S from the lane | The rear corner caught the stop at 6.5 cm |
-| 1000 rpm motor for today | The mounted motor is 600 rpm; the 1000 rpm profile is ready |
+| 1000 rpm motor for today | The mounted motor is 800 rpm; the 1000 rpm profile is ready |
 
 ---
 
@@ -808,7 +808,7 @@ The rules ask for video of both challenges. This documentation describes the aut
 | Total mass and split between axles | 1.5 kg limit and the MIC and Intelligent Trajectory models |
 | Centre-of-gravity height | Stability in corners and under braking |
 | Real wheelbase in the firmware | Today it uses 184.5 mm against 163 mm measured, between 12 and 13 % error |
-| Real wheel diameter | 65, 66 or 69 mm change the odometry by up to 6 % |
+| Real wheel diameter | 65 mm (in firmware) vs 69 mm (CAD) change the odometry by up to 6 % |
 | Real wheel angle and turning radius | The planner asks for 40° and the servo programs 62° |
 | Speed, delay and torque of the SCS0009 | Without these the Intelligent Trajectory cannot trust its line |
 | Real motor current | The 2.5 A stall figure is from the datasheet |

@@ -11,7 +11,7 @@ de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot
 
 - Un motor trasero JGB37-520 de 12 V y 800 rpm (etiqueta; 844 rpm medidas sin carga el 16 nov; el definitivo será de 1000 rpm), con encoder integrado A/B en
   cuadratura y conectado a un eje común para las ruedas traseras.
-- Puente H L298N; servo MG90S para las ruedas directrices delanteras.
+- Puente H L298N; servo FEETECH SCS0009 para las ruedas directrices, mediante módulo TTL serial.
 - Batería Gens Ace 3S, 11,1 V nominales, 2200 mAh, 25C; 12,6 V cargada.
 - Placas y sensores a través de un convertidor a 5 V. IMU MPU-6050; cámara
   S3 existente. LiDAR WitMotion D6 o D500: confirmar modelo y protocolo.
@@ -20,7 +20,7 @@ de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot
 
 - El P4 manda velocidad a un solo canal del L298N y el ángulo efectivo de
   dirección al servo. El signo positivo corresponde a girar a la derecha.
-- El servo utiliza pulsos medidos de izquierda, centro y derecha y ángulos
+- El servo utiliza posiciones SCS medidas de izquierda, centro y derecha y ángulos
   efectivos máximos separados. La tracción no funciona si falta su calibración.
 - `WRO_ACKERMANN_HW_CONFIGURED` queda apagado por defecto y bloquea los GPIO de
   tracción y servo incluso si un `sdkconfig` anterior tenía motores habilitados.
@@ -54,7 +54,7 @@ de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot
 1. Cableado completo y GPIO, incluidos servo y motor; alimentación y masa común.
 2. Geometría: dimensiones, batalla entre ejes, ancho, diámetro de rueda, posiciones
    de sensores y ángulos efectivos de dirección en ambos sentidos.
-3. Pulsos del servo con ruedas rectas y en los límites mecánicos seguros, y sentido.
+3. Posiciones seriales del servo con ruedas rectas y en los límites mecánicos seguros, sentido y cableado del módulo TTL; ver [guía SCS0009](LIDAR%20System/p4_firmware/STEERING_SCS0009.md).
 4. Encoder: confirmar pines A/B, sentido y número real de cuentas por vuelta de
    las ruedas; comprobar que no haya transmisión adicional entre salida y eje.
 5. Velocidad real frente a PWM, frenado y respuesta de dirección, medidos en pista.

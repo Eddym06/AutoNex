@@ -117,7 +117,7 @@ Es nuestra primera WRO.
 | Batalla | 163 mm | Medido; el firmware todavía usa 184,5 mm |
 | Vía | Pendiente | Falta medirla |
 | Luz al suelo | 34 mm | Medido |
-| Rueda | Ø65 × 25 mm | Comprada; el CAD la modela en 69 × 30 mm y el firmware usa 66 mm |
+| Rueda | Ø65 × 25 mm | Comprada; el CAD la modela en 69 × 30 mm y el firmware usa 65 mm |
 | Masa | Pendiente; objetivo ≤ 1,2 kg, límite 1,5 kg | Falta pesarla |
 | Centro de gravedad | Pendiente; el software supone 40 mm de altura y 62 % del peso atrás | Supuesto |
 | Chasis | 260 × 120 × 45,65 mm, PETG impreso en 3D, base de 4 mm | CAD |
@@ -281,7 +281,7 @@ En `Electronic part` quedó un `Servo-MG90S.SLDPRT` que ya no corresponde al coc
 
 1. Rodamientos delanteros o traseros. El manual de v2 los ubica en las manguetas delanteras y Sebastián corrige que van en el tren trasero. El CAD todavía muestra asientos delanteros, así que hay que resolverlo antes de fabricar.
 2. Batalla. El firmware usa 184,5 mm y la medida real es 163 mm. Son 21,5 mm, entre un 12 y un 13 % de la batalla, y afecta cada giro, el parqueo y la línea simulada. Es el primer valor que hay que corregir.
-3. Diámetro de rueda. La rueda comprada es de 65 mm, el CAD la modela en 69 y el firmware usa 66. Un 6,15 % de diferencia en circunferencia entra directo en la odometría.
+3. Diámetro de rueda. La rueda comprada es de 65 mm (ya fijado en el firmware) y el CAD la modela en 69 mm. Un 6,15 % de diferencia en circunferencia entra directo en la odometría.
 4. Ángulo de dirección. El servo programa 62° y el firmware limita la rueda a 40°, sin un mapeo medido entre los dos.
 5. Modelo del computador. El archivo se llama `Esp32p4`, pero el modelo de dentro es una Raspberry Pi 4B de 85 × 56 mm. Hay que renombrarlo o sustituirlo.
 
@@ -307,7 +307,7 @@ flowchart LR
     ENC --> P4
     LID --> P4
     IMU --> P4
-    S3 <-->|"enlace serie 921600"| P4
+    S3 <-->|"I²C 400 kHz"| P4
 ```
 
 ### 6.2 Componentes y por qué
@@ -317,7 +317,7 @@ flowchart LR
 | Batería | LiPo 3S 11,1 V 2200 mAh 50C (HOOVO, 174 g) | Fuente única; EC3 en la batería y XT60H en el coche, con cable adaptador |
 | Convertidor | XL4015, 5 A, no aislado | Baja a 5,1 V; entrada y salida comparten GND |
 | Puente H | DRV8871, 3,6 A | Avance y retroceso con PWM y sentido en dos pines |
-| Motor | JGB37-520 12 V, 600 rpm hoy y 1000 rpm al final | Encoder Hall de cuadratura incorporado, 440 cuentas por revolución |
+| Motor | JGB37-520 12 V, 800 rpm hoy y 1000 rpm al final | Encoder Hall de cuadratura incorporado, 440 cuentas por revolución |
 | Servo | SCS0009 de bus | Engranajes metálicos y retorno de posición real |
 | Adaptador de servo | Waveshare Bus Servo Adapter (A), SKU 25514 | Half-duplex, niveles de 3,3 V y bornera de alimentación protegida |
 | IMU | MPU-6050 en GY-521 | Giroscopio en Z; regulador y pull-ups a bordo |
@@ -363,7 +363,7 @@ Con 440 cuentas por revolución, cada cuenta equivale a 0,047 cm de avance. Ese 
 
 ### 6.5 Servo de dirección
 
-El SCS0009 habla por un solo hilo half-duplex. El adaptador de Waveshare separa TX y RX, mantiene la respuesta a 3,3 V y reparte la alimentación. Los dos jumpers van en la fila A (UART). TX va a GPIO26 y RX a GPIO21, sin cruzarlos: RX con RX y TX con TX.
+El SCS0009 habla por un solo hilo half-duplex. El adaptador de Waveshare separa TX y RX, mantiene la respuesta a 3,3 V y reparte la alimentación. Los dos jumpers van en la fila A (UART). TX va a GPIO37 y RX a GPIO38, sin cruzarlos: RX con RX y TX con TX.
 
 El adaptador no regula la tensión del servo. Si el LED PWR no enciende, la solución es alimentar solo el adaptador desde una rama de 6 V, no subir todo el bus.
 
@@ -371,16 +371,16 @@ El adaptador no regula la tensión del servo. Si el LED PWR no enciende, la solu
 
 | Función | GPIO | Nota |
 |---|---|---|
-| Motor IN1 / IN2 | 32 / 33 | PWM a 1 kHz |
-| Servo TX / RX | 26 / 21 | Al adaptador, 3,3 V |
+| Motor IN1 / IN2 | 32 / 33 | PWM a 5 kHz |
+| Servo TX / RX | 37 / 38 | Al adaptador, 3,3 V |
 | Encoder A / B | 27 / 23 | Pull-up de 4,7 kΩ |
 | LiDAR RX | 22 | 230400 baudios |
-| Enlace S3 RX / TX | 38 / 37 | Desde GPIO1 y hacia S3 GPIO14 |
+| Enlace S3 SDA / SCL | 21 / 47 | I²C 400 kHz (P4 master, S3 slave 0x42) |
 | IMU SDA / SCL | 7 / 8 | I²C, dirección 0x68 |
 | Botón START | 5 | A GND, pull-up interno |
 | Batería (futuro) | 20 | ADC, divisor pendiente |
 
-Quedan libres 2, 3, 4, 6, 46, 47 y 48. No usar 24 y 25 (USB OTG/JTAG), 0, 34, 35 y 36 (arranque), ni los pines de audio, microSD, Ethernet y LED de la placa.
+Quedan libres 2, 3, 4, 6, 26, 46 y 48. No usar 24 y 25 (USB OTG/JTAG), 0, 34, 35 y 36 (arranque), ni los pines de audio, microSD, Ethernet y LED de la placa.
 
 ### 6.7 Cámara y extensión FPC
 
@@ -417,7 +417,7 @@ Si algo falla, desconectamos lo último añadido y retrocedemos un paso. Así el
 
 ### 7.1 Dos cerebros
 
-El ESP32-P4 lleva la misión: mapa local, localización, planificación, parqueo y control. El ESP32-S3-CAM solo mira. Procesa la imagen, detecta los pilares y su color, y manda los objetos por un enlace serie a 921600 baudios. Esa separación deja el P4 libre para decidir a 10 Hz sin que una imagen lenta le robe tiempo.
+El ESP32-P4 lleva la misión: mapa local, localización, planificación, parqueo y control. El ESP32-S3-CAM solo mira. Procesa la imagen, detecta los pilares y su color, y manda los objetos por un enlace I²C (400 kHz). Esa separación deja el P4 libre para decidir a 10 Hz sin que una imagen lenta le robe tiempo.
 
 ### 7.2 El lazo de control
 
@@ -534,7 +534,7 @@ La plaza mide 1,5 veces el largo del coche. El coche entra con una maniobra para
 - Coste: 3,5 cm por paso, 1,1 veces en reversa, más 12 cm por cada cambio de sentido.
 - Meta de entrada: las cuatro esquinas dentro de la plaza con 0,5 cm de holgura y |θ| ≤ 4°. La salida se da por buena con |θ| ≤ 10°.
 - Entrada normal: simétrica a la salida, cruzando el carril hasta 2 cm por delante y 1,5 cm más lejos de la pared que la pose donde terminó la salida.
-- Planes candidatos: cinco, si la pose de llegada no tiene plan. Si la medida se solapa con la plaza, se usa la pose libre más cercana, hasta 2 cm y 6°.
+- Planes candidatos: uno (`PARK_PLAN_VARIANTS = 1`), si la pose de llegada no tiene plan; se probaron cinco variantes, pero tardaban demasiado en el P4. Si la medida se solapa con la plaza, se usa la pose libre más cercana, hasta 2 cm y 6°.
 - Arcos: se cortan por rumbo de giroscopio y la dirección se aplica con el coche detenido.
 
 El resultado en simulación es de 2 a 5 pasadas, unas 4 de media, en 16 a 17 s. En las semillas 1 a 8 no hubo fallos. En las semillas 9 a 32 fallaron 5 de 56, un 9 %, cuando antes fallaba el 17 %.
@@ -563,7 +563,7 @@ Documentar lo que no funcionó también es parte del método. Estas ideas se pro
 | Frenado por holgura (`tight_clear`) | Costaba unos 18 s y rompía el parqueo |
 | Maniobra de tres segmentos | El patrón de dirección estaba invertido y, corregido, no encontraba solución |
 | S en dos arcos desde el carril | La esquina trasera enganchaba el tope a 6,5 cm |
-| Motor de 1000 rpm para hoy | El motor montado es de 600 rpm; el perfil de 1000 rpm está listo |
+| Motor de 1000 rpm para hoy | El motor montado es de 800 rpm; el perfil de 1000 rpm está listo |
 
 ---
 
@@ -808,7 +808,7 @@ El reglamento pide video de las dos pruebas. Esta documentación describe la con
 | Masa total y reparto entre ejes | Límite de 1,5 kg y modelo de MIC y de la Trayectoria Inteligente |
 | Altura del centro de gravedad | Estabilidad en curva y frenada |
 | Batalla real en el firmware | Hoy usa 184,5 mm contra 163 mm medidos, entre un 12 y un 13 % de error |
-| Diámetro real de rueda | 65, 66 o 69 mm cambian la odometría hasta un 6 % |
+| Diámetro real de rueda | 65 mm (en firmware) contra 69 mm (CAD) cambian la odometría hasta un 6 % |
 | Ángulo real de rueda y radio de giro | El planificador pide 40° y el servo programa 62° |
 | Velocidad, retardo y par del SCS0009 | Sin esto la Trayectoria Inteligente no puede confiar en su línea |
 | Corriente real del motor | Los 2,5 A de bloqueo son de hoja de datos |

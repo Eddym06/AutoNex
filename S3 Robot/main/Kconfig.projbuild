@@ -1,7 +1,60 @@
+menu "WRO S3 - enlace con el P4"
+
+    config WRO_LINK_I2C
+        bool "Enlace con el P4 por I2C (S3 slave, P4 master)"
+        default y
+
+    config WRO_LINK_I2C_SDA_GPIO
+        int "GPIO SDA del enlace I2C con el P4"
+        default 21
+
+    config WRO_LINK_I2C_SCL_GPIO
+        int "GPIO SCL del enlace I2C con el P4"
+        default 47
+
+    config WRO_LINK_I2C_ADDR
+        hex "Direccion I2C del S3 (slave)"
+        default 0x42
+
+endmenu
+
 menu "WRO S3 - red y panel web"
 
     config WRO_WIFI_HOSTNAME
         string "Nombre de host del robot"
         default "wro-robot"
+
+endmenu
+
+menu "WRO S3 - LiDAR WitMotion D6"
+
+    config WRO_LIDAR_UART_NUM
+        int "UART del S3 que recibe el LiDAR (1 o 2; la 0 es el cable al P4)"
+        default 1
+        range 1 2
+
+    config WRO_LIDAR_RX_GPIO
+        int "GPIO RX del S3 (se conecta al TX del LiDAR). -1 = sin LiDAR"
+        default 14
+
+    config WRO_LIDAR_ANGLE_SIGN
+        int "Sentido del angulo del LiDAR (1 o -1)"
+        default 1
+
+    config WRO_LIDAR_ANGLE_OFFSET_DEG
+        int "Desfase del angulo del LiDAR (grados)"
+        default -90
+
+endmenu
+
+menu "WRO S3 - camara"
+
+    config WRO_CAM_LINE_TOTAL
+        int "OV3660 X_TOTAL_SIZE (1500 probado a ~71 fps; 0 usa el sensor por defecto)"
+        range 0 2300
+        default 1500
+        help
+            El firmware de vision midio 71,4 fps con 1500 durante 120 segundos.
+            Medir tambien el rendimiento completo con vision, panel y enlace activos.
 
 endmenu

@@ -16,7 +16,8 @@ void hw_encoders_init(void)
     const int a = CONFIG_WRO_AXLE_ENCODER_A_GPIO, b = CONFIG_WRO_AXLE_ENCODER_B_GPIO;
     s_ready = false;
     if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || a < 0 || b < 0 || a == b ||
-        a == CONFIG_WRO_SERVO_GPIO || b == CONFIG_WRO_SERVO_GPIO ||
+        a == CONFIG_WRO_SERVO_TX_GPIO || b == CONFIG_WRO_SERVO_TX_GPIO ||
+        a == CONFIG_WRO_SERVO_RX_GPIO || b == CONFIG_WRO_SERVO_RX_GPIO ||
         a == CONFIG_WRO_MOTOR_IN1_GPIO || a == CONFIG_WRO_MOTOR_IN2_GPIO ||
         b == CONFIG_WRO_MOTOR_IN1_GPIO || b == CONFIG_WRO_MOTOR_IN2_GPIO) {
         ESP_LOGW("encoder", "encoder A/B sin configurar o pines en conflicto");
@@ -75,7 +76,7 @@ void hw_encoders_position_m(float *left_m, float *right_m)
     float deg = 0.0f;
     if (CONFIG_WRO_AXLE_ENCODER_CALIBRATED) (void)axle_degrees(&deg);
     /* Dos campos de telemetria heredados: ambos representan el mismo eje. */
-    *left_m = *right_m = deg * (PI_F / 180.0f) * (0.001f * CONFIG_WRO_WHEEL_RADIUS_MM);
+    *left_m = *right_m = deg * (PI_F / 180.0f) * (0.0005f * (float)CONFIG_WRO_WHEEL_DIAMETER_MM);
 }
 
 void hw_encoders_feed(wro_controller_t *c, uint64_t t_us)

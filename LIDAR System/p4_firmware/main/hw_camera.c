@@ -3,11 +3,13 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "driver/i2c_master.h"
 #include "driver/uart.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/ringbuf.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "usb/cdc_acm_host.h"
 #include "usb/usb_host.h"
@@ -110,6 +112,27 @@ static void open_task(void *arg)
 #define CAM_UART UART_NUM_2
 
 static volatile bool s_uart_on;
+static volatile bool s_i2c_on;
+static i2c_master_dev_handle_t s_i2c_dev;
+static SemaphoreHandle_t s_i2c_mux;
+
+/* Modo I2C: el P4 (master) lee bloques [len, payload...] del S3 (slave). */
+static void i2c_rx_task(void *arg)
+{
+    (void)arg;
+    uint8_t buf[64];
+    for (;;) {
+        if (s_i2c_dev && xSemaphoreTake(s_i2c_mux, pdMS_TO_TICKS(20)) == pdTRUE) {
+            const esp_err_t err = i2c_master_receive(s_i2c_dev, buf, sizeof buf, 20);
+            xSemaphoreGive(s_i2c_mux);
+            if (err == ESP_OK) {
+                const uint8_t len = buf[0];
+                if (len > 0 && len <= sizeof(buf) - 1) on_data(buf + 1, len, NULL);
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
 
 /* Modo UART: el S3 manda la tabla a 921600 por su UART0; aqui solo se vuelca al buffer. */
 static void uart_rx_task(void *arg)
@@ -125,7 +148,41 @@ static void uart_rx_task(void *arg)
 void hw_camera_init(void)
 {
     s_ring = xRingbufferCreate(RING_BYTES, RINGBUF_TYPE_BYTEBUF);
+#if CONFIG_WRO_CAM_I2C && !CONFIG_WRO_CAM_USB
+    if (CONFIG_WRO_CAM_I2C_SDA_GPIO >= 0 && CONFIG_WRO_CAM_I2C_SCL_GPIO >= 0) {
+        const i2c_master_bus_config_t bus_cfg = {
+            .i2c_port = I2C_NUM_1,
+            .sda_io_num = CONFIG_WRO_CAM_I2C_SDA_GPIO,
+            .scl_io_num = CONFIG_WRO_CAM_I2C_SCL_GPIO,
+            .clk_source = I2C_CLK_SRC_DEFAULT,
+            .glitch_ignore_cnt = 7,
+            .flags.enable_internal_pullup = true,
+        };
+        i2c_master_bus_handle_t bus = NULL;
+        if (i2c_new_master_bus(&bus_cfg, &bus) == ESP_OK) {
+            const i2c_device_config_t dev_cfg = {
+                .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+                .device_address = CONFIG_WRO_CAM_I2C_ADDR,
+                .scl_speed_hz = 400000,
+            };
+            if (i2c_master_bus_add_device(bus, &dev_cfg, &s_i2c_dev) == ESP_OK) {
+                s_i2c_mux = xSemaphoreCreateMutex();
+                s_i2c_on = true;
+                xTaskCreate(i2c_rx_task, "cam_i2c", 3072, NULL, 3, NULL);
+                ESP_LOGI(TAG, "S3 por I2C: SDA GPIO%d, SCL GPIO%d, addr 0x%02X",
+                         CONFIG_WRO_CAM_I2C_SDA_GPIO, CONFIG_WRO_CAM_I2C_SCL_GPIO, CONFIG_WRO_CAM_I2C_ADDR);
+                return;
+            }
+        }
+        ESP_LOGE(TAG, "no se pudo iniciar el enlace I2C con el S3");
+        return;
+    }
+#endif
     if (!CONFIG_WRO_CAM_USB) {
+        if (CONFIG_WRO_CAM_UART_RX_GPIO < 0) {
+            ESP_LOGW(TAG, "S3 sin GPIO RX asignado; enlace UART deshabilitado");
+            return;
+        }
         const uart_config_t cfg = {
             .baud_rate = CONFIG_WRO_CAM_BAUD,
             .data_bits = UART_DATA_8_BITS,
@@ -180,6 +237,13 @@ size_t hw_camera_read(void *ctx, uint8_t *buffer, size_t capacity)
 
 bool hw_camera_write(const uint8_t *data, size_t len)
 {
+    if (s_i2c_on) {
+        if (!s_i2c_dev || !len) return false;
+        if (xSemaphoreTake(s_i2c_mux, pdMS_TO_TICKS(20)) != pdTRUE) return false;
+        const bool ok = i2c_master_transmit(s_i2c_dev, data, len, 20) == ESP_OK;
+        xSemaphoreGive(s_i2c_mux);
+        return ok;
+    }
     if (s_uart_on) return len && uart_write_bytes(CAM_UART, data, len) == (int)len;
     cdc_acm_dev_hdl_t dev = s_dev;
     if (!dev || !len) return false;
@@ -190,5 +254,5 @@ void hw_camera_stats(uint32_t *bytes, uint32_t *lost, bool *connected)
 {
     *bytes = s_bytes;
     *lost = s_lost;
-    *connected = s_uart_on ? s_bytes > 0 : s_dev != NULL;
+    *connected = (s_uart_on || s_i2c_on) ? s_bytes > 0 : s_dev != NULL;
 }

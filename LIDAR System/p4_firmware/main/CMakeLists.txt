@@ -13,6 +13,7 @@ idf_component_register(
         "app_main.c"
         "hw_motors.c"
         "hw_steering.c"
+        "scs_protocol.c"
         "hw_lidar.c"
         "hw_camera.c"
         "hw_encoders.c"

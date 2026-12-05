@@ -11,7 +11,7 @@ menu "WRO - pines y hardware del P4"
         int "GPIO RX del P4 (se conecta al TX del LiDAR). -1 = sin LiDAR"
         default 22
         help
-            Verificado con el robot: el LiDAR llega por GPIO22. GPIO37/38 (TXD/RXD de la placa) son del enlace con el S3. Con WRO_PIN_SCAN se buscan pines con datos.
+            Verificado con el robot: el LiDAR llega por GPIO22. GPIO37/38 (TXD/RXD de la placa) estan reservados al servo. Con WRO_PIN_SCAN se buscan pines con datos.
 
     config WRO_LIDAR_ANGLE_SIGN
         int "Sentido del angulo del LiDAR (1 o -1)"
@@ -25,7 +25,7 @@ menu "WRO - pines y hardware del P4"
         default -90
 
     config WRO_MOTOR_EN_GPIO
-        int "L298N pin de habilitacion (ENA/ENB) que el P4 pone a nivel alto; -1 = puenteado"
+        int "L298N pin de habilitacion (ENA/ENB) que el P4 pone a nivel alto; -1 = puenteado o DRV8871"
         default -1
 
     config WRO_PERF_BENCH
@@ -46,22 +46,22 @@ menu "WRO - pines y hardware del P4"
         default n
 
     config WRO_MOTOR_IN1_GPIO
-        int "L298N IN1 (motor trasero, adelante) - PWM 1 kHz; -1 sin configurar"
-        default -1
-
-    config WRO_MOTOR_IN2_GPIO
-        int "L298N IN2 (rueda izquierda, atras) - PWM 1 kHz"
-        default -1
-
-    config WRO_MOTOR_IN3_GPIO
-        int "L298N IN3 (rueda derecha, adelante) - PWM 1 kHz"
+        int "DRV8871 IN1 (motor trasero, adelante) - PWM 5 kHz; -1 sin configurar"
         default 32
 
-    config WRO_MOTOR_IN4_GPIO
-        int "L298N IN4 (rueda derecha, atras) - PWM 1 kHz"
+    config WRO_MOTOR_IN2_GPIO
+        int "DRV8871 IN2 (motor trasero, atras) - PWM 5 kHz"
         default 33
+
+    config WRO_MOTOR_IN3_GPIO
+        int "Puente H IN3 (sin usar en Ackermann; -1)"
+        default -1
+
+    config WRO_MOTOR_IN4_GPIO
+        int "Puente H IN4 (sin usar en Ackermann; -1)"
+        default -1
         help
-            Cableado real: IN4 en el GPIO33. Evitar GPIO24/25: son el USB-JTAG por defecto del P4 (puerto de flasheo y logs).
+            Cableado real: IN1/IN2 en GPIO32/GPIO33. Evitar GPIO24/25: son el USB-JTAG por defecto del P4 (puerto de flasheo y logs).
 
     config WRO_BATT_MV
         int "Voltaje de la bateria con carga completa (mV). 3S = 12600"
@@ -75,8 +75,8 @@ menu "WRO - pines y hardware del P4"
         default 12000
 
     config WRO_MOTOR_DROP_MV
-        int "Caida de voltaje del L298N a plena carga (mV). Con 16 V de entrada, ~2000"
-        default 2000
+        int "Caida de voltaje del puente H a plena carga (mV). DRV8871 ~600 mV, L298N ~2000 mV"
+        default 600
 
     config WRO_MOTOR_INVERT_LEFT
         bool "Invertir el sentido de la rueda izquierda"
@@ -149,11 +149,11 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_AXLE_ENCODER_A_GPIO
         int "GPIO canal A del encoder del motor (-1 = sin configurar)"
-        default -1
+        default 27
 
     config WRO_AXLE_ENCODER_B_GPIO
         int "GPIO canal B del encoder del motor (-1 = sin configurar)"
-        default -1
+        default 23
 
     config WRO_AXLE_ENCODER_COUNTS_PER_REV
         int "Cuentas x4 por vuelta del eje de salida del motorreductor"
@@ -181,21 +181,45 @@ menu "WRO - pines y hardware del P4"
         bool "Usar odometria del encoder tras confirmar escala, signo y diametro"
         default n
 
-    config WRO_SERVO_GPIO
-        int "GPIO del servo de direccion (-1 = sin configurar)"
+    config WRO_SERVO_UART_NUM
+        int "UART del modulo TTL del servo (0-5)"
+        range 0 5
+        default 3
+        help
+            Reservar una UART diferente del LiDAR, consola y camara.
+
+    config WRO_SERVO_TX_GPIO
+        int "GPIO TX del P4 hacia la entrada UART del modulo TTL (-1 = sin configurar)"
+        default 37
+
+    config WRO_SERVO_RX_GPIO
+        int "GPIO RX del P4 desde la salida UART del modulo TTL (-1 = sin configurar)"
+        default 38
+
+    config WRO_SERVO_BAUD
+        int "Velocidad UART del SCS0009"
+        range 38400 1000000
+        default 1000000
+
+    config WRO_SERVO_ID
+        int "ID del SCS0009 (sin broadcast)"
+        range 0 253
+        default 1
+
+    config WRO_SERVO_LEFT_POS
+        int "Posicion SCS limite izquierdo medido (-1 = sin calibrar)"
+        range -1 1023
         default -1
 
-    config WRO_SERVO_LEFT_US
-        int "Pulso en microsegundos para el limite izquierdo medido (0 = sin calibrar)"
-        default 0
+    config WRO_SERVO_CENTER_POS
+        int "Posicion SCS con ruedas rectas (-1 = sin calibrar)"
+        range -1 1023
+        default -1
 
-    config WRO_SERVO_CENTER_US
-        int "Pulso en microsegundos con ruedas rectas (0 = sin calibrar)"
-        default 0
-
-    config WRO_SERVO_RIGHT_US
-        int "Pulso en microsegundos para el limite derecho medido (0 = sin calibrar)"
-        default 0
+    config WRO_SERVO_RIGHT_POS
+        int "Posicion SCS limite derecho medido (-1 = sin calibrar)"
+        range -1 1023
+        default -1
 
     config WRO_SERVO_LEFT_DEG
         int "Angulo efectivo maximo a la izquierda (grados, 0 = sin medir)"
@@ -205,27 +229,28 @@ menu "WRO - pines y hardware del P4"
         int "Angulo efectivo maximo a la derecha (grados, 0 = sin medir)"
         default 0
 
-    config WRO_WHEEL_RADIUS_MM
-        int "Radio de la rueda (mm) para convertir el encoder en grados"
-        default 33
+    config WRO_WHEEL_DIAMETER_MM
+        int "Diametro de la rueda (mm) para convertir el encoder en distancia"
+        range 20 200
+        default 65
         help
-            Rueda provisional de 66 mm de diametro; medir el carrito real.
+            Rueda medida de 65 mm de diametro.
 
     config WRO_START_GPIO
         int "GPIO del boton de arranque (-1 = sin boton; 5 = boton fisico)"
-        default -1
+        default 5
 
     config WRO_IMU_SDA_GPIO
         int "MPU-6050: SDA (I2C)"
-        default 20
+        default 7
 
     config WRO_IMU_SCL_GPIO
         int "MPU-6050: SCL (I2C)"
-        default 21
+        default 8
 
     config WRO_IMU_INT_GPIO
-        int "MPU-6050: INT (no usado por el firmware, solo referencia)"
-        default 47
+        int "MPU-6050: INT (no usado por el firmware, -1 = sin usar)"
+        default -1
 
     config WRO_IMU_ADDR
         hex "MPU-6050: direccion I2C (0x68 con AD0 a GND, 0x69 con AD0 a 3V3)"
@@ -237,7 +262,7 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_WEB_START_ENABLED
         bool "Permitir INICIAR desde la pagina web"
-        default y
+        default n
 
     config WRO_LINK_DEADMAN_S
         int "Parada automatica si, iniciado desde la pagina web, dejan de llegar latidos del S3 (segundos, 0 = desactivado)"
@@ -259,12 +284,30 @@ menu "WRO - pines y hardware del P4"
         help
             Si se desactiva, el S3 se lee por UART en WRO_CAM_UART_RX_GPIO.
 
+    config WRO_CAM_I2C
+        bool "Camara del S3 por I2C (P4 master en I2C_NUM_1, S3 slave)"
+        default y
+        help
+            Enlace bidireccional por I2C entre P4 (master) y S3 (slave).
+
+    config WRO_CAM_I2C_SDA_GPIO
+        int "GPIO SDA del enlace I2C con el S3"
+        default 21
+
+    config WRO_CAM_I2C_SCL_GPIO
+        int "GPIO SCL del enlace I2C con el S3"
+        default 47
+
+    config WRO_CAM_I2C_ADDR
+        hex "Direccion I2C del S3 (slave)"
+        default 0x42
+
     config WRO_CAM_UART_RX_GPIO
-        int "GPIO del P4 donde llega el TX del S3 (pin RXD de la placa)"
-        default 38
+        int "GPIO del P4 donde llega el TX del S3 (-1 = sin usar)"
+        default -1
 
     config WRO_CAM_UART_TX_GPIO
-        int "GPIO del P4 que va al RX del S3 (pin TXD de la placa)"
-        default 37
+        int "GPIO del P4 que va al RX del S3 (-1 = sin usar)"
+        default -1
 
 endmenu
