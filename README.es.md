@@ -136,7 +136,7 @@ Es nuestra primera WRO.
 | Cerebros | ESP32-P4 para planificación y control, ESP32-S3-CAM para visión | Ficha |
 | Sensores | LiDAR 360° D500/D6, IMU MPU-6050, encoder de eje, cámara OV3660 u OV2640, ToF VL53L0X | Ficha |
 | Actuadores | Servo de bus SCS0009, motor JGB37-520 de 800 rpm con encoder, puente H DRV8871 | Ficha |
-| Energía | LiPo 3S 11,1 V 2200 mAh 50C, reductor XL4015 a 5,1 V | Ficha |
+| Energía | Batería 7 V 5200 mAh, buck converter a 5 V (ESP32 y sensores) y boost DC-DC a 12,3 V (motor) | Ficha |
 
 Faltan tres datos que solo se pueden tomar con el coche armado: masa, centro de gravedad y vía. Los iremos completando cuando el chasis esté impreso. Mientras no existan, cualquier número de pista sería una suposición.
 
@@ -250,11 +250,11 @@ Los parámetros de impresión (boquilla, altura de capa, perímetros, relleno, o
 ### 5.3 Transmisión
 
 ```
-motor JGB37-520 → eje de 6 mm → piñón gear3 (Ø26,8) → corona gear_4 (Ø45,4)
+motor JGB37-520 → eje de 6 mm → piñón cónico (18D, Ø primitivo 45,72 mm) → corona cónica (35D, Ø primitivo 88,9 mm)
 → diferencial (Base_of_gear, gear1/gear2) → Axis_of_wheel → ruedas
 ```
 
-La relación calculada con los diámetros exteriores es de 1,7:1. Los archivos de SolidWorks no guardan número de dientes, módulo ni ángulo de presión, así que la relación real está pendiente de confirmar.
+El par de engranajes cónicos tiene módulo 2,54 mm, ejes a 90° y una reducción de **35 / 18 ≈ 1,94:1** (`CONFIG_WRO_MOTOR_GEAR_TEETH=18`, `CONFIG_WRO_DIFF_GEAR_TEETH=35` en el firmware).
 
 El eje trasero mide Ø9,8 mm y entra en rodamientos de 10 × 15 × 4 mm. El diferencial es mecánico, de engranajes cónicos, no dos motores independientes.
 
@@ -327,9 +327,10 @@ En `Electronic part` quedó un `Servo-MG90S.SLDPRT` que ya no corresponde al coc
 
 ```mermaid
 flowchart LR
-    BAT["LiPo 3S<br/>11,1 V 2200 mAh"] --> FUSE["Fusible 5 A<br/>+ interruptor"]
-    FUSE --> H["DRV8871<br/>puente H"]
-    FUSE --> BUCK["XL4015<br/>5,1 V / 5 A"]
+    BAT["Batería<br/>7 V 5200 mAh"] --> FUSE["Fusible 5 A<br/>+ interruptor"]
+    FUSE --> BOOST["Boost DC-DC<br/>12,3 V"]
+    BOOST --> H["DRV8871<br/>puente H"]
+    FUSE --> BUCK["Buck converter<br/>5,0 V"]
     BUCK --> P4["ESP32-P4"]
     BUCK --> S3["ESP32-S3-CAM"]
     BUCK --> LID["LiDAR 360°"]
@@ -348,7 +349,7 @@ flowchart LR
 
 ### 6.2 Potencia
 
-La batería entra por el XT60H (EC3 con cable adaptador), pasa por un fusible de 5 A y el interruptor principal. De ahí salen dos ramas: una directa al DRV8871 a 12,6 V y otra al XL4015 a 5,1 V.
+La batería de 7 V y 5200 mAh entra por el fusible y el interruptor principal. De ahí salen dos ramas: una pasa por un boost converter DC-DC regulado a 12,3 V casi constantes para el DRV8871 y el motor, y otra por un buck converter a 5 V para las placas ESP32 y los sensores.
 
 El bus de 5,1 V alimenta las dos placas, el LiDAR, la IMU, la lógica del puente y el adaptador del servo. El adaptador no regula: entrega lo que entra por DC+, y 5,1 V está dentro del rango de 4 a 7,4 V del SCS0009. Lleva un condensador de 470 µF entre DC+ y DC− para absorber el pico del servo.
 

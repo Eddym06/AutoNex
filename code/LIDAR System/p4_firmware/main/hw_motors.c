@@ -84,7 +84,7 @@ static void mic_build_cfg(mic_cfg_t *c)
     c->wheel_diam_cm = 0.1f * (float)CONFIG_WRO_WHEEL_DIAMETER_MM;
     c->r_ohm = 0.001f * (float)CONFIG_WRO_MIC_MOTOR_R_MOHM;
     c->mass_kg = 0.001f * (float)CONFIG_WRO_MIC_MASS_G;
-    c->vbat_nominal = 0.00088f * (float)CONFIG_WRO_BATT_MV;           /* 12,6 V cargada -> 11,1 V nominales */
+    c->vbat_nominal = 0.001f * (float)CONFIG_WRO_BATT_MV;           /* 12,3 V casi constantes del boost DC-DC */
     c->vdrop_volts = 0.001f * (float)CONFIG_WRO_MOTOR_DROP_MV;
     /* El techo de velocidad depende de rpm, rueda y tension: recalcularlo con los valores de Kconfig. */
     c->v_max_cm_s = 0.9f * (c->rpm_nl_out * 3.14159265f * c->wheel_diam_cm / 60.0f) * (c->vbat_nominal - c->vdrop_volts) / c->v_nl_volts;

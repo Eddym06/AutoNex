@@ -136,7 +136,7 @@ This is our first WRO.
 | Brains | ESP32-P4 for planning and control, ESP32-S3-CAM for vision | Datasheet |
 | Sensors | 360° LiDAR D500/D6, MPU-6050 IMU, axle encoder, OV3660 or OV2640 camera, VL53L0X ToF | Datasheet |
 | Actuators | SCS0009 bus servo, JGB37-520 motor at 800 rpm with encoder, DRV8871 H-bridge | Datasheet |
-| Power | 3S LiPo 11.1 V 2200 mAh 50C, XL4015 buck converter to 5.1 V | Datasheet |
+| Power | 7 V 5200 mAh battery, 5 V buck converter (logic/sensors) and 12.3 V DC-DC boost converter (motor) | Datasheet |
 
 Three figures are missing that can only be taken with the car assembled: mass, centre of gravity and track width. We will fill them in when the chassis is printed. Until they exist, any track number would be a guess.
 
@@ -250,11 +250,11 @@ The print parameters (nozzle, layer height, perimeters, infill, orientation) are
 ### 5.3 Drivetrain
 
 ```
-JGB37-520 motor → 6 mm shaft → gear3 pinion (Ø26.8) → gear_4 ring (Ø45.4)
+JGB37-520 motor → 6 mm shaft → bevel pinion (18T, pitch Ø45.72 mm) → bevel crown (35T, pitch Ø88.9 mm)
 → differential (Base_of_gear, gear1/gear2) → Axis_of_wheel → wheels
 ```
 
-The ratio calculated from the outer diameters is 1.7:1. The SolidWorks files do not store tooth count, module or pressure angle, so the real ratio is still to be confirmed.
+The bevel gear pair has module 2.54 mm, 90° shaft angle and a **35 / 18 ≈ 1.94:1** reduction (`CONFIG_WRO_MOTOR_GEAR_TEETH=18`, `CONFIG_WRO_DIFF_GEAR_TEETH=35` in the firmware).
 
 The rear axle is Ø9.8 mm and fits 10 × 15 × 4 mm bearings. The differential is mechanical, with bevel gears, not two independent motors.
 
@@ -327,9 +327,10 @@ A `Servo-MG90S.SLDPRT` was left in `Electronic part` and no longer matches the c
 
 ```mermaid
 flowchart LR
-    BAT["3S LiPo<br/>11.1 V 2200 mAh"] --> FUSE["5 A fuse<br/>+ switch"]
-    FUSE --> H["DRV8871<br/>H-bridge"]
-    FUSE --> BUCK["XL4015<br/>5.1 V / 5 A"]
+    BAT["7 V 5200 mAh<br/>battery"] --> FUSE["5 A fuse<br/>+ switch"]
+    FUSE --> BOOST["DC-DC Boost<br/>12.3 V"]
+    BOOST --> H["DRV8871<br/>H-bridge"]
+    FUSE --> BUCK["Buck converter<br/>5.0 V"]
     BUCK --> P4["ESP32-P4"]
     BUCK --> S3["ESP32-S3-CAM"]
     BUCK --> LID["360° LiDAR"]
@@ -348,7 +349,7 @@ flowchart LR
 
 ### 6.2 Power
 
-The battery enters through the XT60H (EC3 with an adapter lead), goes through a 5 A fuse and the main switch. From there two branches leave: one straight to the DRV8871 at 12.6 V and one to the XL4015 at 5.1 V.
+The 7 V 5200 mAh battery enters through the main fuse and switch. From there two branches leave: one through a DC-DC boost converter regulated to a nearly constant 12.3 V for the DRV8871 and motor, and one through a buck converter to 5 V for the ESP32 boards and sensors.
 
 The 5.1 V bus feeds both boards, the LiDAR, the IMU, the bridge logic and the servo adapter. The adapter does not regulate: it delivers whatever enters DC+, and 5.1 V is within the 4 to 7.4 V range of the SCS0009. It carries a 470 µF capacitor between DC+ and DC− to absorb the servo peak.
 

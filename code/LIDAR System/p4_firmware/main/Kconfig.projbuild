@@ -64,11 +64,11 @@ menu "WRO - pines y hardware del P4"
             Cableado real: IN1/IN2 en GPIO32/GPIO33. Evitar GPIO24/25: son el USB-JTAG por defecto del P4 (puerto de flasheo y logs).
 
     config WRO_BATT_MV
-        int "Voltaje de la bateria con carga completa (mV). 3S = 12600"
-        default 12600
+        int "Voltaje regulado de entrada al puente H (mV). Boost DC-DC = 12300"
+        default 12300
         help
-            Bateria 3S: 11,1 V nominales, 12,6 V totalmente cargada. El limite usa un modelo
-            aproximado de la caida del puente; comprobar el comportamiento bajo carga.
+            Bateria 2S (7 V, 5200 mAh) + boost DC-DC a 12,3 V casi constantes para el motor.
+            El limite usa un modelo aproximado de la caida del puente; comprobar bajo carga.
 
     config WRO_MOTOR_VMAX_MV
         int "Voltaje maximo del motor (mV)"
@@ -87,8 +87,8 @@ menu "WRO - pines y hardware del P4"
         default n
 
     config WRO_MOTOR_MAX_CM_S
-        int "Velocidad de la rueda con el PWM en su tope de 12 V (cm/s, por medir)"
-        default 40
+        int "Velocidad de la rueda con el PWM al 100 % (cm/s; ~135 con 800 rpm, 18:35 y rueda 65 mm)"
+        default 135
 
     config WRO_USE_MIC
         bool "Controlar la traccion con MIC (Motor Intelligent Control) en lazo cerrado con el encoder"
@@ -166,12 +166,12 @@ menu "WRO - pines y hardware del P4"
     config WRO_MOTOR_GEAR_TEETH
         int "Dientes del engranaje que gira con la salida del motorreductor"
         range 1 500
-        default 1
+        default 18
 
     config WRO_DIFF_GEAR_TEETH
         int "Dientes del engranaje que acciona el diferencial"
         range 1 500
-        default 1
+        default 35
 
     config WRO_AXLE_ENCODER_INVERT
         bool "Invertir signo del encoder del eje"
