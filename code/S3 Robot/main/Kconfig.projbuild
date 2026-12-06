@@ -57,4 +57,9 @@ menu "WRO S3 - camara"
             El firmware de vision midio 71,4 fps con 1500 durante 120 segundos.
             Medir tambien el rendimiento completo con vision, panel y enlace activos.
 
+    config WRO_LOCK_AUTO_AFTER_FRAMES
+        int "Congelar exposicion, ganancia y balance de blancos tras N cuadros (0 = nunca)"
+        range 0 100000
+        default 90
+
 endmenu

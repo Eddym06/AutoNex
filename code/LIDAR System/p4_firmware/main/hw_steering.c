@@ -6,14 +6,18 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
 #include "wro_config.h"
 #include "scs_protocol.h"
 
 /* SCSCL: comandos seriales de FEETECH; el modulo convierte TX/RX en bus TTL. */
 #define SCS_PING 0x01
+#define SCS_READ 0x02
 #define SCS_WRITE 0x03
+#define SCS_TORQUE_ENABLE 40
 #define SCS_GOAL_POSITION 42
+#define SCS_PRESENT_POSITION 56
 #define SCS_TIMEOUT_US 30000
 
 static bool ready;
@@ -57,6 +61,51 @@ static bool pin_conflict(int pin)
         (!CONFIG_WRO_CAM_USB && (pin == CONFIG_WRO_CAM_UART_TX_GPIO || pin == CONFIG_WRO_CAM_UART_RX_GPIO));
 }
 
+static bool read_present_pos(uint16_t *pos)
+{
+    const uart_port_t port = (uart_port_t)CONFIG_WRO_SERVO_UART_NUM;
+    const uint8_t params[] = {SCS_PRESENT_POSITION, 2};
+    uint8_t pkt[16];
+    const size_t len = scs_packet(pkt, sizeof pkt, CONFIG_WRO_SERVO_ID, SCS_READ, params, sizeof params);
+    if (!len) return false;
+    uart_flush_input(port);
+    if (uart_write_bytes(port, pkt, len) != (int)len ||
+        uart_wait_tx_done(port, pdMS_TO_TICKS(30) + 1) != ESP_OK) return false;
+    uint8_t b, frame[16];
+    size_t cnt = 0;
+    const int64_t deadline = esp_timer_get_time() + SCS_TIMEOUT_US;
+    while (esp_timer_get_time() < deadline) {
+        if (uart_read_bytes(port, &b, 1, 1) != 1) continue;
+        if (cnt == 0 && b != 0xff) continue;
+        if (cnt == 1 && b != 0xff) { cnt = 0; continue; }
+        frame[cnt++] = b;
+        if (cnt == 4 && frame[3] != 4) { cnt = 0; continue; }   /* ignora eco o tramas de otra longitud */
+        if (cnt == 8) {
+            unsigned sum = 0;
+            for (size_t i = 2; i < 8; ++i) sum += frame[i];
+            if (frame[2] == CONFIG_WRO_SERVO_ID && frame[4] == 0 && (sum & 0xff) == 0xff) {
+                *pos = (uint16_t)((frame[5] << 8) | frame[6]);
+                return true;
+            }
+            cnt = 0;
+        }
+    }
+    return false;
+}
+
+static void scs_cal_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        uint16_t pos = 0;
+        if (read_present_pos(&pos))
+            ESP_LOGI(TAG, "SCS CAL: pos=%u (mueve ruedas a centro, izq y der)", (unsigned)pos);
+        else
+            ESP_LOGW(TAG, "SCS CAL: sin lectura de posicion (ID %d)", CONFIG_WRO_SERVO_ID);
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}
+
 bool hw_steering_init(void)
 {
     const int l = CONFIG_WRO_SERVO_LEFT_POS, c = CONFIG_WRO_SERVO_CENTER_POS, r = CONFIG_WRO_SERVO_RIGHT_POS;
@@ -65,11 +114,8 @@ bool hw_steering_init(void)
     ready = false;
     if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || tx < 0 || rx < 0 || tx == rx ||
         pin_conflict(tx) || pin_conflict(rx) || port == UART_NUM_0 ||
-        port == CONFIG_WRO_LIDAR_UART_NUM || (!CONFIG_WRO_CAM_USB && port == UART_NUM_2) ||
-        l < 0 || c < 0 || r < 0 || !((l < c && c < r) || (r < c && c < l)) ||
-        CONFIG_WRO_SERVO_LEFT_DEG <= 0 || CONFIG_WRO_SERVO_LEFT_DEG >= 90 ||
-        CONFIG_WRO_SERVO_RIGHT_DEG <= 0 || CONFIG_WRO_SERVO_RIGHT_DEG >= 90) {
-        ESP_LOGW(TAG, "UART/pines o limites sin configurar: traccion bloqueada");
+        port == CONFIG_WRO_LIDAR_UART_NUM || (!CONFIG_WRO_CAM_USB && !CONFIG_WRO_CAM_I2C && port == UART_NUM_2)) {
+        ESP_LOGW(TAG, "UART/pines sin configurar: traccion bloqueada");
         return false;
     }
     const uart_config_t cfg = {.baud_rate = CONFIG_WRO_SERVO_BAUD, .data_bits = UART_DATA_8_BITS,
@@ -81,8 +127,18 @@ bool hw_steering_init(void)
         uart_driver_delete(port); return false;
     }
     if (!transact(SCS_PING, NULL, 0)) {
-        ESP_LOGE(TAG, "servo sin respuesta valida; traccion bloqueada");
+        ESP_LOGE(TAG, "servo ID %d sin respuesta al PING (UART%d TX=%d RX=%d, %d baud); traccion bloqueada",
+                 CONFIG_WRO_SERVO_ID, (int)port, tx, rx, CONFIG_WRO_SERVO_BAUD);
         uart_driver_delete(port); return false;
+    }
+    if (l < 0 || c < 0 || r < 0 || !((l < c && c < r) || (r < c && c < l)) ||
+        CONFIG_WRO_SERVO_LEFT_DEG <= 0 || CONFIG_WRO_SERVO_LEFT_DEG >= 90 ||
+        CONFIG_WRO_SERVO_RIGHT_DEG <= 0 || CONFIG_WRO_SERVO_RIGHT_DEG >= 90) {
+        const uint8_t off[] = {SCS_TORQUE_ENABLE, 0};
+        (void)transact(SCS_WRITE, off, sizeof off);
+        ESP_LOGW(TAG, "SCS ID %d responde al PING! Falta calibrar limites: torque apagado para medir", CONFIG_WRO_SERVO_ID);
+        xTaskCreate(scs_cal_task, "scs_cal", 3072, NULL, 2, NULL);
+        return false;
     }
     ready = true;
     ESP_LOGI(TAG, "SCS ID %d UART%d TX=%d RX=%d", CONFIG_WRO_SERVO_ID, (int)port, tx, rx);

@@ -79,6 +79,8 @@ static const char *const MSG_TEXT[LINK_MSG_COUNT] = {
 #if CONFIG_WRO_LINK_I2C
 static i2c_slave_dev_handle_t s_i2c_slave;
 static RingbufHandle_t s_i2c_rx_ring;
+static RingbufHandle_t s_i2c_tx_ring;
+static const uint8_t s_i2c_idle_blk[64] = {0};
 
 static bool IRAM_ATTR i2c_on_recv(i2c_slave_dev_handle_t dev, const i2c_slave_rx_done_event_data_t *evt, void *arg)
 {
@@ -88,13 +90,30 @@ static bool IRAM_ATTR i2c_on_recv(i2c_slave_dev_handle_t dev, const i2c_slave_rx
         xRingbufferSendFromISR(s_i2c_rx_ring, evt->buffer, evt->length, &woken);
     return woken == pdTRUE;
 }
+
+static bool IRAM_ATTR i2c_on_req(i2c_slave_dev_handle_t dev, const i2c_slave_request_event_data_t *evt, void *arg)
+{
+    (void)evt; (void)arg;
+    BaseType_t woken = pdFALSE;
+    size_t len = 0;
+    uint32_t wlen = 0;
+    uint8_t *blk = s_i2c_tx_ring ? (uint8_t *)xRingbufferReceiveFromISR(s_i2c_tx_ring, &len) : NULL;
+    if (blk && len == 64) {
+        (void)i2c_slave_write(dev, blk, 64, &wlen, 0);
+        vRingbufferReturnItemFromISR(s_i2c_tx_ring, blk, &woken);
+    } else {
+        if (blk) vRingbufferReturnItemFromISR(s_i2c_tx_ring, blk, &woken);
+        (void)i2c_slave_write(dev, s_i2c_idle_blk, 64, &wlen, 0);
+    }
+    return woken == pdTRUE;
+}
 #endif
 
 static void link_write(const uint8_t *data, size_t len)
 {
     xSemaphoreTake(s_tx_lock, portMAX_DELAY);       /* una trama entera a la vez */
 #if CONFIG_WRO_LINK_I2C
-    if (s_i2c_slave && data && len) {
+    if (s_i2c_tx_ring && data && len) {
         size_t off = 0;
         while (off < len) {
             uint8_t blk[64];
@@ -102,8 +121,7 @@ static void link_write(const uint8_t *data, size_t len)
             blk[0] = (uint8_t)chunk;
             memcpy(blk + 1, data + off, chunk);
             if (chunk < 63) memset(blk + 1 + chunk, 0xFF, 63 - chunk);
-            uint32_t wlen = 0;
-            (void)i2c_slave_write(s_i2c_slave, blk, sizeof blk, &wlen, 5);
+            (void)xRingbufferSend(s_i2c_tx_ring, blk, sizeof blk, 0);
             off += chunk;
         }
     }
@@ -298,6 +316,9 @@ static void cam_task(void *arg)
         vTaskDelete(NULL);
     }
     vision_camera_apply_settings(&config.camera);
+    uint16_t lock_after = config.camera.lock_after_frames ? config.camera.lock_after_frames : CONFIG_WRO_LOCK_AUTO_AFTER_FRAMES;
+    uint32_t frames_since_apply = 0;
+    bool auto_locked = false;
     uint16_t seq = 0;
     int64_t last_jpg_us = 0, win_t0 = esp_timer_get_time();
     int win_frames = 0;
@@ -342,6 +363,10 @@ static void cam_task(void *arg)
             if (len) link_write(pkt, len);
         }
         esp_camera_fb_return(fb);
+        if (!auto_locked && lock_after && ++frames_since_apply >= lock_after) {
+            vision_camera_lock_auto();
+            auto_locked = true;
+        }
         if (++win_frames >= 60) {
             const int64_t now = esp_timer_get_time();
             s_cam_fps = (float)win_frames * 1e6f / (float)(now - win_t0);
@@ -433,6 +458,7 @@ void app_main(void)
 
 #if CONFIG_WRO_LINK_I2C
     s_i2c_rx_ring = xRingbufferCreate(4096, RINGBUF_TYPE_BYTEBUF);
+    s_i2c_tx_ring = xRingbufferCreate(2048, RINGBUF_TYPE_NOSPLIT);
     const i2c_slave_config_t sc = {
         .i2c_port = I2C_NUM_0,
         .sda_io_num = CONFIG_WRO_LINK_I2C_SDA_GPIO,
@@ -445,7 +471,7 @@ void app_main(void)
         .flags.enable_internal_pullup = true,
     };
     ESP_ERROR_CHECK(i2c_new_slave_device(&sc, &s_i2c_slave));
-    const i2c_slave_event_callbacks_t cbs = {.on_receive = i2c_on_recv};
+    const i2c_slave_event_callbacks_t cbs = {.on_request = i2c_on_req, .on_receive = i2c_on_recv};
     ESP_ERROR_CHECK(i2c_slave_register_event_callbacks(s_i2c_slave, &cbs, NULL));
     ESP_LOGI(TAG, "Enlace I2C slave listo: SDA=%d SCL=%d addr=0x%02X",
              CONFIG_WRO_LINK_I2C_SDA_GPIO, CONFIG_WRO_LINK_I2C_SCL_GPIO, CONFIG_WRO_LINK_I2C_ADDR);
