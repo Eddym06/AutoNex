@@ -395,13 +395,13 @@ El adaptador no regula la tensión del servo. Si el LED PWR no enciende, la solu
 | Servo TX / RX | 37 / 38 | Al adaptador, 3,3 V |
 | Encoder A / B | 27 / 23 | Pull-up de 4,7 kΩ |
 | LiDAR RX | 22 | 230400 baudios |
-| Enlace S3 SDA / SCL | 21 / 47 | I²C 400 kHz (P4 master, S3 slave 0x42) |
+| Enlace S3 SDA / SCL | 7 / 8 | I²C 400 kHz, mismo bus que la IMU (S3 usa GPIO 21 / 47, dir. 0x42) |
 | IMU SDA / SCL | 7 / 8 | I²C, dirección 0x68 |
-| ToF SDA / SCL | Pendiente | I²C, dirección 0x29, mismo bus que la IMU |
+| ToF SDA / SCL | 7 / 8 | I²C, dirección 0x29, mismo bus que la IMU |
 | Botón START | 5 | A GND, pull-up interno |
 | Batería (futuro) | 20 | ADC, divisor pendiente |
 
-Quedan libres 2, 3, 4, 6, 26, 46 y 48. No usar 24 y 25 (USB OTG/JTAG), 0, 34, 35 y 36 (arranque), ni los pines de audio, microSD, Ethernet y LED de la placa.
+Quedan libres 2, 3, 4, 6, 21, 26, 46, 47 y 48. No usar 24 y 25 (USB OTG/JTAG), 0, 34, 35 y 36 (arranque), ni los pines de audio, microSD, Ethernet y LED de la placa.
 
 ### 6.6 Cámara y extensión FPC
 

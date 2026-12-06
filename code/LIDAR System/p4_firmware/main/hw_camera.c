@@ -1,4 +1,5 @@
 #include "hw_camera.h"
+#include "hw_imu.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -150,16 +151,22 @@ void hw_camera_init(void)
     s_ring = xRingbufferCreate(RING_BYTES, RINGBUF_TYPE_BYTEBUF);
 #if CONFIG_WRO_CAM_I2C && !CONFIG_WRO_CAM_USB
     if (CONFIG_WRO_CAM_I2C_SDA_GPIO >= 0 && CONFIG_WRO_CAM_I2C_SCL_GPIO >= 0) {
-        const i2c_master_bus_config_t bus_cfg = {
-            .i2c_port = I2C_NUM_1,
-            .sda_io_num = CONFIG_WRO_CAM_I2C_SDA_GPIO,
-            .scl_io_num = CONFIG_WRO_CAM_I2C_SCL_GPIO,
-            .clk_source = I2C_CLK_SRC_DEFAULT,
-            .glitch_ignore_cnt = 7,
-            .flags.enable_internal_pullup = true,
-        };
         i2c_master_bus_handle_t bus = NULL;
-        if (i2c_new_master_bus(&bus_cfg, &bus) == ESP_OK) {
+        if (CONFIG_WRO_CAM_I2C_SDA_GPIO == CONFIG_WRO_IMU_SDA_GPIO &&
+            CONFIG_WRO_CAM_I2C_SCL_GPIO == CONFIG_WRO_IMU_SCL_GPIO) {
+            bus = hw_imu_i2c_bus();
+        } else {
+            const i2c_master_bus_config_t bus_cfg = {
+                .i2c_port = I2C_NUM_1,
+                .sda_io_num = CONFIG_WRO_CAM_I2C_SDA_GPIO,
+                .scl_io_num = CONFIG_WRO_CAM_I2C_SCL_GPIO,
+                .clk_source = I2C_CLK_SRC_DEFAULT,
+                .glitch_ignore_cnt = 7,
+                .flags.enable_internal_pullup = true,
+            };
+            if (i2c_new_master_bus(&bus_cfg, &bus) != ESP_OK) bus = NULL;
+        }
+        if (bus) {
             const i2c_device_config_t dev_cfg = {
                 .dev_addr_length = I2C_ADDR_BIT_LEN_7,
                 .device_address = CONFIG_WRO_CAM_I2C_ADDR,

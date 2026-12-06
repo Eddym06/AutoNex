@@ -292,11 +292,11 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_CAM_I2C_SDA_GPIO
         int "GPIO SDA del enlace I2C con el S3"
-        default 21
+        default 7
 
     config WRO_CAM_I2C_SCL_GPIO
         int "GPIO SCL del enlace I2C con el S3"
-        default 47
+        default 8
 
     config WRO_CAM_I2C_ADDR
         hex "Direccion I2C del S3 (slave)"

@@ -22,6 +22,7 @@ static const char *TAG = "imu";
 #define GYR_LSB_PER_DPS      131.0f      /* rango +-250 dps */
 #define SAMPLE_PERIOD_US     2500        /* ~400 Hz con DLPF de 44 Hz */
 
+static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_dev;
 static uint64_t s_next_us;
 static uint32_t s_samples, s_errors;
@@ -53,14 +54,9 @@ void hw_imu_set_sign(int sign)
     ESP_LOGW(TAG, "signo del giroscopio guardado: %+d", s_sign);
 }
 
-void hw_imu_init(void)
+i2c_master_bus_handle_t hw_imu_i2c_bus(void)
 {
-    nvs_handle_t nh;
-    int8_t sv;
-    if (nvs_open("imu_cal", NVS_READONLY, &nh) == ESP_OK) {
-        if (nvs_get_i8(nh, "sign", &sv) == ESP_OK) s_sign = sv < 0 ? -1 : 1;
-        nvs_close(nh);
-    }
+    if (s_bus) return s_bus;
     const i2c_master_bus_config_t bus_cfg = {
         .i2c_port = I2C_NUM_0,
         .sda_io_num = CONFIG_WRO_IMU_SDA_GPIO,
@@ -69,8 +65,23 @@ void hw_imu_init(void)
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
     };
-    i2c_master_bus_handle_t bus;
-    if (i2c_new_master_bus(&bus_cfg, &bus) != ESP_OK) { ESP_LOGE(TAG, "bus I2C no disponible"); return; }
+    if (i2c_new_master_bus(&bus_cfg, &s_bus) != ESP_OK) {
+        ESP_LOGE(TAG, "bus I2C no disponible");
+        s_bus = NULL;
+    }
+    return s_bus;
+}
+
+void hw_imu_init(void)
+{
+    nvs_handle_t nh;
+    int8_t sv;
+    if (nvs_open("imu_cal", NVS_READONLY, &nh) == ESP_OK) {
+        if (nvs_get_i8(nh, "sign", &sv) == ESP_OK) s_sign = sv < 0 ? -1 : 1;
+        nvs_close(nh);
+    }
+    i2c_master_bus_handle_t bus = hw_imu_i2c_bus();
+    if (!bus) return;
     for (uint8_t a = 0x08; a < 0x78; ++a)   /* diagnostico: que hay en el bus */
         if (i2c_master_probe(bus, a, 20) == ESP_OK) ESP_LOGI(TAG, "I2C: responde 0x%02X", a);
     const i2c_device_config_t dev_cfg = {
