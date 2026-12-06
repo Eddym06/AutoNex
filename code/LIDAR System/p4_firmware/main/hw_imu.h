@@ -5,7 +5,8 @@
 #include <stdint.h>
 #include "driver/i2c_master.h"
 
-/* Bus I2C_NUM_0 compartido (GPIO7 SDA, GPIO8 SCL) para IMU y enlace S3 si usan los mismos pines. */
+/* Bus de sensores I2C_NUM_0 (SDA46/SCL47 por defecto): IMU y futuro ToF.
+ * El S3 conserva SDA7/SCL8 en I2C_NUM_1; el driver ToF sigue pendiente. */
 i2c_master_bus_handle_t hw_imu_i2c_bus(void);
 
 /* MPU-6050 (o clon MPU-6500, WHO_AM_I 0x70) por I2C; INT no se usa: se consulta por tiempo. Acelerometro y giroscopio en una lectura. */

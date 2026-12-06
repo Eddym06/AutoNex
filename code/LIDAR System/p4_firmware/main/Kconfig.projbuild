@@ -242,11 +242,11 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_IMU_SDA_GPIO
         int "MPU-6050: SDA (I2C)"
-        default 7
+        default 46
 
     config WRO_IMU_SCL_GPIO
         int "MPU-6050: SCL (I2C)"
-        default 8
+        default 47
 
     config WRO_IMU_INT_GPIO
         int "MPU-6050: INT (no usado por el firmware, -1 = sin usar)"
