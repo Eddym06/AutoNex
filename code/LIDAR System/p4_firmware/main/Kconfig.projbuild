@@ -11,7 +11,7 @@ menu "WRO - pines y hardware del P4"
         int "GPIO RX del P4 (se conecta al TX del LiDAR). -1 = sin LiDAR"
         default 22
         help
-            Verificado con el robot: el LiDAR llega por GPIO22. GPIO37/38 (TXD/RXD de la placa) estan reservados al servo. Con WRO_PIN_SCAN se buscan pines con datos.
+            Verificado con el robot: el LiDAR llega por GPIO22. GPIO21/20 (TX/RX) estan asignados al servo. Con WRO_PIN_SCAN se buscan pines con datos.
 
     config WRO_LIDAR_ANGLE_SIGN
         int "Sentido del angulo del LiDAR (1 o -1)"
@@ -190,11 +190,11 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_SERVO_TX_GPIO
         int "GPIO TX del P4 hacia la entrada UART del modulo TTL (-1 = sin configurar)"
-        default 37
+        default 21
 
     config WRO_SERVO_RX_GPIO
         int "GPIO RX del P4 desde la salida UART del modulo TTL (-1 = sin configurar)"
-        default 38
+        default 20
 
     config WRO_SERVO_BAUD
         int "Velocidad UART del SCS0009"
@@ -209,17 +209,17 @@ menu "WRO - pines y hardware del P4"
     config WRO_SERVO_LEFT_POS
         int "Posicion SCS limite izquierdo medido (-1 = sin calibrar)"
         range -1 1023
-        default -1
+        default 349
 
     config WRO_SERVO_CENTER_POS
         int "Posicion SCS con ruedas rectas (-1 = sin calibrar)"
         range -1 1023
-        default -1
+        default 380
 
     config WRO_SERVO_RIGHT_POS
         int "Posicion SCS limite derecho medido (-1 = sin calibrar)"
         range -1 1023
-        default -1
+        default 408
 
     config WRO_SERVO_LEFT_DEG
         int "Angulo efectivo maximo a la izquierda (grados, 0 = sin medir)"
