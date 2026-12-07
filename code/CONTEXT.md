@@ -38,12 +38,12 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
 |---|---|---|
 | **Motor DRV8871** | `IN1=32`, `IN2=33`, `EN=-1` | `LEDC` 5 kHz PWM (`hw_motors.c`), single Ackermann channel (`ch < 2`). Safe-boot pulldown at startup. |
 | **Axle Encoder** | `A=27`, `B=23` | `PCNT` x4 quadrature (`hw_encoders.c`), `440` counts/gearbox-out-rev, bevel `18:35` (`1.944:1`), wheel `65 mm`. |
-| **Servo SCS0009** | `TX=37`, `RX=38` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). **Requires calibrated `LEFT/CENTER/RIGHT_POS` & `DEG` or traction is locked.** |
+| **Servo SCS0009** | `TX=21`, `RX=20` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Calibrated pos: `LEFT=349`, `CENTER=380`, `RIGHT=408` (requires measured `LEFT/RIGHT_DEG` for full traction unlock). |
 | **LiDAR D500/LD19** | `RX=22` (`UART_NUM_1`) | `230400` baud. `hw_lidar.c` auto-parses **both** WitMotion D6 (`0xAA 0x55`) and LD19/D500 (`0x54 0x2C`, 47B, CRC8). |
 | **Shared I²C Bus** | `SDA=7`, `SCL=8` (`I2C_NUM_0`, 400 kHz) | **Shared** via `hw_imu_i2c_bus()` (`hw_imu.h`): IMU MPU-6050 (`0x68`), ToF VL53L0X (`0x29`, pending driver), S3-CAM (`0x42`). |
 | **START Button** | `GPIO 5` | Active-low with internal pull-up (`hw_start.c`). `CONFIG_WRO_WEB_START_ENABLED` is disabled for competition rules. |
 | **Power** | `12.3 V` boost (`CONFIG_WRO_BATT_MV=12300`) | `7 V 5200 mAh` battery -> `5 V` buck (MCUs/sensors) + `12.3 V` boost (DRV8871). |
-| **Reserved / Free** | Do NOT use `24, 25` (USB-JTAG), `0, 34-36` (boot) | Free: `2, 3, 4, 6, 20 (ADC), 21, 26, 46, 47, 48`. |
+| **Reserved / Free** | Do NOT use `24, 25` (USB-JTAG), `0, 34-36` (boot) | Free: `2, 3, 4, 6, 26, 37, 38, 46, 47, 48`. |
 
 ### ESP32-S3-CAM (`code/S3 Robot/` & `code/Vision System/`)
 - **Camera DVP** (`camera_pins.h`): `XCLK=15, SIOD=4, SIOC=5 (SCCB uses I2C_NUM_1), D0..D7=11,9,8,10,12,18,17,16, VSYNC=6, HREF=7, PCLK=13`.
