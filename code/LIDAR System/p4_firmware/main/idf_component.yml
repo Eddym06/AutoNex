@@ -3,3 +3,6 @@ dependencies:
   # Host USB: el ESP32-S3 CAM va por su puente CH340 al USB del P4.
   espressif/usb_host_cdc_acm: "2.3.0"
   espressif/usb_host_ch34x_vcp: "2.2.1"
+  # Wi-Fi del P4 a traves del ESP32-C6 de la placa (SDIO).
+  espressif/esp_wifi_remote: ">=0.10,<2.0"
+  espressif/esp_hosted: "~2"

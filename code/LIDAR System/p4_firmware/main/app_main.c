@@ -33,6 +33,8 @@
 #include "hw_lidar.h"
 #include "hw_motors.h"
 #include "hw_steering.h"
+#include "hw_tof.h"
+#include "remote_link.h"
 #include "wro_config.h"
 
 static const char *TAG = "prueba1";
@@ -234,12 +236,14 @@ void app_main(void)
     log_reset_reason();
     hw_motors_safe_boot();
     init_nvs();
+    remote_link_start();
 
     hw_motors_init();
     const bool steer_ok = hw_steering_init();
     hw_lidar_init();
     hw_encoders_init();
     hw_imu_init();
+    hw_tof_init();
     start_button_init();
     xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
 
@@ -292,6 +296,17 @@ void app_main(void)
         uint64_t imu_t_us = 0;
         (void)hw_imu_poll_gyro(NULL, &imu_dps_now, &imu_t_us);
 
+        hw_tof_poll();
+
+        /* Mientras llega un firmware nuevo, todo parado. */
+        if (remote_link_ota_busy()) {
+            running = false;
+            hw_motors_stop();
+            hw_steering_set(0.0f);
+            vTaskDelay(pdMS_TO_TICKS(50));
+            continue;
+        }
+
         /* $T: telemetria para la pagina (10 Hz). */
         if (now_us - last_t_us >= 100000ULL) {
             last_t_us = now_us;
@@ -308,6 +323,8 @@ void app_main(void)
             hw_imu_stats(&imu_n, &imu_dps, &imu_err);
             float acc[3] = {0.0f, 0.0f, 0.0f};
             const bool acc_ok = hw_imu_accel(acc);
+            uint16_t tof_mm = 0;
+            const bool tof_ok = hw_tof_distance_mm(&tof_mm);
             const float cmd_pct = manual ? s_manual_pct : (prev_speed_cm_s * 100.0f / KICK_SPEED_CM_S);
             /* Escala canonica del repo: cuentas x4 del reductor, 18:35 y rueda de 65 mm. */
             const float deg = axle_encoder_degrees(counts, (float)CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV,
@@ -317,15 +334,20 @@ void app_main(void)
             const float dist_mm = (float)M_PI * (float)CONFIG_WRO_WHEEL_DIAMETER_MM * deg / 360.0f;
             const float speed_cm_s = (dt > 0.0f) ? (dist_mm - prev_dist_mm) / dt / 10.0f : 0.0f;
             prev_dist_mm = dist_mm;
-            printf("$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
+            static char tline[512];
+            const int tn = snprintf(tline, sizeof(tline), "$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
                    "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
+                   "\"tof_ok\":%d,\"tof_mm\":%u,"
                    "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
+                   tof_ok ? 1 : 0, (unsigned)tof_mm,
                    (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts);
+            fputs(tline, stdout);
+            if (tn > 0 && tn < (int)sizeof(tline)) remote_link_write(tline, (size_t)tn);
         }
 
         /* El servo puede alimentarse de la bateria: si al arrancar no responde,
@@ -355,17 +377,22 @@ void app_main(void)
             ++valid_scans;
 
             /* $L: puntos del LiDAR para el radar/mapa de la pagina. */
-            printf("$L [");
+            static char lline[2048];
+            size_t ln = (size_t)snprintf(lline, sizeof(lline), "$L [");
             const size_t step = n > 120 ? (n / 120) : 1;
             bool first_pt = true;
             for (size_t i = 0; i < n; i += step) {
                 if (!scan_pts[i].valid) continue;
                 const float d = scan_pts[i].distance_cm;
                 if (d < MIN_VALID_CM || d > MAX_VALID_CM) continue;
-                printf(first_pt ? "[%.1f,%.0f]" : ",[%.1f,%.0f]", (double)scan_pts[i].angle_deg, (double)d);
+                if (ln + 24 >= sizeof(lline)) break;
+                ln += (size_t)snprintf(lline + ln, sizeof(lline) - ln, first_pt ? "[%.1f,%.0f]" : ",[%.1f,%.0f]",
+                                       (double)scan_pts[i].angle_deg, (double)d);
                 first_pt = false;
             }
-            printf("]\n");
+            ln += (size_t)snprintf(lline + ln, sizeof(lline) - ln, "]\n");
+            fputs(lline, stdout);
+            if (valid_scans % 5 == 0) remote_link_write(lline, ln);   /* a distancia, 1 de cada 5 barridos */
 
             sector_dist_t sec;
             analyze_scan(scan_pts, n, &sec);

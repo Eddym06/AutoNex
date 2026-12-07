@@ -260,6 +260,25 @@ menu "WRO - pines y hardware del P4"
         int "MPU-6050: signo del giro (-1 si el eje Z mira hacia arriba, para dar horario positivo)"
         default -1
 
+    config WRO_TOF_ADDR
+        hex "ToF VL53L0X/L1X: direccion I2C (mismo bus que el IMU)"
+        range 0x08 0x77
+        default 0x29
+        help
+            0x29 es la de fabrica. Con otra, el firmware la asigna al sensor en cada arranque.
+
+    config WRO_REMOTE_SSID
+        string "Depuracion remota: red Wi-Fi (por el ESP32-C6)"
+        default "Guests-Miramar Suites"
+
+    config WRO_REMOTE_PASS
+        string "Depuracion remota: contrasena Wi-Fi (vacia = red abierta)"
+        default ""
+
+    config WRO_REMOTE_URL
+        string "Depuracion remota: URL fija del PC (vacia = descubrir el tunel por ntfy.sh)"
+        default ""
+
     config WRO_WEB_START_ENABLED
         bool "Permitir INICIAR desde la pagina web"
         default n
