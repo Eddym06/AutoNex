@@ -15,9 +15,9 @@ CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 # Consola por el USB-Serial-JTAG (COM del PC): deja libre el UART0 (GPIO37/38) para el LiDAR.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 
-# Tu P4 es revision v1.x (no v3.x): el binario debe aceptarla (requiere IDF 5.5 o mas nuevo).
-CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
-CONFIG_ESP32P4_REV_MIN_100=y
+# El P4 conectado en COM15 es revision v3.1 (no v1.x): compilar para >= v3.0.
+# Revisiones 0.x/1.x y >=3.0 no son compatibles entre si (Kconfig de esp_hw_support).
+# (En este worktree de prueba se dejan los valores por defecto del IDF: SELECTS_REV_LESS_V3=n.)
 
 # Diagnostico del USB host: compilar los logs de depuracion (HCD, HUB, ENUM, USBH, PHY).
 

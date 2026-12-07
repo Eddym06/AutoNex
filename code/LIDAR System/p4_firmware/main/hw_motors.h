@@ -27,6 +27,9 @@ void hw_motors_stop(void);
  * hw_motors_drive/stop dejan de actuar. */
 void hw_motors_raw(float signed_frac);
 
+/* Vuelve al control normal (despues de un mando manual del banco). */
+void hw_motors_raw_end(void);
+
 /* Prueba de banco (solo con WRO_MOTOR_BENCH_TEST): 1,2 s adelante y 1,2 s atras al 40 %. */
 void hw_motors_bench(void);
 

@@ -253,6 +253,13 @@ void hw_motors_raw(float signed_frac)
     else                    { set_duty(CH_LEFT_FWD, 0.0f); set_duty(CH_LEFT_REV, -signed_frac); }
 }
 
+/* Devuelve el mando al control normal tras una sesion de banco manual. */
+void hw_motors_raw_end(void)
+{
+    s_raw = false;
+    hw_motors_stop();
+}
+
 void hw_motors_drive(float speed_cm_s, float yaw_rate_dps)
 {
     if (s_raw) return;

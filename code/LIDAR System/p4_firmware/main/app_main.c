@@ -6,18 +6,30 @@
  * Comportamiento: avanza en una habitacion esquivando obstaculos a 20 cm
  * tanto de frente como a los lados. Si el frente se cierra demasiado (< 15 cm
  * o ambos lados bloqueados), retrocede brevemente girando para salir.
+ *
+ * Bring-up 7 dic: arranque por pulsador START en GPIO48 y patada de motor.
+ * El motor de este chasis no vence la friccion a duty bajo: al pasar de parado
+ * a marcha se aplica 100 % durante KICK_MS y despues la velocidad pedida.
  */
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 
+#include "driver/gpio.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
 
+#include "axle_encoder.h"
+#include "hw_encoders.h"
+#include "hw_imu.h"
 #include "hw_lidar.h"
 #include "hw_motors.h"
 #include "hw_steering.h"
@@ -25,18 +37,24 @@
 
 static const char *TAG = "prueba1";
 
-/* Parametros de esquiva (cm, grados, cm/s) */
+/* Parametros de esquiva (cm, grados, cm/s). Con el motor a ~1.25 m/s hay que
+ * reaccionar muy antes y, si el frente se cierra, meter reversa: el chasis
+ * necesita ~50 cm para girar 25 grados (el servo esta calibrado a +/-25). */
 #define MIN_VALID_CM        6.0f    /* ignora rebotes propios del chasis */
 #define MAX_VALID_CM      600.0f
-#define AVOID_DIST_CM      20.0f    /* distancia objetivo de esquiva (frente y lados) */
-#define FRONT_REACT_CM     38.0f    /* empieza a girar antes de llegar a 20 cm */
-#define SIDE_REACT_CM      26.0f    /* empieza a separarse de paredes/objetos laterales */
-#define REVERSE_TRIG_CM    15.0f    /* si queda muy cerca al frente, maniobra corta en reversa */
-#define REAR_CLEAR_CM      15.0f    /* margen minimo trasero al retroceder */
+#define AVOID_DIST_CM      60.0f    /* distancia objetivo de esquiva (frente y lados) */
+#define FRONT_REACT_CM    120.0f    /* empieza a girar 1.2 m antes */
+#define SIDE_REACT_CM      45.0f    /* empieza a separarse de paredes/objetos laterales */
+#define REVERSE_TRIG_CM    45.0f    /* a menos de 45 cm al frente, mete reversa */
+#define REAR_CLEAR_CM      20.0f    /* margen minimo trasero al retroceder */
 
-#define CRUISE_SPEED_CM_S  38.0f
-#define AVOID_SPEED_CM_S   28.0f
-#define REVERSE_SPEED_CM_S -32.0f
+/* Velocidades de bring-up: el motor de este chasis no se sostiene por debajo
+ * de ~80 % de duty (probo 37 % y 59 %: se clava). Se deja casi a plena marcha. */
+#define CRUISE_SPEED_CM_S  125.0f
+#define AVOID_SPEED_CM_S   115.0f
+#define REVERSE_SPEED_CM_S -115.0f
+#define KICK_SPEED_CM_S   135.0f    /* 100 % de WRO_MOTOR_MAX_CM_S */
+#define KICK_MS            300u
 
 #define MAX_STEER_DEG      25.0f    /* mapeado a 349 (izq) .. 380 (centro) .. 408 (der) */
 #define STARTUP_DELAY_MS   2000u    /* pausa inicial tras arrancar antes de mover el motor */
@@ -121,47 +139,239 @@ static float side_avoid_deg(float d_left, float d_right)
     return (rep_left - rep_right) * MAX_STEER_DEG;
 }
 
+/* Pulsador START (GPIO48 a GND, pull-up interno). Devuelve true una sola vez
+ * por flanco de bajada ya debounced (~20 ms). */
+static void start_button_init(void)
+{
+    if (CONFIG_WRO_START_GPIO < 0) return;
+    const gpio_config_t cfg = {
+        .pin_bit_mask = 1ULL << (CONFIG_WRO_START_GPIO & 63),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    gpio_config(&cfg);
+}
+
+static bool start_button_event(void)
+{
+    if (CONFIG_WRO_START_GPIO < 0) return false;
+    static bool candidate_down;
+    static bool stable_down;
+    static int candidate_count;
+    const bool down = gpio_get_level((gpio_num_t)CONFIG_WRO_START_GPIO) == 0;
+    if (down != candidate_down) {
+        candidate_down = down;
+        candidate_count = 0;
+    } else if (candidate_count < 10) {
+        ++candidate_count;
+    }
+    if (candidate_count >= 4 && candidate_down != stable_down) {
+        stable_down = candidate_down;
+        return candidate_down;
+    }
+    return false;
+}
+
+static void log_reset_reason(void)
+{
+    const esp_reset_reason_t rr = esp_reset_reason();
+    ESP_LOGW(TAG, "reset_reason=%d (%s)", (int)rr,
+             rr == ESP_RST_POWERON ? "POWERON" : rr == ESP_RST_SW ? "SW" :
+             rr == ESP_RST_PANIC ? "PANIC" : rr == ESP_RST_INT_WDT ? "INT_WDT" :
+             rr == ESP_RST_TASK_WDT ? "TASK_WDT" : rr == ESP_RST_WDT ? "WDT" :
+             rr == ESP_RST_BROWNOUT ? "BROWNOUT" : rr == ESP_RST_USB ? "USB" :
+             rr == ESP_RST_JTAG ? "JTAG" : rr == ESP_RST_PWR_GLITCH ? "PWR_GLITCH" :
+             rr == ESP_RST_CPU_LOCKUP ? "CPU_LOCKUP" : "OTRO");
+}
+
+/* ---- Mando manual desde la pagina (Web Serial): "M <-100..100>" / "S" ---- */
+static volatile float s_manual_pct;
+static volatile int64_t s_manual_us;
+
+static void manual_rx_task(void *arg)
+{
+    (void)arg;
+    /* El driver de USB-Serial-JTAG es el camino que usa el banco del repo.
+     * Con la consola en USB, normalmente ya esta instalado. */
+    if (!usb_serial_jtag_is_driver_installed()) {
+        usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+        if (usb_serial_jtag_driver_install(&cfg) != ESP_OK)
+            ESP_LOGE(TAG, "no se pudo instalar el driver USB-Serial-JTAG");
+    }
+    ESP_LOGI(TAG, "mandos M/S por USB listos (driver=%d)", usb_serial_jtag_is_driver_installed());
+
+    char line[32];
+    int n = 0;
+    for (;;) {
+        uint8_t b;
+        if (usb_serial_jtag_read_bytes(&b, 1, pdMS_TO_TICKS(100)) != 1) continue;
+        if (b == '\n' || b == '\r') {
+            if (n == 0) continue;
+            line[n] = 0;
+            n = 0;
+            if (line[0] == 'M' || line[0] == 'm') {
+                float v = strtof(line + 1, NULL);
+                if (v > 100.0f) v = 100.0f;
+                if (v < -100.0f) v = -100.0f;
+                s_manual_pct = v;
+                s_manual_us = esp_timer_get_time();
+                ESP_LOGI(TAG, "manual M %.0f", (double)v);
+            } else if (line[0] == 'S' || line[0] == 's') {
+                s_manual_pct = 0.0f;
+                s_manual_us = esp_timer_get_time();
+                ESP_LOGI(TAG, "manual S");
+            }
+        } else if (n < (int)sizeof(line) - 1) {
+            line[n++] = (char)b;
+        }
+    }
+}
+
 void app_main(void)
 {
+    log_reset_reason();
     hw_motors_safe_boot();
     init_nvs();
 
     hw_motors_init();
     const bool steer_ok = hw_steering_init();
     hw_lidar_init();
+    hw_encoders_init();
+    hw_imu_init();
+    start_button_init();
+    xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
 
-    ESP_LOGI(TAG, "Prueba-1 iniciada: servo=%s (TX=%d RX=%d IZQ=%d CEN=%d DER=%d), LiDAR RX=%d, motores=%s",
+    ESP_LOGI(TAG, "Prueba-1 iniciada: servo=%s (TX=%d RX=%d IZQ=%d CEN=%d DER=%d), LiDAR RX=%d, boton START=%d, motores=%s",
              steer_ok ? "OK" : "ERROR",
              CONFIG_WRO_SERVO_TX_GPIO, CONFIG_WRO_SERVO_RX_GPIO,
              CONFIG_WRO_SERVO_LEFT_POS, CONFIG_WRO_SERVO_CENTER_POS, CONFIG_WRO_SERVO_RIGHT_POS,
-             CONFIG_WRO_LIDAR_RX_GPIO,
+             CONFIG_WRO_LIDAR_RX_GPIO, CONFIG_WRO_START_GPIO,
              CONFIG_WRO_MOTORS_ENABLED ? "ON" : "OFF");
+    ESP_LOGI(TAG, "Parado: pulsa START (GPIO%d) para arrancar", CONFIG_WRO_START_GPIO);
 
     hw_steering_set(0.0f);
     hw_motors_stop();
 
     static local_lidar_point_t scan_pts[LOCAL_MAP_MAX_POINTS];
-    const uint64_t boot_us = (uint64_t)esp_timer_get_time();
     uint64_t last_scan_us = 0;
     uint64_t last_log_us = 0;
     uint64_t reverse_until_us = 0;
+    uint64_t last_steer_retry_us = (uint64_t)esp_timer_get_time();
+    uint64_t kick_until_us = 0;
+    uint64_t run_start_us = last_steer_retry_us;
     float reverse_steer_deg = 0.0f;
+    float prev_speed_cm_s = 0.0f;
     uint32_t valid_scans = 0;
+    bool running = false;
+    bool was_manual = false;
+    uint64_t last_t_us = 0;
+    uint64_t prev_counts_us = last_steer_retry_us;
+    int32_t prev_counts = 0;
+    float prev_dist_mm = 0.0f;
 
     for (;;) {
         size_t n = 0;
         uint64_t scan_t_us = 0;
         const uint64_t now_us = (uint64_t)esp_timer_get_time();
 
+        /* Mando manual desde la pagina: 5 s de gracia; sin orden (600 ms) se para. */
+        const bool manual = s_manual_us != 0 && (now_us - s_manual_us) < 5000000ULL;
+        if (manual) {
+            if ((now_us - s_manual_us) > 600000ULL) hw_motors_raw(0.0f);
+            else hw_motors_raw(0.01f * s_manual_pct);
+        } else if (was_manual) {
+            hw_motors_raw(0.0f);
+            hw_motors_raw_end();
+        }
+        was_manual = manual;
+
+        /* Muestreo del MPU-6050: el driver necesita que se le llame. */
+        float imu_dps_now = 0.0f;
+        uint64_t imu_t_us = 0;
+        (void)hw_imu_poll_gyro(NULL, &imu_dps_now, &imu_t_us);
+
+        /* $T: telemetria para la pagina (10 Hz). */
+        if (now_us - last_t_us >= 100000ULL) {
+            last_t_us = now_us;
+            int32_t counts = 0;
+            const bool enc_ok = hw_encoders_counts(&counts);
+            const float dt = (float)(now_us - prev_counts_us) * 1e-6f;
+            const float cps = dt > 0.0f ? (float)(counts - prev_counts) / dt : 0.0f;
+            prev_counts = counts;
+            prev_counts_us = now_us;
+            uint32_t pk = 0, chk = 0, rev = 0, lid_pts = 0, drop = 0;
+            hw_lidar_stats(&pk, &chk, &rev, &lid_pts, &drop);
+            uint32_t imu_n = 0, imu_err = 0;
+            float imu_dps = 0.0f;
+            hw_imu_stats(&imu_n, &imu_dps, &imu_err);
+            float acc[3] = {0.0f, 0.0f, 0.0f};
+            const bool acc_ok = hw_imu_accel(acc);
+            const float cmd_pct = manual ? s_manual_pct : (prev_speed_cm_s * 100.0f / KICK_SPEED_CM_S);
+            /* Escala canonica del repo: cuentas x4 del reductor, 18:35 y rueda de 65 mm. */
+            const float deg = axle_encoder_degrees(counts, (float)CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV,
+                                                   (float)CONFIG_WRO_MOTOR_GEAR_TEETH,
+                                                   (float)CONFIG_WRO_DIFF_GEAR_TEETH,
+                                                   CONFIG_WRO_AXLE_ENCODER_INVERT ? -1 : 1);
+            const float dist_mm = (float)M_PI * (float)CONFIG_WRO_WHEEL_DIAMETER_MM * deg / 360.0f;
+            const float speed_cm_s = (dt > 0.0f) ? (dist_mm - prev_dist_mm) / dt / 10.0f : 0.0f;
+            prev_dist_mm = dist_mm;
+            printf("$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
+                   "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
+                   "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
+                   "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu}\n",
+                   (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
+                   (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
+                   (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
+                   (double)acc[0], (double)acc[1], (double)acc[2],
+                   (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts);
+        }
+
+        /* El servo puede alimentarse de la bateria: si al arrancar no responde,
+         * se reintenta cada 2 s para que conecte sin reiniciar la placa. */
+        if (!hw_steering_ready() && (now_us - last_steer_retry_us) >= 2000000ULL) {
+            last_steer_retry_us = now_us;
+            if (hw_steering_init()) ESP_LOGI(TAG, "servo SCS0009 listo tras reintento");
+        }
+
+        if (start_button_event()) {
+            running = !running;
+            reverse_until_us = 0;
+            kick_until_us = 0;
+            prev_speed_cm_s = 0.0f;
+            if (running) {
+                run_start_us = now_us;
+                ESP_LOGI(TAG, "START pulsado: marcha%s", hw_steering_ready() ? "" : " (servo aun no listo)");
+            } else {
+                hw_motors_stop();
+                hw_steering_set(0.0f);
+                ESP_LOGW(TAG, "STOP pulsado: motores parados");
+            }
+        }
+
         if (hw_lidar_poll_scan(NULL, scan_pts, LOCAL_MAP_MAX_POINTS, &n, &scan_t_us)) {
             last_scan_us = now_us;
             ++valid_scans;
 
+            /* $L: puntos del LiDAR para el radar/mapa de la pagina. */
+            printf("$L [");
+            const size_t step = n > 120 ? (n / 120) : 1;
+            bool first_pt = true;
+            for (size_t i = 0; i < n; i += step) {
+                if (!scan_pts[i].valid) continue;
+                const float d = scan_pts[i].distance_cm;
+                if (d < MIN_VALID_CM || d > MAX_VALID_CM) continue;
+                printf(first_pt ? "[%.1f,%.0f]" : ",[%.1f,%.0f]", (double)scan_pts[i].angle_deg, (double)d);
+                first_pt = false;
+            }
+            printf("]\n");
+
             sector_dist_t sec;
             analyze_scan(scan_pts, n, &sec);
 
-            const bool armed = hw_steering_ready() && valid_scans >= 3 &&
-                               (now_us - boot_us) >= (uint64_t)STARTUP_DELAY_MS * 1000ULL;
+            const bool armed = running && hw_steering_ready() && valid_scans >= 3 &&
+                               (now_us - run_start_us) >= (uint64_t)STARTUP_DELAY_MS * 1000ULL;
 
             float cmd_steer = 0.0f;
             float cmd_speed = 0.0f;
@@ -200,17 +410,33 @@ void app_main(void)
                     cmd_speed = side_close ? AVOID_SPEED_CM_S : CRUISE_SPEED_CM_S;
                 }
 
-                hw_steering_set(cmd_steer);
-                hw_motors_drive(cmd_speed, 0.0f);
+                /* Patada de arranque: de parado a marcha, 100 % durante KICK_MS. */
+                if (fabsf(prev_speed_cm_s) < 1.0f && fabsf(cmd_speed) >= 1.0f && kick_until_us == 0) {
+                    kick_until_us = now_us + (uint64_t)KICK_MS * 1000ULL;
+                    ESP_LOGI(TAG, "patada: %d cm/s durante %u ms", (int)KICK_SPEED_CM_S, (unsigned)KICK_MS);
+                }
+                if (kick_until_us > now_us) {
+                    cmd_speed = (cmd_speed >= 0.0f) ? KICK_SPEED_CM_S : -KICK_SPEED_CM_S;
+                }
+                prev_speed_cm_s = cmd_speed;
+
+                if (!manual) {
+                    hw_steering_set(cmd_steer);
+                    hw_motors_drive(cmd_speed, 0.0f);
+                }
             } else {
-                hw_steering_set(0.0f);
-                hw_motors_stop();
+                prev_speed_cm_s = 0.0f;
+                kick_until_us = 0;
+                if (!manual) {
+                    hw_steering_set(0.0f);
+                    hw_motors_stop();
+                }
             }
 
             if (now_us - last_log_us >= 500000ULL) {
                 last_log_us = now_us;
-                ESP_LOGI(TAG, "armed=%d | frente=%.0f izq=%.0f der=%.0f atras=%.0f cm | steer=%.1f deg v=%.0f cm/s",
-                         armed, sec.front_cm, sec.left_cm, sec.right_cm, sec.rear_cm, cmd_steer, cmd_speed);
+                ESP_LOGI(TAG, "run=%d armed=%d | frente=%.0f izq=%.0f der=%.0f atras=%.0f cm | steer=%.1f deg v=%.0f cm/s",
+                         running, armed, sec.front_cm, sec.left_cm, sec.right_cm, sec.rear_cm, cmd_steer, cmd_speed);
             }
         }
 
