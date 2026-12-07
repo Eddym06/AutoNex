@@ -8,7 +8,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "wro_config.h"
+#if CONFIG_WRO_USE_MIC || CONFIG_WRO_MOTOR_BENCH_TEST
 #include "hw_encoders.h"
+#endif
 #include "hw_steering.h"
 #if CONFIG_WRO_USE_MIC
 #include "esp_timer.h"
