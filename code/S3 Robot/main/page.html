@@ -3,47 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WRO Robot - LiDAR</title>
+<title>WRO Robot - LiDAR y Banco P4</title>
 <style>
   :root {
     --bg: #0f1419; --panel: #171e26; --border: #263240; --text: #e6edf3; --muted: #8b98a5;
-    --accent: #3fb950; --warn: #d29922; --error: #f85149; --red: #ff4d4d; --green: #2ee06d;
+    --accent: #3fb950; --blue: #58a6ff; --warn: #d29922; --error: #f85149; --red: #ff4d4d; --green: #2ee06d;
+    --fwd: #2ea043; --rev: #d97706;
   }
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
       --bg: #f4f6f8; --panel: #ffffff; --border: #d0d7de; --text: #1f2328; --muted: #59636e;
-      --accent: #1a7f37; --warn: #9a6700; --error: #cf222e; --red: #d1242f; --green: #1a9f4b;
+      --accent: #1a7f37; --blue: #0969da; --warn: #9a6700; --error: #cf222e; --red: #d1242f; --green: #1a9f4b;
+      --fwd: #1a7f4b; --rev: #b45309;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 18px; margin: 0 12px 0 0; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 18px; margin: 0 8px 0 0; }
   select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
   label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
   button { cursor: pointer; font-weight: 700; }
-  #go { background: #1a9e4b; color: #fff; border-color: transparent; padding: 8px 20px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--blue); color: #fff; border-color: transparent; }
+  #go { background: #1a9e4b; color: #fff; border-color: transparent; padding: 8px 18px; }
   #go.stop { background: #c0392b; }
-  .status { margin-left: auto; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; padding: 8px 16px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .tab { background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 8px 14px; color: var(--muted); font-weight: 600; }
+  .tab.active { background: var(--bg); color: var(--text); border-color: var(--border); }
+  .tabpane { display: none; }
+  .tabpane.active { display: block; }
+  .status-group { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .status { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
   .status.ok { color: var(--accent); }
   .status.err { color: var(--error); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--error); }
+  .dot.on { background: var(--accent); }
   #hero { padding: 14px 16px 0; }
-  #msg { font-size: 30px; font-weight: 700; line-height: 1.15; }
+  #msg { font-size: 28px; font-weight: 700; line-height: 1.15; }
   #sub { color: var(--muted); margin-top: 2px; }
   #dist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 16px 0; }
   .d { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; text-align: center; }
-  .d .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .d .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .d .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
   .d.near .v { color: var(--error); } .d.mid .v { color: var(--warn); }
-  main { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 1fr) 320px; }
+  main { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 1fr) 340px; }
+  .p4grid { display: grid; gap: 16px; padding: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
   .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
-  #radar { width: min(100%, 80vh); height: auto; aspect-ratio: 1 / 1; display: block; margin: 0 auto; }
+  #radar { width: min(100%, 76vh); height: auto; aspect-ratio: 1 / 1; display: block; margin: 0 auto; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
   .stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .stat .k { color: var(--muted); font-size: 12px; }
+  .big { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; padding: 3px 0; }
+  .row span:first-child { color: var(--muted); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
   th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 500; }
@@ -51,15 +68,24 @@
   #camwrap img, #camwrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
   #camlist { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .chip { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tag { padding: 1px 8px; border-radius: 99px; font-size: 12px; border: 1px solid var(--border); }
+  .tag.ok { color: var(--accent); border-color: var(--accent); } .tag.bad { color: var(--error); border-color: var(--error); }
   .cal p { margin: 0 0 8px; color: var(--muted); }
   .cal button { margin: 0 8px 8px 0; }
   #calstat { margin-top: 6px; font-weight: 600; }
   #calstat small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
-  .lights { display: flex; gap: 28px; justify-content: center; margin: 8px 0 12px; }
-  .motor { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; color: inherit; padding: 4px; }
-  .lamp { width: 46px; height: 46px; border-radius: 50%; background: #3a3f47; border: 2px solid #777; }
-  .motor.on .lamp { background: #f1c40f; border-color: #f1c40f; box-shadow: 0 0 18px #f1c40f; }
-  .motor:disabled { opacity: .5; cursor: not-allowed; }
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .drive button { font-size: 18px; font-weight: 700; padding: 18px 10px; user-select: none; touch-action: none; }
+  .bFwd { border-color: var(--fwd); color: var(--fwd); }
+  .bRev { border-color: var(--rev); color: var(--rev); }
+  .bFwd.active { background: var(--fwd); color: #fff; }
+  .bRev.active { background: var(--rev); color: #fff; }
+  .bStop { grid-column: 1 / -1; border-color: var(--error); color: var(--error); padding: 10px !important; font-size: 15px !important; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+  input[type=range] { flex: 1; min-width: 150px; accent-color: var(--blue); }
+  #encChart { width: 100%; height: 180px; display: block; }
+  pre { margin: 0; max-height: 200px; overflow: auto; font: 12px/1.35 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; background: var(--bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -70,7 +96,7 @@
     <select id="lvl"><option value="0">0 (inicio)</option></select>
   </label>
   <label>Vista
-    <select id="view"><option value="radar">Radar</option><option value="map" selected>Mapa (norte arriba)</option></select>
+    <select id="view"><option value="radar" selected>Radar</option><option value="map">Mapa (norte arriba)</option></select>
   </label>
   <button id="clr">Borrar mapa</button>
   <label>Rango (m)
@@ -82,75 +108,169 @@
       <option value="12000">12</option>
     </select>
   </label>
-  <span id="status" class="status">Conectando...</span>
+  <div class="status-group">
+    <span id="status" class="status">S3: Conectando...</span>
+    <span class="status"><span id="p4dot" class="dot"></span><span id="p4status">P4 USB: desconectado</span></span>
+    <button id="bConnTop" class="primary">Puerto P4</button>
+  </div>
 </header>
 
-<section id="hero">
-  <div id="msg">...</div>
-  <div id="sub"></div>
-</section>
-<section id="dist">
-  <div class="d" id="dL"><div class="v">-</div><div class="k">Izquierda</div></div>
-  <div class="d" id="dF"><div class="v">-</div><div class="k">Frente</div></div>
-  <div class="d" id="dR"><div class="v">-</div><div class="k">Derecha</div></div>
-</section>
+<nav class="tabs">
+  <button class="tab active" data-tab="tab-main">LiDAR y Cámara</button>
+  <button class="tab" data-tab="tab-port">Puerto P4 / Driver, Encoder e IMU</button>
+</nav>
 
-<main>
-  <section class="panel">
-    <h2 id="vtitle">Mapa</h2>
-    <canvas id="radar" width="760" height="760"></canvas>
+<div id="tab-main" class="tabpane active">
+  <section id="hero">
+    <div id="msg">...</div>
+    <div id="sub"></div>
   </section>
-  <section class="panel">
-    <h2>Cámara <span id="camfps" style="font-weight:400;text-transform:none"></span></h2>
-    <div id="camperf" style="color:var(--muted);margin:-4px 0 8px;font-variant-numeric:tabular-nums"></div>
-    <div id="camwrap"><img id="cam" alt="cámara"><canvas id="camov" width="640" height="480"></canvas></div>
-    <div id="camlist"><span class="chip" style="color:var(--muted)">Sin detecciones</span></div>
+  <section id="dist">
+    <div class="d" id="dL"><div class="v">-</div><div class="k">Izquierda</div></div>
+    <div class="d" id="dF"><div class="v">-</div><div class="k">Frente</div></div>
+    <div class="d" id="dR"><div class="v">-</div><div class="k">Derecha</div></div>
   </section>
-  <aside class="panel">
-    <h2>Estado</h2>
-    <div class="stats">
-      <div class="stat"><div class="v" id="sSpeed">0</div><div class="k">Velocidad (cm/s)</div></div>
-      <div class="stat"><div class="v" id="sYawRate">0</div><div class="k">Giro (grados/s)</div></div>
-      <div class="stat"><div class="v" id="sYaw">0</div><div class="k">Rumbo (grados)</div></div>
-      <div class="stat"><div class="v" id="sImu">0</div><div class="k">Giro del IMU, sin sesgo (grados/s)</div></div>
-      <div class="stat"><div class="v" id="sGb">0</div><div class="k">Sesgo aprendido (grados/s)</div></div>
-      <div class="stat"><div class="v" id="sRot">0</div><div class="k">LiDAR vueltas/s</div></div>
-      <div class="stat"><div class="v" id="sAge">-</div><div class="k">Edad del barrido (ms)</div></div>
-      <div class="stat"><div class="v" id="sEncL">0</div><div class="k">Encoder izq (m)</div></div>
-      <div class="stat"><div class="v" id="sEncR">0</div><div class="k">Encoder der (m)</div></div>
-      <div class="stat"><div class="v" id="sH">0</div><div class="k">Altura (cm, desde el inicio)</div></div>
-      <div class="stat"><div class="v" id="sPit">0</div><div class="k">Inclinación (grados)</div></div>
-      <div class="stat"><div class="v" id="sLv">0</div><div class="k">Nivel (cada 30 cm)</div></div>
-      <div class="stat"><div class="v" id="sCam">0</div><div class="k">Letreros vistos</div></div>
-      <div class="stat"><div class="v" id="sTab">0</div><div class="k">Tablas de cámara</div></div>
-    </div>
-    <h2 style="margin-top:16px">Calibrar el frente del LiDAR</h2>
-    <div class="cal">
-      <p>1. Con el robot quieto, pon una caja o pared a 20-60 cm justo al frente, sin nada más cerca.</p>
-      <button id="cf">Calibrar frente</button>
-      <p>2. Pasa la caja al lado derecho del robot (a 20-60 cm).</p>
-      <button id="cr">Comprobar derecha</button>
-      <p>3. Inclinación: con el robot quieto y plano, levanta el morro unos 15° (con la mano) y pulsa. Sirve para saber cuál es el frente del IMU.</p>
-      <button id="cp">Calibrar inclinación</button>
-      <div id="pitstat" style="margin-top:6px;font-weight:600">-</div>
-      <div id="calstat">-</div>
-    </div>
-    <h2 style="margin-top:16px">Prueba de motores</h2>
-    <div class="cal">
-      <p>Solo con el robot parado y las ruedas levantadas. Toca una luz para girar ese motor 1 s, o pulsa Probar: M1 y luego M2.</p>
-      <div class="lights">
-        <button class="motor" id="m1"><span class="lamp"></span><span>M1 (izquierda)</span></button>
-        <button class="motor" id="m2"><span class="lamp"></span><span>M2 (derecha)</span></button>
+
+  <main>
+    <section class="panel">
+      <h2 id="vtitle">Radar</h2>
+      <canvas id="radar" width="760" height="760"></canvas>
+    </section>
+    <section class="panel">
+      <h2>Cámara <span id="camfps" style="font-weight:400;text-transform:none"></span></h2>
+      <div id="camperf" style="color:var(--muted);margin:-4px 0 8px;font-variant-numeric:tabular-nums"></div>
+      <div id="camwrap"><img id="cam" alt="cámara"><canvas id="camov" width="640" height="480"></canvas></div>
+      <div id="camlist"><span class="chip" style="color:var(--muted)">Sin detecciones</span></div>
+    </section>
+    <aside class="panel">
+      <h2>Estado (Ackermann)</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="sSpeed">0</div><div class="k">Velocidad (cm/s)</div></div>
+        <div class="stat"><div class="v" id="sYawRate">0</div><div class="k">Giro (grados/s)</div></div>
+        <div class="stat"><div class="v" id="sYaw">0</div><div class="k">Rumbo (grados)</div></div>
+        <div class="stat"><div class="v" id="sImu">0</div><div class="k">IMU sin sesgo (°/s)</div></div>
+        <div class="stat"><div class="v" id="sGb">0</div><div class="k">Sesgo IMU (°/s)</div></div>
+        <div class="stat"><div class="v" id="sRot">0</div><div class="k">LiDAR vueltas/s</div></div>
+        <div class="stat"><div class="v" id="sAge">-</div><div class="k">Edad barrido (ms)</div></div>
+        <div class="stat"><div class="v" id="sEncAxle">0</div><div class="k">Encoder eje (m)</div></div>
+        <div class="stat"><div class="v" id="sH">0</div><div class="k">Altura (cm)</div></div>
+        <div class="stat"><div class="v" id="sPit">0</div><div class="k">Inclinación (°)</div></div>
+        <div class="stat"><div class="v" id="sLv">0</div><div class="k">Nivel (30 cm)</div></div>
+        <div class="stat"><div class="v" id="sCam">0</div><div class="k">Letreros vistos</div></div>
       </div>
-      <button id="mseq">Probar</button>
-    </div>
-    <h2 style="margin-top:16px">Obstáculos más cercanos</h2>
-    <table>
-      <thead><tr><th>Ángulo</th><th>Distancia</th></tr></thead>
-      <tbody id="near"><tr><td colspan="2" style="color:var(--muted)">Sin datos</td></tr></tbody>
-    </table>
-  </aside>
-</main>
+
+      <h2 style="margin-top:16px">Prueba del driver (1 motor DRV8871)</h2>
+      <div class="cal">
+        <p>Motor único trasero (adelante / atrás). Conecta el puerto USB del P4 para probar con las ruedas levantadas.</p>
+        <div class="ctl">
+          <label for="dutyMain">Potencia</label>
+          <input id="dutyMain" type="range" min="20" max="100" step="5" value="60">
+          <b id="dutyMainTxt">60 %</b>
+        </div>
+        <div class="drive">
+          <button id="bFwdMain" class="bFwd" disabled>▲ ADELANTE</button>
+          <button id="bRevMain" class="bRev" disabled>▼ ATRÁS</button>
+          <button id="bStopMain" class="bStop" disabled>PARAR</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:16px">Calibrar LiDAR e IMU</h2>
+      <div class="cal">
+        <p>1. Con el robot quieto, pon una caja o pared a 20-60 cm justo al frente.</p>
+        <button id="cf">Calibrar frente</button>
+        <p>2. Pasa la caja al lado derecho (a 20-60 cm).</p>
+        <button id="cr">Comprobar derecha</button>
+        <p>3. Inclinación: levanta el morro ~15° con el robot quieto y pulsa.</p>
+        <button id="cp">Calibrar inclinación</button>
+        <div id="pitstat" style="margin-top:6px;font-weight:600">-</div>
+        <div id="calstat">-</div>
+      </div>
+
+      <h2 style="margin-top:16px">Obstáculos más cercanos</h2>
+      <table>
+        <thead><tr><th>Ángulo</th><th>Distancia</th></tr></thead>
+        <tbody id="near"><tr><td colspan="2" style="color:var(--muted)">Sin datos</td></tr></tbody>
+      </table>
+    </aside>
+  </main>
+</div>
+
+<div id="tab-port" class="tabpane">
+  <div class="p4grid">
+    <section class="panel" style="grid-column: 1 / -1;">
+      <h2>Conexión serie directa al ESP32-P4 (Web Serial)</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <button id="bConn" class="primary">Seleccionar puerto del P4</button>
+        <label>Baudios
+          <select id="baud">
+            <option value="115200" selected>115200 (USB-JTAG P4)</option>
+            <option value="230400">230400</option>
+            <option value="921600">921600</option>
+          </select>
+        </label>
+        <span class="status"><span id="p4dot2" class="dot"></span><span id="p4status2">Sin conexión</span></span>
+      </div>
+      <div id="serialWarn" class="note">Usa Chrome o Edge y cierra otros monitores serie (idf.py monitor). Web Serial requiere abrir la página en contexto seguro (localhost / file://) o habilitar el origen del S3 en Chrome.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Driver del Motor (1 canal DRV8871)</h2>
+      <div class="big"><span id="p4cmd">0</span> <span class="unit">% PWM</span></div>
+      <div class="row"><span>Sentido</span><span id="p4cmdTxt">parado</span></div>
+      <div class="ctl">
+        <label for="dutyP4">Potencia</label>
+        <input id="dutyP4" type="range" min="20" max="100" step="5" value="60">
+        <b id="dutyP4Txt">60 %</b>
+      </div>
+      <div class="drive">
+        <button id="bFwdP4" class="bFwd" disabled>▲ ADELANTE</button>
+        <button id="bRevP4" class="bRev" disabled>▼ ATRÁS</button>
+        <button id="bStopP4" class="bStop" disabled>PARAR</button>
+      </div>
+      <div class="note">Mantén pulsado (o flechas ↑/↓ y Espacio). Seguridad: se detiene si pierde señal 600 ms.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Encoder del eje (cuadratura)</h2>
+      <div class="big"><span id="enc">–</span> <span class="unit">cuentas</span></div>
+      <div class="row"><span>Velocidad</span><span><b id="cps">–</b> cuentas/s</span></div>
+      <div class="row"><span>Sentido</span><span id="encDir">–</span></div>
+      <div class="row"><span>Estado</span><span id="encOk" class="tag">–</span></div>
+      <div style="margin-top:10px"><button id="bZero">Poner a cero</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>IMU (MPU-6050)</h2>
+      <div class="big"><span id="imuDps">–</span> <span class="unit">°/s</span></div>
+      <div class="row"><span>Acel. X / Y / Z (g)</span><span id="imuAcc">–</span></div>
+      <div class="row"><span>Muestras / errores</span><span id="imuN">–</span></div>
+      <div class="row"><span>Sesgo (S3)</span><span id="imuBias">–</span></div>
+    </section>
+
+    <section class="panel">
+      <h2>LiDAR en P4</h2>
+      <div class="big"><span id="lidRev">–</span> <span class="unit">vueltas</span></div>
+      <div class="row"><span>Paquetes válidos</span><span id="lidPk">–</span></div>
+      <div class="row"><span>Errores checksum</span><span id="lidChk">–</span></div>
+      <div class="row"><span>Puntos totales</span><span id="lidPts">–</span></div>
+      <div class="row"><span>Bytes crudos</span><span id="lidRaw">–</span></div>
+      <div class="note">La vista Radar/Mapa de la primera pestaña muestra automáticamente los puntos del LiDAR (desde S3 o desde el puerto P4 si envía $L).</div>
+    </section>
+
+    <section class="panel" style="grid-column: 1 / -1;">
+      <h2>Cuentas del encoder (últimos 30 s)</h2>
+      <canvas id="encChart"></canvas>
+    </section>
+
+    <section class="panel" style="grid-column: 1 / -1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Mensajes del P4</h2>
+        <button id="bClrLog">Limpiar</button>
+      </div>
+      <pre id="p4log"></pre>
+    </section>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -159,23 +279,35 @@
   var PHASE = ["En espera", "Corriendo", "Media vuelta", "Terminando", "Buscando parqueo", "Parqueando", "Terminado", "FALLA", "Saliendo del cajón"];
   var samples = [];           // {a: grados (0 = frente, + derecha), d: mm, t: ms}
   var cam = [], S = null, lastRev = -1, rate = { t: 0, rev: 0, v: 0 }, running = false;
+  var serialPts = [];         // puntos recientes si llegan por serial ($L o $T.pts)
 
-  // ---- Mapa: cuadricula de ocupacion en el marco del mundo (norte arriba), construida con el rumbo del giroscopio ----
-  var G = 300, CELL = 2;                                  // 300 x 300 celdas de 2 cm = 6 x 6 m alrededor del origen (el campo mide 3 x 3 m)
+  // ---- Pestanas ----
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.onclick = function () {
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.remove("active"); });
+      document.querySelectorAll(".tabpane").forEach(function (p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      $(btn.getAttribute("data-tab")).classList.add("active");
+      if (btn.getAttribute("data-tab") === "tab-port") drawEncChart();
+    };
+  });
+
+  // ---- Mapa: cuadricula de ocupacion en el marco del mundo (norte arriba) ----
+  var G = 300, CELL = 2;
   var grid = new Int8Array(G * G), mapDirty = true, trail = [], epoch = -1;
-  var levels = [], liveLv = 0, viewLv = -1;               // levels[n] = {grid, trail} de los niveles ya terminados; viewLv -1 = el actual
+  var levels = [], liveLv = 0, viewLv = -1;
   var off = document.createElement("canvas"); off.width = off.height = G;
   var offx = off.getContext("2d"), offimg = offx.createImageData(G, G);
-  var pose = { h: 0, e: 0, n: 0 }, curW = [];            // pose y puntos del ultimo barrido, en el mundo
+  var pose = { h: 0, e: 0, n: 0 }, curW = [];
   function clearMap() { grid.fill(0); trail = []; levels = []; liveLv = 0; viewLv = -1; fillLevels(0); mapDirty = true; }
   function fillLevels(n) {
-    var sel = $("lvl"), cur = sel.value, html = "";
+    var sel = $("lvl"), html = "";
     for (var i = 0; i <= n; i++) html += '<option value="' + i + '">' + i + (i === 0 ? " (inicio)" : "") + (i === n ? " (actual)" : "") + "</option>";
     sel.innerHTML = html; sel.value = viewLv < 0 ? n : Math.min(viewLv, n);
   }
   $("lvl").onchange = function () { var v = parseInt(this.value, 10); viewLv = v === liveLv ? -1 : v; mapDirty = true; };
   function toCell(e, n) { return [Math.floor(e / CELL) + G / 2, G / 2 - 1 - Math.floor(n / CELL)]; }
-  function worldPt(p, a, d) {                            // a: grados desde el frente (+ derecha); d: cm
+  function worldPt(p, a, d) {
     var th = p.h * Math.PI / 180, ar = a * Math.PI / 180, xr = d * Math.sin(ar), yr = d * Math.cos(ar);
     return [p.e + yr * Math.sin(th) + xr * Math.cos(th), p.n + yr * Math.cos(th) - xr * Math.sin(th)];
   }
@@ -184,7 +316,7 @@
     for (var i = 0; i < pts.length; i++) {
       var w = worldPt(p, pts[i][0], pts[i][1]); curW.push(w);
       var steps = Math.ceil(pts[i][1] / (CELL * 0.6));
-      for (var s = 0; s < steps; s++) {                  // espacio libre a lo largo del rayo
+      for (var s = 0; s < steps; s++) {
         var f = s / steps, c = toCell(p.e + (w[0] - p.e) * f, p.n + (w[1] - p.n) * f);
         if (c[0] < 0 || c[1] < 0 || c[0] >= G || c[1] >= G) break;
         var k = c[1] * G + c[0]; if (grid[k] > -12) grid[k] -= 1;
@@ -198,22 +330,19 @@
     var d = offimg.data;
     for (var i = 0; i < G * G; i++) {
       var v = grid[i], o = i * 4;
-      if (v > 8) { d[o] = 214; d[o + 1] = 232; d[o + 2] = 255; d[o + 3] = 255; }          // ocupado
-      else if (v < -3) { d[o] = 24; d[o + 1] = 36; d[o + 2] = 49; d[o + 3] = 255; }       // libre
-      else { d[o + 3] = 0; }                                                            // desconocido
+      if (v > 8) { d[o] = 214; d[o + 1] = 232; d[o + 2] = 255; d[o + 3] = 255; }
+      else if (v < -3) { d[o] = 24; d[o + 1] = 36; d[o + 2] = 49; d[o + 3] = 255; }
+      else { d[o + 3] = 0; }
     }
     offx.putImageData(offimg, 0, 0); mapDirty = false;
   }
 
   function post(u) { fetch(u, { method: "POST" }).catch(function () {}); }
   $("clr").onclick = function () { clearMap(); };
-  $("go").onclick = function () { post(running ? "/api/stop" : "/api/start"); };   // el mismo boton inicia y para
+  $("go").onclick = function () { post(running ? "/api/stop" : "/api/start"); };
   $("cf").onclick = function () { post("/api/cal_front"); };
   $("cr").onclick = function () { post("/api/cal_right"); };
   $("cp").onclick = function () { post("/api/cal_pitch"); };
-  $("m1").onclick = function () { post("/api/motor1"); };
-  $("m2").onclick = function () { post("/api/motor2"); };
-  $("mseq").onclick = function () { post("/api/motor_seq"); };
   var CAL = ["Sin calibrar en esta sesión.", "Frente calibrado: el objeto quedó en 0°.", "Derecha correcta: el sentido del giro es el bueno.",
     "Sentido invertido y corregido (el frente se conserva).", "No hay un objeto entre 8 y 120 cm: acércalo y repite.",
     "El objeto no estaba a la derecha: ponlo en el lado derecho del robot y repite."];
@@ -226,18 +355,25 @@
     e.className = "d" + (!free && cm < 25 ? " near" : !free && cm < 50 ? " mid" : "");
   }
 
+  function updateNearTable(pts) {
+    var cur = (pts || []).slice().sort(function (a, b) { return a[1] - b[1]; }).slice(0, 8);
+    $("near").innerHTML = cur.length ? cur.map(function (p) {
+      return "<tr><td>" + p[0].toFixed(0) + "°</td><td>" + p[1].toFixed(0) + " cm</td></tr>";
+    }).join("") : "<tr><td colspan=2 style='color:var(--muted)'>Sin datos</td></tr>";
+  }
+
   function poll() {
     fetch("/api/state").then(function (r) { return r.json(); }).then(function (s) {
       var now = performance.now();
       S = s; cam = s.cam || [];
-      if (s.rev !== lastRev) {                       // barrido nuevo del LiDAR
+      if (s.rev !== lastRev) {
         if (lastRev >= 0 && rate.t) {
           var dt = (now - rate.t) / 1000;
           if (dt > 0.5) { rate.v = (s.rev - rate.rev) / dt; rate.t = now; rate.rev = s.rev; }
         } else { rate.t = now; rate.rev = s.rev; }
         lastRev = s.rev;
-        if (s.mep !== epoch) { epoch = s.mep; clearMap(); }           // se fijo el norte: el mapa anterior ya no vale
-        if (s.lv !== liveLv) {                                         // la altura cambio mas de 30 cm: medida nueva
+        if (s.mep !== epoch) { epoch = s.mep; clearMap(); }
+        if (s.lv !== liveLv) {
           levels[liveLv] = { grid: grid, trail: trail };
           liveLv = s.lv; grid = new Int8Array(G * G); trail = []; viewLv = -1; fillLevels(liveLv); mapDirty = true;
         }
@@ -249,10 +385,11 @@
         }
         var p = s.pts || [];
         for (var i = 0; i < p.length; i++) samples.push({ a: p[i][0], d: p[i][1] * 10, t: now });
+        if (p.length) updateNearTable(p);
       }
       running = !!(s.armed || /Calibrando/.test(s.msg));
       $("go").textContent = running ? "PARAR" : "INICIAR"; $("go").disabled = false; $("go").className = running ? "stop" : "";
-      $("status").textContent = s.link ? "Conectado" : "Sin enlace con el P4";
+      $("status").textContent = s.link ? "S3: Conectado" : "S3: Sin enlace P4";
       $("status").className = "status " + (s.link ? "ok" : "err");
       $("msg").textContent = s.msg;
       $("sub").textContent = PHASE[s.phase] + "  |  vueltas " + s.laps + "  |  esquinas " + s.corners +
@@ -261,29 +398,23 @@
       setDist("dL", s.left); setDist("dF", s.front); setDist("dR", s.right);
       $("sSpeed").textContent = s.speed.toFixed(1); $("sYawRate").textContent = s.yawrate.toFixed(0);
       $("sYaw").textContent = s.yaw.toFixed(0); $("sImu").textContent = (s.imu - s.gb).toFixed(2); $("sGb").textContent = s.gb.toFixed(2);
+      $("imuBias").textContent = s.gb.toFixed(2) + " °/s";
       $("sRot").textContent = rate.v.toFixed(1); $("sAge").textContent = s.age < 0 ? "-" : s.age;
-      $("sEncL").textContent = s.encl.toFixed(2); $("sEncR").textContent = s.encr.toFixed(2);
-      $("m1").classList.toggle("on", !!(s.mt & 1)); $("m2").classList.toggle("on", !!(s.mt & 2));
-      ["m1", "m2", "mseq"].forEach(function (id) { $(id).disabled = !!running; });
+      $("sEncAxle").textContent = s.encl.toFixed(2);
       $("calstat").innerHTML = CAL[s.calmsg] + "<small>Sentido " + (s.calsign < 0 ? "invertido (-1)" : "normal (+1)") + " | desfase " + s.caloff.toFixed(1) + "°</small>";
-      $("pitstat").textContent = s.pcal ? "Eje del IMU aprendido. Inclinación ahora: " + s.pit.toFixed(1) + "° (morro arriba = positivo)" : "Eje del IMU sin calibrar (se supone X hacia el frente). Inclinación ahora: " + s.pit.toFixed(1) + "°";
+      $("pitstat").textContent = s.pcal ? "Eje del IMU aprendido. Inclinación: " + s.pit.toFixed(1) + "°" : "Eje del IMU sin calibrar. Inclinación: " + s.pit.toFixed(1) + "°";
       $("sH").textContent = (s.hh >= 0 ? "+" : "") + s.hh.toFixed(0); $("sPit").textContent = s.pit.toFixed(1); $("sLv").textContent = s.lv;
-      $("camperf").textContent = "visión " + s.cf.toFixed(0) + " cuadros/s | detector " + s.cv.toFixed(1) + " ms | espera del sensor " + s.cb.toFixed(1) + " ms | JPEG " + s.cj.toFixed(1) + " ms";
-      $("sCam").textContent = cam.length; $("sTab").textContent = s.tables;
-      var cur = (s.pts || []).slice().sort(function (a, b) { return a[1] - b[1]; }).slice(0, 8);
-      $("near").innerHTML = cur.length ? cur.map(function (p) {
-        return "<tr><td>" + p[0].toFixed(0) + "°</td><td>" + p[1] + " cm</td></tr>"; }).join("") :
-        "<tr><td colspan=2 style='color:var(--muted)'>Sin datos</td></tr>";
+      $("camperf").textContent = "visión " + s.cf.toFixed(0) + " fps | detector " + s.cv.toFixed(1) + " ms | sensor " + s.cb.toFixed(1) + " ms | JPEG " + s.cj.toFixed(1) + " ms";
+      $("sCam").textContent = cam.length;
     }).catch(function () {
-      $("status").textContent = "Sin conexión"; $("status").className = "status err";
+      $("status").textContent = "S3: Sin conexión HTTP"; $("status").className = "status err";
     });
   }
 
-  function pos(cx, cy, R, maxMm, a, mm) {          // 0 grados = arriba, positivo a la derecha
+  function pos(cx, cy, R, maxMm, a, mm) {
     var rad = (a - 90) * Math.PI / 180, r = mm / maxMm * R;
     return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
   }
-
   function label(t, x, y, color, size, align) {
     ctx.font = "700 " + size + "px system-ui, sans-serif";
     ctx.textAlign = align || "center";
@@ -293,38 +424,38 @@
 
   function drawMap(now) {
     var W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 28;
-    var maxMm = parseInt($("range").value, 10), k = R / (maxMm / 10);          // pixeles por cm
+    var maxMm = parseInt($("range").value, 10), k = R / (maxMm / 10);
     var bg = css("--bg"), border = css("--border"), muted = css("--muted"), accent = css("--accent");
     ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     var old = viewLv >= 0 ? levels[viewLv] : null, vg = old ? old.grid : grid, vt = old ? old.trail : trail;
     if (mapDirty) renderGrid(vg);
     ctx.imageSmoothingEnabled = false;
-    var span = G * CELL * k;                                                    // el mundo se centra en el robot
+    var span = G * CELL * k;
     ctx.drawImage(off, cx + (-G / 2 * CELL - pose.e) * k, cy - (G / 2 * CELL - pose.n) * k, span, span);
     ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.font = "13px system-ui, sans-serif"; ctx.fillStyle = muted; ctx.textAlign = "left";
-    for (var q = 1; q <= 4; q++) {                                              // anillos de distancia al robot
+    for (var q = 1; q <= 4; q++) {
       ctx.beginPath(); ctx.arc(cx, cy, R * q / 4, 0, Math.PI * 2); ctx.stroke();
       var m = maxMm * q / 4 / 1000; ctx.fillText(m < 1 ? (m * 100).toFixed(0) + " cm" : m.toFixed(m % 1 ? 1 : 0) + " m", cx + 5, cy - R * q / 4 + 14);
     }
-    if (vt.length > 1) {                                                     // recorrido
+    if (vt.length > 1) {
       ctx.strokeStyle = "#ffb300"; ctx.lineWidth = 2; ctx.beginPath();
       for (var t = 0; t < vt.length; t++) { var x = cx + (vt[t][0] - pose.e) * k, y = cy - (vt[t][1] - pose.n) * k; t ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke();
     }
-    ctx.fillStyle = accent;                                                     // barrido actual
+    ctx.fillStyle = accent;
     for (var i = 0; !old && i < curW.length; i++) ctx.fillRect(cx + (curW[i][0] - pose.e) * k - 1.5, cy - (curW[i][1] - pose.n) * k - 1.5, 3, 3);
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(pose.h * Math.PI / 180);      // robot con su rumbo
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(pose.h * Math.PI / 180);
     ctx.fillStyle = "rgba(63,185,80,0.10)"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, -Math.PI / 2 - 34 * Math.PI / 180, -Math.PI / 2 + 34 * Math.PI / 180); ctx.closePath(); ctx.fill();
     var w = Math.max(10, 13 * k), h = Math.max(14, 17 * k);
     ctx.fillStyle = css("--text"); ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(0, -h / 2 - 14); ctx.lineTo(-9, -h / 2 - 1); ctx.lineTo(9, -h / 2 - 1); ctx.closePath(); ctx.fill();
     ctx.restore();
-    ctx.textAlign = "center"; ctx.font = "700 16px system-ui, sans-serif"; ctx.fillStyle = muted;       // norte fijo
+    ctx.textAlign = "center"; ctx.font = "700 16px system-ui, sans-serif"; ctx.fillStyle = muted;
     ctx.fillText("N", cx, 20); ctx.fillText("S", cx, H - 8); ctx.fillText("E", W - 12, cy + 5); ctx.fillText("O", 12, cy + 5);
     ctx.fillStyle = css("--error"); ctx.beginPath(); ctx.moveTo(cx, 26); ctx.lineTo(cx - 7, 40); ctx.lineTo(cx + 7, 40); ctx.closePath(); ctx.fill();
     ctx.textAlign = "left"; ctx.font = "700 15px system-ui, sans-serif"; ctx.fillStyle = css("--text");
     ctx.fillText("Rumbo " + ((pose.h + 360) % 360).toFixed(0) + "°   E " + pose.e.toFixed(0) + " cm   N " + pose.n.toFixed(0) + " cm", 12, H - 30);
-    if (!S || !S.link) { ctx.textAlign = "center"; ctx.fillStyle = css("--error"); ctx.font = "700 20px system-ui, sans-serif"; ctx.fillText(S ? "Sin enlace con el P4" : "Conectando...", cx, cy + R * 0.5); }
+    if ((!S || !S.link) && !port) { ctx.textAlign = "center"; ctx.fillStyle = css("--error"); ctx.font = "700 20px system-ui, sans-serif"; ctx.fillText(S ? "Sin enlace con el P4" : "Conectando...", cx, cy + R * 0.5); }
   }
 
   function draw(now) {
@@ -335,7 +466,7 @@
     var bg = css("--bg"), border = css("--border"), muted = css("--muted"), accent = css("--accent");
     ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.textAlign = "left";
-    for (var k = 1; k <= 4; k++) {                  // anillos rotulados
+    for (var k = 1; k <= 4; k++) {
       var r = R * k / 4;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
       ctx.font = "13px system-ui, sans-serif"; ctx.fillStyle = muted;
@@ -343,8 +474,7 @@
       ctx.fillText((m < 1 ? (m * 100).toFixed(0) + " cm" : m.toFixed(m % 1 ? 1 : 0) + " m"), cx + 5, cy - r + 14);
     }
     ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
-
-    var FOV = 34, a0 = (-90 - FOV) * Math.PI / 180, a1 = (-90 + FOV) * Math.PI / 180;     // cono de la camara (+-34 grados)
+    var FOV = 34, a0 = (-90 - FOV) * Math.PI / 180, a1 = (-90 + FOV) * Math.PI / 180;
     ctx.fillStyle = "rgba(63,185,80,0.08)"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(63,185,80,0.35)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a0), cy + R * Math.sin(a0)); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a1), cy + R * Math.sin(a1)); ctx.stroke();
@@ -355,7 +485,7 @@
       ctx.fillText(TAGS[q][1], cx + (R + 17) * Math.cos(ang), cy + (R + 17) * Math.sin(ang) + 5);
       ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(cx + R * 0.93 * Math.cos(ang), cy + R * 0.93 * Math.sin(ang)); ctx.lineTo(cx + R * Math.cos(ang), cy + R * Math.sin(ang)); ctx.stroke();
     }
-    var cut = now - 1000;                           // los puntos se desvanecen en 1 s
+    var cut = now - 1000;
     samples = samples.filter(function (s) { return s.t > cut; });
     if (samples.length > 6000) samples = samples.slice(-6000);
     ctx.fillStyle = accent;
@@ -367,36 +497,36 @@
     }
     ctx.globalAlpha = 1;
 
-    if (S && S.link) {                              // distancias grandes: frente, izquierda y derecha
+    if (S && S.link) {
       var dirs = [[0, S.front], [-90, S.left], [90, S.right]];
       for (var j = 0; j < dirs.length; j++) {
         var cm = dirs[j][1], free = cm >= 1000, mm = free ? maxMm : cm * 10;
-        if (mm > maxMm) { mm = maxMm; }
+        if (mm > maxMm) mm = maxMm;
         var e = pos(cx, cy, R, maxMm, dirs[j][0], mm);
         var col = free ? muted : cm < 25 ? css("--error") : cm < 50 ? css("--warn") : accent;
         ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(free ? [4, 6] : []);
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.setLineDash([]);
-        var t = free ? "libre" : cm + " cm";            // la etiqueta va fuera del extremo de la linea
+        var t = free ? "libre" : cm + " cm";
         if (j === 0) label(t, e[0] + 10, Math.min(e[1] - 8, cy - 18), col, 17, "left");
         else if (j === 1) label(t, Math.min(e[0] - 10, cx - 30), cy - 10, col, 17, "right");
         else label(t, Math.max(e[0] + 10, cx + 30), cy - 10, col, 17, "left");
       }
-      for (var c = 0; c < cam.length; c++) {        // letreros: [rumbo, cm, color]
+      for (var c = 0; c < cam.length; c++) {
         var o = cam[c], q = pos(cx, cy, R, maxMm, o[0], o[1] * 10);
         var cc = o[2] === 1 ? css("--red") : o[2] === 2 ? css("--green") : "#c850ff";
         ctx.fillStyle = cc; ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, Math.PI * 2); ctx.fill();
         label(o[1] + " cm", q[0], q[1] - 14, cc, 14);
       }
     }
-    var w = 13 / 100 * R / (maxMm / 1000), h = 17 / 100 * R / (maxMm / 1000);   // chasis 13 x 17 cm
+    var w = 13 / 100 * R / (maxMm / 1000), h = 17 / 100 * R / (maxMm / 1000);
     ctx.fillStyle = css("--text"); ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
     ctx.fillStyle = accent; ctx.fillRect(cx - w / 2, cy - h / 2, w, Math.max(2, h * 0.18));
     ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(cx, cy - h / 2 - 12); ctx.lineTo(cx - 8, cy - h / 2 - 1); ctx.lineTo(cx + 8, cy - h / 2 - 1); ctx.closePath(); ctx.fill();
-    if (!S || !S.link) label(S ? "Sin enlace con el P4" : "Conectando...", cx, cy + R * 0.5, css("--error"), 20);
+    if ((!S || !S.link) && !port) label(S ? "Sin enlace con el P4" : "Sin enlace S3 / Conecta Puerto P4", cx, cy + R * 0.5, css("--error"), 18);
   }
 
-  // ---- Camara: JPEG cada ~250 ms y encima lo que detecta la vision (barra por letrero, lineas naranja/azul) ----
-  var camImg = $("cam"), ov = $("camov"), octx = ov.getContext("2d"), camT = 0, camN = 0, camSince = performance.now();
+  // ---- Camara ----
+  var camImg = $("cam"), ov = $("camov"), octx = ov.getContext("2d"), camN = 0, camSince = performance.now();
   var COLORS = { 1: ["ROJO", "#ff3b3b"], 2: ["VERDE", "#27e36a"], 3: ["PARQUEO", "#d84bff"] };
   function drawVision() {
     octx.clearRect(0, 0, 640, 480);
@@ -428,6 +558,192 @@
   };
   camImg.onerror = function () { setTimeout(loadCam, 1000); };
   loadCam();
+
+  // ---- Puerto P4 por Web Serial (driver 1 motor + encoder + IMU + LiDAR) ----
+  var port = null, writer = null, reader = null, sendTimer = null, driveDir = 0, zeroOffset = 0, lastEnc = 0;
+  var encHist = [];
+
+  function setP4Status(on, txt) {
+    $("p4dot").classList.toggle("on", on);
+    $("p4dot2").classList.toggle("on", on);
+    $("p4status").textContent = "P4 USB: " + txt;
+    $("p4status2").textContent = txt;
+    $("bConn").textContent = on ? "Desconectar P4" : "Seleccionar puerto del P4";
+    $("bConnTop").textContent = on ? "Desconectar P4" : "Puerto P4";
+    ["bFwdP4", "bRevP4", "bStopP4", "bFwdMain", "bRevMain", "bStopMain"].forEach(function (id) { $(id).disabled = !on; });
+  }
+  function p4Log(s) {
+    var el = $("p4log");
+    el.textContent += s + "\n";
+    var L = el.textContent.split("\n");
+    if (L.length > 200) el.textContent = L.slice(-150).join("\n");
+    el.scrollTop = el.scrollHeight;
+  }
+  async function p4Send(text) {
+    if (!writer) return;
+    try { await writer.write(new TextEncoder().encode(text + "\n")); } catch (e) { p4Log("Error al enviar: " + e.message); }
+  }
+  function currentDuty() { return parseInt($("dutyP4").value, 10); }
+  function syncDuty(val) {
+    $("dutyP4").value = val; $("dutyMain").value = val;
+    $("dutyP4Txt").textContent = val + " %"; $("dutyMainTxt").textContent = val + " %";
+    if (driveDir) p4Send("M " + (driveDir * parseInt(val, 10)));
+  }
+  $("dutyP4").oninput = function () { syncDuty(this.value); };
+  $("dutyMain").oninput = function () { syncDuty(this.value); };
+
+  function startDrive(dir) {
+    if (!writer) return;
+    stopDrive(false);
+    driveDir = dir;
+    document.querySelectorAll(dir > 0 ? ".bFwd" : ".bRev").forEach(function (b) { b.classList.add("active"); });
+    var tick = function () { p4Send("M " + (driveDir * currentDuty())); };
+    tick();
+    sendTimer = setInterval(tick, 150);
+  }
+  function stopDrive(sendStop) {
+    if (sendStop === undefined) sendStop = true;
+    if (sendTimer) { clearInterval(sendTimer); sendTimer = null; }
+    driveDir = 0;
+    document.querySelectorAll(".bFwd, .bRev").forEach(function (b) { b.classList.remove("active"); });
+    if (sendStop) p4Send("S");
+  }
+  function bindHold(btn, dir) {
+    btn.addEventListener("pointerdown", function (e) { btn.setPointerCapture(e.pointerId); startDrive(dir); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) {
+      btn.addEventListener(ev, function () { if (driveDir === dir) stopDrive(true); });
+    });
+  }
+  bindHold($("bFwdP4"), 1); bindHold($("bRevP4"), -1);
+  bindHold($("bFwdMain"), 1); bindHold($("bRevMain"), -1);
+  $("bStopP4").onclick = function () { stopDrive(true); };
+  $("bStopMain").onclick = function () { stopDrive(true); };
+  $("bZero").onclick = function () { zeroOffset = lastEnc; encHist.length = 0; drawEncChart(); };
+  $("bClrLog").onclick = function () { $("p4log").textContent = ""; };
+  window.addEventListener("blur", function () { stopDrive(true); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopDrive(true); });
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || !writer) return;
+    if (e.key === "ArrowUp") { e.preventDefault(); startDrive(1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); startDrive(-1); }
+    else if (e.key === " ") { e.preventDefault(); stopDrive(true); }
+  });
+  window.addEventListener("keyup", function (e) { if (e.key === "ArrowUp" || e.key === "ArrowDown") stopDrive(true); });
+
+  function onP4Telemetry(d) {
+    lastEnc = d.enc || 0;
+    var rel = lastEnc - zeroOffset;
+    $("enc").textContent = rel;
+    $("cps").textContent = Math.round(d.cps || 0);
+    $("encDir").textContent = Math.abs(d.cps || 0) < 20 ? "parado" : (d.cps > 0 ? "adelante (+)" : "atrás (−)");
+    var e = $("encOk");
+    e.textContent = d.enc_ok ? "listo" : "sin encoder";
+    e.className = "tag " + (d.enc_ok ? "ok" : "bad");
+    $("p4cmd").textContent = d.cmd || 0;
+    $("p4cmdTxt").textContent = d.cmd > 0 ? "adelante" : d.cmd < 0 ? "atrás" : "parado";
+    $("imuDps").textContent = (d.dps || 0).toFixed(2);
+    $("imuAcc").textContent = d.acc_ok ? [d.ax, d.ay, d.az].map(function (v) { return v.toFixed(2); }).join(" / ") : "–";
+    $("imuN").textContent = (d.imu_n || 0) + " / " + (d.imu_err || 0);
+    $("lidRev").textContent = d.lid_rev || 0;
+    $("lidPk").textContent = d.lid_pk || 0;
+    $("lidChk").textContent = d.lid_chk || 0;
+    $("lidPts").textContent = d.lid_pts || 0;
+    $("lidRaw").textContent = d.lid_raw || 0;
+    if (Array.isArray(d.pts)) feedSerialScan(d.pts);
+    var now = performance.now();
+    encHist.push({ t: now, enc: rel });
+    while (encHist.length && now - encHist[0].t > 30000) encHist.shift();
+    drawEncChart();
+  }
+
+  function feedSerialScan(pts) {
+    var now = performance.now();
+    for (var i = 0; i < pts.length; i++) samples.push({ a: pts[i][0], d: pts[i][1] * 10, t: now });
+    if (pts.length) updateNearTable(pts);
+  }
+
+  function drawEncChart() {
+    var c = $("encChart"), dpr = window.devicePixelRatio || 1;
+    var w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    if (encHist.length < 2) return;
+    var lo = 0, hi = 0;
+    for (var i = 0; i < encHist.length; i++) {
+      if (encHist[i].enc < lo) lo = encHist[i].enc;
+      if (encHist[i].enc > hi) hi = encHist[i].enc;
+    }
+    if (hi - lo < 100) { hi += 50; lo -= 50; }
+    var pad = 40, tEnd = encHist[encHist.length - 1].t;
+    var X = function (t) { return pad + (t - (tEnd - 30000)) / 30000 * (w - pad - 8); };
+    var Y = function (v) { return h - 16 - (v - lo) / (hi - lo) * (h - 26); };
+    g.strokeStyle = css("--border"); g.fillStyle = css("--muted"); g.font = "11px system-ui"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(pad, Y(0)); g.lineTo(w - 8, Y(0)); g.stroke();
+    g.fillText(Math.round(hi), 2, 12); g.fillText(Math.round(lo), 2, h - 18); g.fillText("0", 2, Y(0) + 4);
+    g.strokeStyle = css("--blue"); g.lineWidth = 2; g.beginPath();
+    encHist.forEach(function (p, idx) { idx ? g.lineTo(X(p.t), Y(p.enc)) : g.moveTo(X(p.t), Y(p.enc)); });
+    g.stroke();
+  }
+
+  async function readLoop() {
+    var dec = new TextDecoder(), buf = "";
+    try {
+      while (true) {
+        var res = await reader.read();
+        if (res.done) break;
+        buf += dec.decode(res.value, { stream: true });
+        var idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          var ln = buf.slice(0, idx).replace(/\r$/, "");
+          buf = buf.slice(idx + 1);
+          if (ln.startsWith("$T ")) { try { onP4Telemetry(JSON.parse(ln.slice(3))); } catch (e) {} }
+          else if (ln.startsWith("$L ")) { try { feedSerialScan(JSON.parse(ln.slice(3))); } catch (e) {} }
+          else if (ln.trim()) p4Log(ln.replace(/\x1b\[[0-9;]*m/g, ""));
+        }
+      }
+    } catch (e) { p4Log("Lectura interrumpida: " + e.message); }
+    await disconnectP4();
+  }
+
+  async function connectP4() {
+    if (!("serial" in navigator)) {
+      alert("Web Serial no disponible aquí. Abre page.html en Chrome/Edge (file:// o localhost) o habilita este origen en chrome://flags/#unsafely-treat-insecure-origin-as-secure");
+      return;
+    }
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: parseInt($("baud").value, 10) });
+      try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+      writer = port.writable.getWriter();
+      reader = port.readable.getReader();
+      setP4Status(true, "conectado");
+      p4Log("Puerto P4 conectado. Esperando telemetría $T / logs...");
+      readLoop();
+    } catch (e) {
+      p4Log("No se pudo conectar: " + e.message);
+      port = null;
+    }
+  }
+
+  async function disconnectP4() {
+    stopDrive(false);
+    try { if (writer) { await writer.write(new TextEncoder().encode("S\n")); writer.releaseLock(); } } catch (e) {}
+    try { if (reader) await reader.cancel(); } catch (e) {}
+    try { if (reader) reader.releaseLock(); } catch (e) {}
+    try { if (port) await port.close(); } catch (e) {}
+    port = writer = reader = null;
+    setP4Status(false, "desconectado");
+  }
+
+  $("bConn").onclick = function () { port ? disconnectP4() : connectP4(); };
+  $("bConnTop").onclick = function () {
+    if (port) disconnectP4();
+    else {
+      document.querySelector('[data-tab="tab-port"]').click();
+      connectP4();
+    }
+  };
 
   function frame(now) { draw(now); requestAnimationFrame(frame); }
   setInterval(poll, 200); poll(); requestAnimationFrame(frame);
