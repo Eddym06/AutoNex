@@ -303,17 +303,18 @@ static esp_err_t l0_sample(uint16_t *mm, bool *valid)
 
 /* ---- Bus -------------------------------------------------------------------- */
 
-/* Bus propio en I2C_NUM_1 (el del IMU es I2C_NUM_0); sin pines propios, comparte el del IMU. */
+/* Bus propio en el I2C de bajo consumo (I2C_NUM_0 es del IMU y I2C_NUM_1 de la camara); sin pines
+ * propios, comparte el del IMU. */
 static i2c_master_bus_handle_t tof_bus(void)
 {
     if (CONFIG_WRO_TOF_SDA_GPIO < 0 || CONFIG_WRO_TOF_SCL_GPIO < 0) return hw_imu_i2c_bus();
     static i2c_master_bus_handle_t bus;
     if (bus) return bus;
     const i2c_master_bus_config_t cfg = {
-        .i2c_port = I2C_NUM_1,
+        .i2c_port = LP_I2C_NUM_0,
         .sda_io_num = CONFIG_WRO_TOF_SDA_GPIO,
         .scl_io_num = CONFIG_WRO_TOF_SCL_GPIO,
-        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .lp_source_clk = LP_I2C_SCLK_DEFAULT,
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
     };

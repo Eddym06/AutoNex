@@ -26,6 +26,7 @@
 #include "nvs_flash.h"
 
 #include "axle_encoder.h"
+#include "hw_cam_log.h"
 #include "hw_encoders.h"
 #include "hw_imu.h"
 #include "hw_lidar.h"
@@ -205,6 +206,7 @@ static float s_yaw_deg;            /* rumbo acumulado desde el encendido (horari
  * Se acumulan todas las corridas hasta llenar; "C" la vacia. */
 #define REC_MAX   4000               /* barridos: unos 6 minutos de marcha */
 #define REC_PTS    128
+#define REC_OBJ      6
 typedef struct {
     uint32_t t_ms;
     int32_t enc;
@@ -212,6 +214,11 @@ typedef struct {
     uint8_t run, corners, flags, n;      /* flags: 1 pose en el campo, 2 manda IT, 4 plan listo, 8 en seco */
     int16_t angle10[REC_PTS];
     uint16_t mm[REC_PTS];
+    /* Lo que decia la camara en ese momento (solo registro). */
+    uint16_t cam_age_ms, cam_seq;
+    uint8_t line_orange, line_blue, n_obj, obj_color[REC_OBJ];
+    int16_t obj_bearing10[REC_OBJ];
+    uint16_t obj_mm[REC_OBJ];
 } rec_t;
 static EXT_RAM_BSS_ATTR rec_t s_rec[REC_MAX];
 static uint32_t s_rec_n;
@@ -242,6 +249,20 @@ static void record_scan(const local_lidar_point_t *pts, size_t n)
         ++m;
     }
     r->n = m;
+    static camera_table_t cam;
+    const uint32_t age = hw_cam_log_last(&cam);
+    r->cam_age_ms = age > 65535u ? 65535u : (uint16_t)age;
+    r->cam_seq = age == UINT32_MAX ? 0 : cam.sequence;
+    r->line_orange = age == UINT32_MAX ? 0 : cam.line_orange_row;
+    r->line_blue = age == UINT32_MAX ? 0 : cam.line_blue_row;
+    r->n_obj = 0;
+    for (size_t i = 0; age != UINT32_MAX && i < cam.object_count && r->n_obj < REC_OBJ; ++i) {
+        if (!cam.objects[i].valid) continue;
+        r->obj_color[r->n_obj] = cam.objects[i].color;
+        r->obj_bearing10[r->n_obj] = (int16_t)lrintf(cam.objects[i].bearing_deg * 10.0f);
+        r->obj_mm[r->n_obj] = (uint16_t)lrintf(cam.objects[i].distance_cm * 10.0f);
+        ++r->n_obj;
+    }
     ++s_rec_n;
 }
 
@@ -255,6 +276,14 @@ static void dump_records(void)
                                      (long)r->enc, r->yaw10, r->steer10, r->v_cmd, r->corners, r->flags);
         for (int i = 0; i < r->n && ln + 20 < sizeof(line); ++i)
             ln += (size_t)snprintf(line + ln, sizeof(line) - ln, "%s[%d,%u]", i ? "," : "", r->angle10[i], r->mm[i]);
+        snprintf(line + ln, sizeof(line) - ln, "]\n");
+        fputs(line, stdout);
+        /* $C: la camara en ese mismo barrido. */
+        ln = (size_t)snprintf(line, sizeof(line), "$C %u %u %u %u %u [", (unsigned)k, r->cam_age_ms, r->cam_seq,
+                              r->line_orange, r->line_blue);
+        for (int i = 0; i < r->n_obj; ++i)
+            ln += (size_t)snprintf(line + ln, sizeof(line) - ln, "%s[%u,%d,%u]", i ? "," : "", r->obj_color[i],
+                                   r->obj_bearing10[i], r->obj_mm[i]);
         snprintf(line + ln, sizeof(line) - ln, "]\n");
         fputs(line, stdout);
         fflush(stdout);
@@ -373,6 +402,7 @@ void app_main(void)
     hw_encoders_init();
     hw_imu_init();
     hw_tof_init();
+    hw_cam_log_init();                       /* solo registro: no llega al controlador */
     start_button_init();
     xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
 
@@ -581,6 +611,25 @@ void app_main(void)
 
         if (now_us - last_log_us >= 500000ULL) {
             last_log_us = now_us;
+            {
+                static camera_table_t cam;
+                static uint32_t prev_tables, ticks;
+                uint32_t tables, bytes, errors;
+                const uint32_t age = hw_cam_log_last(&cam);
+                hw_cam_log_stats(&tables, &bytes, &errors);
+                if (++ticks % 2 == 0) {                  /* una linea por segundo */
+                    char o[160] = "";
+                    size_t ol = 0;
+                    for (size_t i = 0; age != UINT32_MAX && i < cam.object_count && ol + 40 < sizeof(o); ++i)
+                        if (cam.objects[i].valid)
+                            ol += (size_t)snprintf(o + ol, sizeof(o) - ol, " [color %u a %.0f deg, %.0f cm]", cam.objects[i].color,
+                                                   (double)cam.objects[i].bearing_deg, (double)cam.objects[i].distance_cm);
+                    ESP_LOGI(TAG, "camara: %u tablas/s, total %u, errores I2C %u, linea naranja=%u azul=%u, objetos:%s",
+                             (unsigned)(tables - prev_tables), (unsigned)tables, (unsigned)errors,
+                             age == UINT32_MAX ? 0 : cam.line_orange_row, age == UINT32_MAX ? 0 : cam.line_blue_row, ol ? o : " ninguno");
+                    prev_tables = tables;
+                }
+            }
             if (s_running) ESP_LOGI(TAG, "ciclo max=%u ms%s", (unsigned)(step_max_us / 1000), s_dry ? " (EN SECO)" : "");
             step_max_us = 0;
             const wro_command_t *m = &s_mission.rt.last;
