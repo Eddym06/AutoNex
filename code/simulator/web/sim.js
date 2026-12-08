@@ -25,13 +25,15 @@
    *  - barrido del controlador: 84,5 ms (p50) / 92,5 ms (p95) con el planificador reactivo; en PARK_EXIT y PARKING (sin el, con el seguimiento del cajon
    *    de 26,8 ms + 9 ms de mapa y analisis) 37 ms -> la orden sale ese tiempo despues de recibir el barrido;
    *  - plan del IT en la tarea del nucleo 1: 0,3485 ms por evaluacion -> 287 evaluaciones por barrido de 100 ms;
-   *  - A* del parqueo en la tarea del nucleo 1: 11.000 nodos/s (el coche espera parado) y 0,55 s la maniobra de entrada. */
-  const P4 = { scanMs: 84.5, scanSigmaMs: 4.8, scanParkMs: 37, scanParkSigmaMs: 1.5, itEvalMs: 0.3485, nodesPerS: 11000, maneuverS: 0.55 };
+   *  - A* del parqueo en la tarea del nucleo 1: 11.000 nodos/s (el coche espera parado) y 0,55 s la maniobra de entrada;
+   *  - busqueda de la posicion en el campo (arena_acquire): 340-660 ms por barrido (docs/FALLO_LOCALIZACION_Y_DATOS.md); estimada de las corridas grabadas en pista (docs/FALLO_LOCALIZACION_Y_DATOS.md, seccion 10): 560 ms con 2,08 M de evaluaciones y 415 ms con 1,45 M, es decir 3,6 M evaluaciones/s (+-20 %, sin cronometro en arena_acquire). WRO_P4_ARENA=0 la quita. */
+  const P4 = { scanMs: 84.5, scanSigmaMs: 4.8, scanParkMs: 37, scanParkSigmaMs: 1.5, itEvalMs: 0.3485, nodesPerS: 11000, maneuverS: 0.55, arenaEvalsPerS: 3.6e6 };
   if (typeof process !== 'undefined' && process.env && process.env.WRO_P4_SCANMS !== undefined) P4.scanMs = Number(process.env.WRO_P4_SCANMS);   // depuracion: aislar el efecto del retardo del barrido
   P4.itBudget = Math.round(100 / P4.itEvalMs);
   const envP4 = (typeof process !== 'undefined' && process.env) ? process.env : {};   // WRO_P4_IT=0 / WRO_P4_PARK=0: depuracion, quitan ese coste
   P4.config = [envP4.WRO_P4_IT === '0' ? '' : 'it_external_worker 1',
-               envP4.WRO_P4_PARK === '0' ? '' : 'park_external_worker 1\npark_emu_nodes_per_s ' + P4.nodesPerS].filter(Boolean).join('\n') + '\n';
+               envP4.WRO_P4_PARK === '0' ? '' : 'park_external_worker 1\npark_emu_nodes_per_s ' + P4.nodesPerS,
+               envP4.WRO_P4_ARENA === '0' ? '' : 'arena_emu_evals_per_s ' + P4.arenaEvalsPerS].filter(Boolean).join('\n') + '\n';
 
   class Simulation {
     constructor(core, options) {

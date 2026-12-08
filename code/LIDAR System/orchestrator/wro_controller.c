@@ -25,6 +25,7 @@ void wro_controller_config_default(wro_controller_config_t *c)
     odom_config_default(&c->odom);
     arena_config_default(&c->arena);
     c->arena_enabled = true;
+    c->arena_emu_evals_per_s = 0.0f;
     c->arena_signs_enabled = true;
     c->arena_sign_bias_cm = 2.5f;
     c->arena_map_lead = true;
@@ -71,6 +72,7 @@ void wro_controller_config_default(wro_controller_config_t *c)
     c->it_engage_dist_cm = 25.0f;
     c->it_engage_heading_deg = 35.0f;
     c->it_accel_cm_s2 = 250.0f;
+    c->it_decel_cm_s2 = 0.0f;
     c->it_hold_s = 1.0f;
     it_config_default(&c->it);
     c->it.grip = 0.5f;               /* agarre de partida prudente: el tiempo apenas depende de el y se aprende vuelta a vuelta */
@@ -198,6 +200,9 @@ static void sanitize(wro_controller_config_t *c)
     if (c->it_engage_heading_deg > 65.0f) c->it_engage_heading_deg = 65.0f;
     if (!(c->it_accel_cm_s2 >= 20.0f)) c->it_accel_cm_s2 = 20.0f;
     if (c->it_accel_cm_s2 > 1500.0f) c->it_accel_cm_s2 = 1500.0f;
+    if (!(c->it_decel_cm_s2 >= 0.0f)) c->it_decel_cm_s2 = 0.0f;
+    if (c->it_decel_cm_s2 > 0.0f && c->it_decel_cm_s2 < 20.0f) c->it_decel_cm_s2 = 20.0f;
+    if (c->it_decel_cm_s2 > 1500.0f) c->it_decel_cm_s2 = 1500.0f;
     if (!(c->it_hold_s >= 0.0f)) c->it_hold_s = 0.0f;
     if (c->it_hold_s > 10.0f) c->it_hold_s = 10.0f;
     if (!(c->hug_offset_cm >= 0.0f)) c->hug_offset_cm = 0.0f;
@@ -290,7 +295,7 @@ static const cf_field_t FIELDS[] = {
     CF("peek_enabled", CF_BOOL, peek_enabled), CF("peek_bearing_min_deg", CF_F32, peek_bearing_min_deg),
     CF("peek_max_heading_deg", CF_F32, peek_max_heading_deg), CF("peek_rate_dps", CF_F32, peek_rate_dps),
     CF("arena_gain", CF_F32, arena.gain), CF("arena_tol_cm", CF_F32, arena.tol_cm), CF("arena_max_range_cm", CF_F32, arena.max_range_cm),
-    CF("arena_enabled", CF_BOOL, arena_enabled), CF("arena_sign_bias_cm", CF_F32, arena_sign_bias_cm), CF("arena_map_lead", CF_BOOL, arena_map_lead), CF("arena_signs_enabled", CF_BOOL, arena_signs_enabled),
+    CF("arena_enabled", CF_BOOL, arena_enabled), CF("arena_emu_evals_per_s", CF_F32, arena_emu_evals_per_s), CF("arena_sign_bias_cm", CF_F32, arena_sign_bias_cm), CF("arena_map_lead", CF_BOOL, arena_map_lead), CF("arena_signs_enabled", CF_BOOL, arena_signs_enabled),
     CF("arena.outer_half_cm", CF_F32, arena.outer_half_cm), CF("arena.inner_half_cm", CF_F32, arena.inner_half_cm),
     CF("arena.tol_cm", CF_F32, arena.tol_cm), CF("arena.gain", CF_F32, arena.gain),
     CF("arena.max_range_cm", CF_F32, arena.max_range_cm),
@@ -317,9 +322,9 @@ static const cf_field_t FIELDS[] = {
     CF("race_blend_before_cm", CF_F32, race_blend_before_cm), CF("race_blend_after_cm", CF_F32, race_blend_after_cm),
     CF("it_enabled", CF_BOOL, it_enabled), CF("it_stop_before_end", CF_U8, it_stop_before_end), CF("it_step_evals", CF_INT, it_step_evals), CF("it_external_worker", CF_BOOL, it_external_worker), CF("park_emu_nodes_per_s", CF_F32, park_emu_nodes_per_s), CF("park_external_worker", CF_BOOL, park_external_worker), CF("it_refine_evals", CF_INT, it_refine_evals), CF("it_refine_step_evals", CF_INT, it_refine_step_evals),
     CF("it_grip_max", CF_F32, it_grip_max), CF("it_engage_dist_cm", CF_F32, it_engage_dist_cm), CF("it_engage_heading_deg", CF_F32, it_engage_heading_deg),
-    CF("it_accel_cm_s2", CF_F32, it_accel_cm_s2), CF("it_hold_s", CF_F32, it_hold_s),
+    CF("it_accel_cm_s2", CF_F32, it_accel_cm_s2), CF("it_decel_cm_s2", CF_F32, it_decel_cm_s2), CF("it_hold_s", CF_F32, it_hold_s),
     CF("it.grip", CF_F32, it.grip), CF("it.v_max_cm_s", CF_F32, it.v_max_cm_s), CF("it.v_min_cm_s", CF_F32, it.v_min_cm_s), CF("it.mu", CF_F32, it.mu),
-    CF("it.rear_weight", CF_F32, it.rear_weight), CF("it.cg_height_cm", CF_F32, it.cg_height_cm), CF("it.a_motor_cm_s2", CF_F32, it.a_motor_cm_s2),
+    CF("it.rear_weight", CF_F32, it.rear_weight), CF("it.cg_height_cm", CF_F32, it.cg_height_cm), CF("it.a_motor_cm_s2", CF_F32, it.a_motor_cm_s2), CF("it.a_brake_cm_s2", CF_F32, it.a_brake_cm_s2),
     CF("it.steer_rate_dps", CF_F32, it.steer_rate_dps), CF("it.steer_use", CF_F32, it.steer_use), CF("it.rate_use", CF_F32, it.rate_use),
     CF("it.lag_s", CF_F32, it.lag_s), CF("it.safety", CF_F32, it.safety), CF("it.pose_err_cm", CF_F32, it.pose_err_cm), CF("it.track_err_cm", CF_F32, it.track_err_cm), CF("it.track_floor_cm", CF_F32, it.track_floor_cm), CF("it.track_exp", CF_F32, it.track_exp),
     CF("it.wall_margin_cm", CF_F32, it.wall_margin_cm), CF("it.obs_margin_cm", CF_F32, it.obs_margin_cm), CF("it.sweeps", CF_INT, it.sweeps),
@@ -937,7 +942,9 @@ static void arena_step(wro_controller_t *c, const local_lidar_point_t *points, s
         if (c->cfg.park_demo_dir != 0 && !c->cfg.start_in_lot) return;
         if (c->arena_tries >= 40 || c->corners_done > 0) return;
         ++c->arena_tries;
-        if (arena_acquire(&c->arena, ap, n, lf))
+        const bool found = arena_acquire(&c->arena, ap, n, lf);
+        if (c->cfg.arena_emu_evals_per_s > 0.0f) c->arena_emu_cost_s = (float)c->arena.last_evals / c->cfg.arena_emu_evals_per_s;
+        if (found)
             c->arena_yaw_off = imu_wrap_deg(c->arena.pose.theta_deg - c->yaw.yaw_deg);
         return;
     }
@@ -2233,7 +2240,11 @@ static int advance_station(const it_plan_t *p, int idx, float ahead_cm)
 
 static void it_drop(wro_controller_t *c, uint8_t reason)
 {
-    if (c->it_engaged) { c->it_engaged = false; ++c->it_drops; }
+    if (c->it_engaged) {
+        c->it_engaged = false; ++c->it_drops;
+        /* El reactivo recoge el mando bajando la velocidad con rampa, no de golpe (salvo emergencias: arco ocupado 4, atasco 5, objeto 7). */
+        c->it_handoff_s = (c->cfg.it_decel_cm_s2 > 0.0f && reason != 4 && reason != 5 && reason != 7) ? 2.0f : 0.0f;
+    }
     c->it_drop_reason = reason;
     c->it_hold_left_s = c->cfg.it_hold_s;
     c->it_arc_bad = 0;
@@ -2430,6 +2441,24 @@ static int it_unknown_ahead(const wro_controller_t *c, const local_lidar_point_t
 #define IT_UNKNOWN_YIELD_CM 60.0f
 #endif
 /* Al final del ciclo: si el plan es valido y el robot esta sobre la trayectoria, direccion y velocidad son las del seguidor. */
+/* Rampa de la orden de velocidad de IT: sube como mucho it_accel_cm_s2 y, si it_decel_cm_s2 > 0, baja como mucho it_decel_cm_s2 (salvo emergencia).
+ * Usa el tiempo REAL desde la ultima actualizacion: el bucle lento (un barrido) y el rapido (20 ms) comparten it_v_prev, y con el dt de cada uno la
+ * rampa avanzaba dos veces (la aceleracion efectiva era el doble de la configurada). */
+static float it_ramp(wro_controller_t *c, float prev, float target, uint64_t now_us, float dt_fallback, bool emergency)
+{
+    float dt = dt_fallback;
+    if (c->it_ramp_us && now_us > c->it_ramp_us) dt = (float)(now_us - c->it_ramp_us) * 1.0e-6f;
+    if (dt > 0.2f) dt = 0.2f;
+    c->it_ramp_us = now_us;
+    const float up = prev + c->cfg.it_accel_cm_s2 * dt;
+    float v = target > up ? up : target;
+    if (c->cfg.it_decel_cm_s2 > 0.0f && !emergency) {
+        const float down = prev - c->cfg.it_decel_cm_s2 * dt;
+        if (v < down) v = down;
+    }
+    return v;
+}
+
 static void it_override(wro_controller_t *c, const local_planner_config_t *pc, float dt, wro_command_t *out)
 {
     c->it_active = false;
@@ -2476,6 +2505,7 @@ static void it_override(wro_controller_t *c, const local_planner_config_t *pc, f
         if (c->it_hold_left_s > 0.0f || fabsf(c->it_tr.e_cm) > c->cfg.it_engage_dist_cm || fabsf(c->it_tr.psi_err_deg) > c->cfg.it_engage_heading_deg) return;
         c->it_engaged = true;
         c->it_v_prev = v_now > 0.0f ? v_now : 0.0f;
+        c->it_ramp_us = c->last_scan_us;
         c->it_active_s = 0.0f;
     }
     /* Atasco: IT ordena avanzar y el robot no se mueve (un roce, un obstaculo que el mapa no tenia): el reactivo recupera el mando.
@@ -2505,8 +2535,7 @@ static void it_override(wro_controller_t *c, const local_planner_config_t *pc, f
         }
     }
     if (it_surprise_cap > 0.0f && speed > it_surprise_cap) speed = it_surprise_cap;
-    const float up = c->it_v_prev + c->cfg.it_accel_cm_s2 * dt;
-    const float v_cmd = speed > up ? up : speed;
+    const float v_cmd = it_ramp(c, c->it_v_prev, speed, c->last_scan_us, dt, it_surprise_cap > 0.0f);
     c->it_v_prev = v_cmd;
     c->it_active_s += dt;
     c->it_active = true;
@@ -2547,8 +2576,8 @@ uint32_t wro_prof_acc[16];
 #define PROF_BEGIN ((void)0)
 #define PROF(i) ((void)0)
 #endif
-void wro_controller_scan(wro_controller_t *c, const local_lidar_point_t *points, size_t count,
-                         uint64_t t_us, wro_command_t *out)
+static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t *points, size_t count,
+                                 uint64_t t_us, wro_command_t *out)
 {
     if (!c || !out) return;
     PROF_BEGIN;
@@ -2899,10 +2928,38 @@ void wro_controller_scan(wro_controller_t *c, const local_lidar_point_t *points,
     PROF(10);
     c->it_points = points; c->it_point_count = count;
     it_override(c, pc, dt, out);
+    if (c->it_active) c->it_handoff_s = 0.0f;
+    else if (c->it_handoff_s > 0.0f) {
+        c->it_handoff_s -= dt;
+        if (out->speed_cm_s > 0.0f) {
+            const float down = c->it_v_prev - c->cfg.it_decel_cm_s2 * dt;
+            if (out->speed_cm_s < down) out->speed_cm_s = down;
+            c->it_v_prev = out->speed_cm_s;
+        }
+    }
     PROF(11);
     c->it_points = NULL; c->it_point_count = 0;
     c->last_speed_cm_s = out->speed_cm_s;
     fill_status(c, &per, out);
+}
+
+/* Punto de entrada por barrido. Con arena_emu_evals_per_s > 0 emula en el PC lo que tarda arena_acquire en el P4 (340-660 ms): mientras
+ * "calcula" los barridos que llegan se pierden (el estado y la odometria no avanzan, el dt del siguiente los cubre) y el carro sigue con la
+ * ultima orden, como el firmware real, que no decide durante ese tiempo. Sin la emulacion la busqueda es instantanea. */
+void wro_controller_scan(wro_controller_t *c, const local_lidar_point_t *points, size_t count,
+                         uint64_t t_us, wro_command_t *out)
+{
+    if (!c || !out) return;
+    if (c->cfg.arena_emu_evals_per_s <= 0.0f) { controller_scan_impl(c, points, count, t_us, out); return; }
+    if (c->arena_held_have && t_us < c->arena_busy_until_us) { *out = c->arena_held; return; }
+    controller_scan_impl(c, points, count, t_us, out);
+    if (c->arena_emu_cost_s > 0.0f) {
+        c->arena_busy_until_us = t_us + (uint64_t)(c->arena_emu_cost_s * 1.0e6f);
+        c->arena_emu_cost_s = 0.0f;
+        if (c->arena_held_have) *out = c->arena_held;
+    } else {
+        c->arena_held = *out; c->arena_held_have = true;
+    }
 }
 
 bool wro_controller_it_fast(wro_controller_t *c, uint64_t now_us, wro_command_t *out)
@@ -2921,8 +2978,7 @@ bool wro_controller_it_fast(wro_controller_t *c, uint64_t now_us, wro_command_t 
     const float x = c->it_anchor.x_cm + ds * sinf(mid), z = c->it_anchor.z_cm + ds * cosf(mid);
     float steer = 0.0f, speed = 0.0f;
     if (!it_track(&c->it_tr, &c->it_plan, x, z, yaw, v_now, &steer, &speed)) return false;
-    const float up = c->it_v_prev + c->cfg.it_accel_cm_s2 * dt;
-    const float v_cmd = speed > up ? up : speed;
+    const float v_cmd = it_ramp(c, c->it_v_prev, speed, now_us, dt, false);
     c->it_v_prev = v_cmd;
     c->last_speed_cm_s = v_cmd;
     memset(out, 0, sizeof(*out));

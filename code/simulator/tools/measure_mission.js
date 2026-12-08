@@ -42,7 +42,8 @@ async function doJob(job) {
   const seeds = Number(a[0] || 10), profile = a[1] || 'largo26d', config = (a[2] && a[2] !== '-' ? a[2] : '').split(';').join('\n'), outFile = a[3];
   const fl = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
   const accel = fl('--accel', null), useIt = process.argv.includes('--it'), mic = process.argv.includes('--mic');
-  const robotOver = accel ? { maxAccel: Number(accel), speedTauS: 0.08, speedGain: 1 } : null;
+  const robotJson = fl('--robot', null);   // --robot '{"steerGainL":0.6}': sobrescribe parametros del perfil del robot
+  const robotOver = (accel || robotJson) ? Object.assign(accel ? { maxAccel: Number(accel), speedTauS: 0.08, speedGain: 1 } : {}, robotJson ? JSON.parse(robotJson) : {}) : null;
   const signs = Number(fl('--signs', 3)), noparking = process.argv.includes('--noparking'), limit = Number(fl('--limit', 240));
   const anyLayout = process.argv.includes('--any'), jobs = [];
   for (const direction of ['ccw', 'cw']) for (let seed = 1; seed <= seeds; seed++) jobs.push({ direction, seed, profile, config, signs, noparking, limit, robotOver, mic, it: useIt, anyLayout });

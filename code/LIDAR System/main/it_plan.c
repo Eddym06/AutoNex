@@ -130,6 +130,7 @@ bool it_config_sanitize(it_config_t *c)
     ok &= in_range(&c->grip, 0.2f, 1.0f);
     ok &= in_range(&c->safety, 0.3f, 1.0f);
     ok &= in_range(&c->a_motor_cm_s2, 30.0f, 1500.0f);
+    if (c->a_brake_cm_s2 != 0.0f) ok &= in_range(&c->a_brake_cm_s2, 30.0f, 1500.0f);
     ok &= in_range(&c->v_max_cm_s, 10.0f, 400.0f);
     ok &= in_range(&c->v_min_cm_s, 5.0f, c->v_max_cm_s);
     ok &= in_range(&c->wall_margin_cm, 0.0f, 20.0f);
@@ -282,6 +283,7 @@ static prof_const_t prof_const(const it_config_t *c)
     k.a_full = mu_e * G_CM;
     k.cap_acc = fminf(c->a_motor_cm_s2, mu_e * G_CM * c->rear_weight / (1.0f - mu_e * hL));
     k.cap_dec = mu_e * G_CM * c->rear_weight / (1.0f + mu_e * hL);
+    if (c->a_brake_cm_s2 > 0.0f && c->a_brake_cm_s2 < k.cap_dec) k.cap_dec = c->a_brake_cm_s2;     /* rampa de frenado: el plan frena antes y mas suave */
     /* El plan no usa todo el volante ni toda la velocidad del servo: el resto es reserva para que el seguidor corrija. */
     k.kmax = tanf(c->steer_use * c->steer_max_deg * DEG2RAD) / c->wheelbase_cm;
     k.rate = c->rate_use * c->steer_rate_dps * DEG2RAD;

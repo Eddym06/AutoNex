@@ -82,7 +82,7 @@ int main(void)
     /* 1. Adquisicion en la seccion de salida, mirando al este y al oeste, con ruido. */
     {
         int ok = 0, total = 0;
-        double worst_p = 0, worst_t = 0;
+        double worst_p = 0, worst_t = 0, evals_sum = 0, evals_max = 0;
         for (int dirn = 0; dirn < 2; ++dirn)
             for (int k = 0; k < 30; ++k) {
                 build_arena(150, 50);
@@ -91,13 +91,16 @@ int main(void)
                 scan(x, z, th, LF, 0.5, 300.0, pts);
                 arena_loc_t a; arena_init(&a, &cfg);
                 ++total;
-                if (!arena_acquire(&a, pts, 360, (float)LF)) continue;
+                const bool found = arena_acquire(&a, pts, 360, (float)LF);
+                evals_sum += a.last_evals; if (a.last_evals > evals_max) evals_max = a.last_evals;
+                if (!found) continue;
                 const double ep = hypot(a.pose.x_cm - x, a.pose.z_cm - z), et = fabs(wrap(a.pose.theta_deg - th));
                 if (ep < 3.0 && et < 1.5) ++ok;
                 if (ep > worst_p) worst_p = ep;
                 if (et > worst_t) worst_t = et;
             }
         printf("adquisicion: %d/%d, peor error %.1f cm / %.1f grados\n", ok, total, worst_p, worst_t);
+        printf("coste de la busqueda: %.0f evaluaciones de media, %.0f como maximo\n", evals_sum / total, evals_max);
         CHECK(ok >= total - 1, "adquiere la pose inicial (este y oeste)");
     }
 

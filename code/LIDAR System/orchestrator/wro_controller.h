@@ -123,11 +123,14 @@ typedef struct {
     int it_refine_evals, it_refine_step_evals;            /* evaluaciones de refinado en segundo plano tras el primer plan valido (0 = sin refinar) */
     int it_step_evals;              /* evaluaciones de la busqueda por escaneo (reparte el calculo del plan) */
     bool park_external_worker;      /* el A* del parqueo lo calcula otra tarea (wro_controller_park_worker_step) mientras el coche espera parado */
+    float arena_emu_evals_per_s;    /* >0: el simulador emula lo que tarda arena_acquire en el P4: tras cada busqueda se pierden los barridos que
+                                     * llegan mientras calcula (evaluaciones / esta tasa), y el carro sigue con la ultima orden. 0 = instantaneo */
     float park_emu_nodes_per_s;     /* >0: el simulador espera expanded/park_emu_nodes_per_s segundos (coche parado) tras cada plan, como tarda el A* en el P4 (~15000 nodos/s) */
     bool it_external_worker;        /* el plan de IT lo calcula otra tarea (wro_controller_it_worker_step, en el P4 el nucleo 1) en vez de en rebanadas dentro del escaneo */
     float it_grip_max;              /* tope del agarre aprendido */
     float it_engage_dist_cm, it_engage_heading_deg;   /* IT toma el mando a menos de esto de la trayectoria y con el morro a menos de esto de su rumbo */
     float it_accel_cm_s2;           /* cuanto sube como mucho la velocidad ordenada por segundo */
+    float it_decel_cm_s2;           /* >0: cuanto baja como mucho por segundo (rampa de frenado; no aplica a la frenada de emergencia por sorpresa). 0 = sin rampa */
     float it_hold_s;                /* tras ceder el mando por un fallo, espera antes de volver a tomarlo */
     it_config_t it;
     bool lap_memory_enabled;        /* los letreros vistos en una vuelta se recuerdan por seccion para las siguientes */
@@ -293,7 +296,8 @@ typedef struct {
     int it_unk_n;
     float dbg_acq[4];                      /* ultima adquisicion del cajon: puntos de pared, tope trasero, tope delantero y puntuacion (depuracion) */
     int it_plan_lap, it_lap;        /* vuelta del plan en uso / vuelta en curso */
-    float it_grip, it_v_prev, it_hold_left_s, it_active_s, it_stuck_s;
+    float it_grip, it_v_prev, it_hold_left_s, it_active_s, it_stuck_s, it_handoff_s;
+    uint64_t it_ramp_us;         /* instante de la ultima actualizacion de la rampa de it_v_prev (la comparten el bucle lento y el rapido) */
     it_lap_stats_t it_stats;
     int it_slips0, it_drops;
     struct { float x_cm, z_cm, theta_deg, gyro_deg; uint64_t t_us; bool valid; } it_anchor;   /* ultima pose del LiDAR con la que se propaga el lazo rapido */
@@ -349,6 +353,7 @@ typedef struct {
     int park_rot_hold;
     /* Diagnostico del ultimo plan de la maniobra Ackermann (ver core_park_dbg_ptr). */
     int park_plan_found, park_plan_expanded, park_plan_at_goal, park_plan_count, park_plan_step;
+    float arena_emu_cost_s; uint64_t arena_busy_until_us; wro_command_t arena_held; bool arena_held_have;   /* emulacion del tiempo de arena_acquire (arena_emu_evals_per_s) */
     float park_emu_left_s, park_emu_step; bool park_emu_have; park_ackermann_result_t park_emu_a;   /* emulacion del tiempo de calculo del A* del P4 (park_emu_nodes_per_s) */
     /* Peticion de plan al trabajador externo (park_external_worker): park_step escribe y sube park_req_seq; el trabajador deja el resultado y sube park_done_seq. */
     volatile uint32_t park_req_seq, park_done_seq;

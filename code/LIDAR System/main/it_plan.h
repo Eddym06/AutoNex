@@ -46,6 +46,7 @@ typedef struct {
     float grip;                  /* 0..1: fraccion de mu que se usa (se aprende entre vueltas) */
     float safety;                /* fraccion del agarre disponible que el perfil se concede (0,85) */
     float a_motor_cm_s2;         /* aceleracion que da el motor (medir con MIC) */
+    float a_brake_cm_s2;         /* >0: tope de frenada del perfil (cm/s2). 0 = solo el que da el agarre. Una frenada brusca derrapa el eje trasero */
     float v_max_cm_s, v_min_cm_s;
     /* Margenes. */
     float wall_margin_cm, obs_margin_cm, obs_half_cm;

@@ -183,15 +183,33 @@ static int gn_step(const arena_config_t *c, const wall_t w[8], const arena_pose_
     return inl;
 }
 
-static int score_pose(const arena_config_t *c, const wall_t w[8], const arena_pose_t *p, const float *qx, const float *qf, size_t m)
+static int score_pose_band(const wall_t w[8], const arena_pose_t *p, const float *qx, const float *qf, size_t m, float band)
 {
     int ok = 0;
     for (size_t i = 0; i < m; ++i) {
         float px, pz, r;
         arena_to_world(p, qx[i], qf[i], &px, &pz);
-        if (nearest_wall(w, px, pz, 0.5f * c->tol_cm, &r) >= 0) ++ok;
+        if (nearest_wall(w, px, pz, band, &r) >= 0) ++ok;
     }
     return ok;
+}
+
+static int score_pose(const arena_config_t *c, const wall_t w[8], const arena_pose_t *p, const float *qx, const float *qf, size_t m)
+{
+    return score_pose_band(w, p, qx, qf, m, 0.5f * c->tol_cm);
+}
+
+/* Busqueda de grueso a fino (antes: ~22 500 poses x 1/3 de los puntos = 2,7 M evaluaciones, 340-660 ms en el P4, mas que un barrido del LiDAR).
+ * Grueso: rumbo cada 4 grados, x cada 10 cm, z cada 8 cm, un punto de cada seis y una banda de acierto ancha (la rejilla es mas basta que la
+ * tolerancia). Se guardan los mejores candidatos de cada sentido y se afina alrededor de ellos con la rejilla original (2 grados, 5 cm, 4 cm). */
+#define ACQ_CAND_PER_DIR 3
+typedef struct { arena_pose_t p; int score; } acq_cand_t;
+
+static void acq_offer(acq_cand_t *list, const arena_pose_t *p, int score)
+{
+    int worst = 0;
+    for (int i = 1; i < ACQ_CAND_PER_DIR; ++i) if (list[i].score < list[worst].score) worst = i;
+    if (score > list[worst].score) { list[worst].p = *p; list[worst].score = score; }
 }
 
 bool arena_acquire(arena_loc_t *a, const arena_point_t *pts, size_t n, float lidar_forward_cm)
@@ -206,18 +224,41 @@ bool arena_acquire(arena_loc_t *a, const arena_point_t *pts, size_t n, float lid
     for (size_t i = 0; i < m; i += 3) { sx[ms] = qx[i]; sf[ms] = qf[i]; ++ms; }
     const float O = a->cfg.outer_half_cm, I = a->cfg.inner_half_cm;
     const float z_lo = -(O - 8.0f), z_hi = -(I + 8.0f);
+    static float sx6[MAX_PTS / 6 + 2], sf6[MAX_PTS / 6 + 2];
+    size_t m6 = 0;
+    for (size_t i = 0; i < ms; i += 2) { sx6[m6] = sx[i]; sf6[m6] = sf[i]; ++m6; }
     arena_pose_t best = {0, 0, 0};
     int best_score = -1;
+    uint32_t evals = 0;
+    const float x_lim = O - 10.0f;
+    acq_cand_t cand[2][ACQ_CAND_PER_DIR];
+    for (int d = 0; d < 2; ++d) for (int k = 0; k < ACQ_CAND_PER_DIR; ++k) cand[d][k].score = -1;
     for (int dirn = 0; dirn < 2; ++dirn) {
         const float base = dirn == 0 ? 90.0f : -90.0f;
-        for (float dth = -8.0f; dth <= 8.1f; dth += 2.0f)
-            for (float x = -(O - 10.0f); x <= O - 10.0f; x += 5.0f)
-                for (float z = z_lo; z <= z_hi; z += 4.0f) {
+        for (float dth = -8.0f; dth <= 8.1f; dth += 4.0f)
+            for (float x = -x_lim; x <= x_lim; x += 10.0f)
+                for (float z = z_lo; z <= z_hi; z += 8.0f) {
                     const arena_pose_t p = {x, z, base + dth};
-                    const int sc = score_pose(&a->cfg, w, &p, sx, sf, ms);
-                    if (sc > best_score) { best_score = sc; best = p; }
+                    const int sc = score_pose_band(w, &p, sx6, sf6, m6, 6.0f);
+                    evals += (uint32_t)m6;
+                    acq_offer(cand[dirn], &p, sc);
                 }
     }
+    for (int dirn = 0; dirn < 2; ++dirn) {
+        const float base = dirn == 0 ? 90.0f : -90.0f;
+        for (int k = 0; k < ACQ_CAND_PER_DIR; ++k) {
+            if (cand[dirn][k].score < 0) continue;
+            for (int i = -1; i <= 1; ++i) for (int j = -1; j <= 1; ++j) for (int l = -1; l <= 1; ++l) {
+                arena_pose_t p = cand[dirn][k].p;
+                p.theta_deg += 2.0f * (float)i; p.x_cm += 5.0f * (float)j; p.z_cm += 4.0f * (float)l;
+                if (fabsf(p.theta_deg - base) > 8.1f || fabsf(p.x_cm) > x_lim + 0.1f || p.z_cm < z_lo - 0.1f || p.z_cm > z_hi + 0.1f) continue;
+                const int sc = score_pose(&a->cfg, w, &p, sx, sf, ms);
+                evals += (uint32_t)ms;
+                if (sc > best_score) { best_score = sc; best = p; }
+            }
+        }
+    }
+    a->last_evals = evals + 8u * (uint32_t)m;
     if (best_score < 0 || (float)best_score < a->cfg.init_min_score * (float)ms) return false;
     /* Refinado con todos los puntos. */
     arena_pose_t p = best;

@@ -44,6 +44,7 @@ typedef struct {
     float rms_cm;            /* residuo de los que casaron */
     int updates, rejected;
     float last_dx, last_dz, last_dtheta_deg;
+    uint32_t last_evals;     /* puntos x poses evaluados en la ultima busqueda (arena_acquire): mide su coste */
 } arena_loc_t;
 
 typedef struct {

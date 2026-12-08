@@ -6,6 +6,9 @@
 /* Vueltas libres: el controlador de la mision sin letreros ni parqueo. La primera vuelta construye
  * el mapa; en las siguientes manda la trayectoria inteligente (IT). */
 #define LAP_MISSION_LAPS 3
+/* Rampas de IT (cm/s2): subida y bajada de la velocidad ordenada, y los mismos topes en el perfil del plan. */
+#define LAP_IT_ACCEL_CM_S2 150.0f
+#define LAP_IT_BRAKE_CM_S2 180.0f
 typedef struct {
     p4_runtime_t rt;
 } lap_mission_t;

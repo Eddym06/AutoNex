@@ -134,6 +134,9 @@
         this.steer = Math.abs(this.v) > 1 ? Math.atan(yawRate * c.wheelbase / this.v) / DEG : 0;
       } else {
         let target = Math.max(-c.maxSteerDeg, Math.min(c.maxSteerDeg, this.cmd.steer));
+        /* Ganancia del volante por lado: el angulo real de las ruedas es una fraccion del ordenado (varillaje y servo sin calibrar). Ajustada a las corridas
+         * en pista (docs/FALLO_LOCALIZACION_Y_DATOS.md): a la izquierda ~0,6. 1 = el volante ordenado es el real (por defecto). */
+        target *= target < 0 ? (c.steerGainL == null ? 1 : c.steerGainL) : (c.steerGainR == null ? 1 : c.steerGainR);
         /* Modelo del servo: retardo y zona muerta provisionales; medir el SCS0009 con el varillaje real. */
         if (c.steerDelayS > 0) {
           this.tNow = (this.tNow || 0) + dt;

@@ -10,6 +10,12 @@ void lap_mission_config(wro_controller_config_t *cfg, float steer_left_deg, floa
     cfg->it_enabled = true;
     cfg->it_external_worker = true;
     cfg->it.v_max_cm_s = 125.0f;        /* cerca del tope real del motor */
+    /* Rampas: en la corrida real la orden saltaba de 40 a 125 cm/s en 0,2 s y bajaba de 125 a 75 en un barrido; el eje trasero derrapaba al salir de la
+     * curva y al frenar para la siguiente. Aceleracion y frenada limitadas en la orden y en el perfil del plan (valores iniciales, sin medir en el carro). */
+    cfg->it_accel_cm_s2 = LAP_IT_ACCEL_CM_S2;
+    cfg->it_decel_cm_s2 = LAP_IT_BRAKE_CM_S2;
+    cfg->it.a_motor_cm_s2 = LAP_IT_ACCEL_CM_S2;
+    cfg->it.a_brake_cm_s2 = LAP_IT_BRAKE_CM_S2;
     cfg->planner.speed_cm_s = 40.0f;    /* vuelta de mapa */
     cfg->parking_enabled = false;
     cfg->start_in_lot = false;
