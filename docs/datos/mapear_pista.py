@@ -129,6 +129,46 @@ def procesar_corridas(nombre):
         print(f"--- corrida {run}: {len(filas)} barridos, esquinas={filas[-1][6]}, "
               f"IT mando en {sum(f[7] >> 1 & 1 for f in filas)} barridos")
         procesar(base + ".log")
+        camara_csv(nombre + ".log", base, filas)
+
+
+def camara_csv(log, base, filas):
+    """Lo que dijo la camara en cada barrido, y donde caen sus objetos en el mapa."""
+    cam = {}
+    for line in open(log, encoding="utf-8", errors="replace"):
+        if line.startswith("$C "):
+            try:
+                head, objs = line[3:].split("[", 1)
+                k, age, seq, orange, blue = map(int, head.split())
+                cam[k] = (age, seq, orange, blue, json.loads("[" + objs))
+            except (ValueError, TypeError):
+                continue
+    if not cam:
+        return
+    poses = json.load(open(base + ".json"))["barridos"]
+    colores = {1: "rojo", 2: "verde", 3: "magenta"}
+    vistos, con_linea, n_obj = 0, 0, 0
+    with open(base + "_camara.csv", "w") as f:
+        f.write("t_ms,edad_ms,secuencia,linea_naranja,linea_azul,color,rumbo_deg,distancia_cm,x_cm,y_cm\n")
+        for i, fila in enumerate(filas):
+            if fila[0] not in cam:
+                continue
+            age, seq, orange, blue, objs = cam[fila[0]]
+            vistos += age < 1000
+            con_linea += bool(orange or blue)
+            base_row = f"{fila[1]},{age},{seq},{orange},{blue}"
+            if not objs:
+                f.write(base_row + ",,,,,\n")
+            for color, bearing10, mm in objs:
+                n_obj += 1
+                x = y = ""
+                if i < len(poses):
+                    h = math.radians(poses[i]["rumbo_deg"])
+                    g = h + math.radians(bearing10 / 10.0)
+                    x = round(poses[i]["x_cm"] + 13.0 * math.sin(h) + mm / 10.0 * math.sin(g), 1)
+                    y = round(poses[i]["y_cm"] + 13.0 * math.cos(h) + mm / 10.0 * math.cos(g), 1)
+                f.write(f"{base_row},{colores.get(color, color)},{bearing10 / 10.0},{mm / 10.0},{x},{y}\n")
+    print(f"camara: con datos frescos en {vistos} de {len(filas)} barridos, linea del piso en {con_linea}, objetos {n_obj}")
 
 
 def procesar(log):

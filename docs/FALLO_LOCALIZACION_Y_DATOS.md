@@ -140,3 +140,22 @@ CSV completos en [`datos/`](datos/).
   Genera, por corrida, el mapa (`.svg`, `.csv`, `.json`) y el registro de mando (`_mando.csv`).
   Probado en seco; falta una corrida real en pista.
 - **Flasheo rápido** (~40 s): `p4_firmware/flash_rapido.ps1`.
+
+## 10. Búsqueda de posición en pista (estimación para calibrar el simulador, 9 dic)
+
+Sacado de las corridas grabadas (`datos/pista/descarga2*`), **no medido con un cronómetro en
+`arena_acquire`**. Algoritmo original, compilado con `-O3`.
+
+| Corrida | Tiempo de la búsqueda | Evaluaciones (calculadas) | Puntos válidos (estimados) | Pose |
+|---|---|---|---|---|
+| 1 | ~560 ms | ~2,08 millones | ~276 | al primer intento |
+| 2 | ~415 ms | ~1,45 millones | ~192 | al primer intento |
+
+- **Tasa: ~3,6e6 evaluaciones/s** (±20 %). `sim.js` usa 5,4e6.
+- Tiempo = hueco entre el primer y el segundo barrido grabado, menos ~15 ms del resto del ciclo.
+- Evaluaciones = 22 572 poses × (puntos / 3) + 8 × puntos. La grabadora guarda 1 de cada 4 puntos.
+- La búsqueda de grueso a fino y el caso desviado 10-12° no se midieron.
+- En la corrida 2 completó 3 vueltas (12 esquinas) y la IT tomó el mando.
+
+Nota: si el P4 deja de enviar por USB tras correr sin cable, la grabadora se puede leer por JTAG
+sin reiniciarlo (OpenOCD `board/esp32p4-builtin.cfg`; símbolo `s_rec`, 532 bytes por barrido).
