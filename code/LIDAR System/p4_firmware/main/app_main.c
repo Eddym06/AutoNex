@@ -142,6 +142,7 @@ static void log_reset_reason(void)
 /* ---- Mando manual desde la pagina (Web Serial): "M <-100..100>" / "S" ---- */
 static volatile float s_manual_pct;
 static volatile bool s_dry_request;   /* "G" por USB: mision en seco, sin motor ni volante */
+static volatile bool s_dump_request, s_clear_request;   /* "D" descarga la grabadora, "C" la vacia */
 static volatile int64_t s_manual_us;
 
 static void manual_rx_task(void *arg)
@@ -165,7 +166,11 @@ static void manual_rx_task(void *arg)
             if (n == 0) continue;
             line[n] = 0;
             n = 0;
-            if (line[0] == 'G' || line[0] == 'g') {
+            if (line[0] == 'D' || line[0] == 'd') {
+                s_dump_request = true;
+            } else if (line[0] == 'C' || line[0] == 'c') {
+                s_clear_request = true;
+            } else if (line[0] == 'G' || line[0] == 'g') {
                 s_dry_request = true;
             } else if (line[0] == 'M' || line[0] == 'm') {
                 float v = strtof(line + 1, NULL);
@@ -193,6 +198,70 @@ static float s_target_cm_s;        /* velocidad pedida por el controlador */
 static float s_steer_deg;
 static uint64_t s_last_scan_us;
 static float s_yaw_deg;            /* rumbo acumulado desde el encendido (horario), para $T */
+
+/* ---- Grabadora de la corrida ------------------------------------------------------------
+ * Cada barrido en marcha se guarda en la PSRAM con la posicion, el rumbo y lo que se ordeno. Se
+ * descarga por USB con "D" (docs/datos/mapear_pista.py descargar) SIN apagar ni reiniciar la placa.
+ * Se acumulan todas las corridas hasta llenar; "C" la vacia. */
+#define REC_MAX   4000               /* barridos: unos 6 minutos de marcha */
+#define REC_PTS    128
+typedef struct {
+    uint32_t t_ms;
+    int32_t enc;
+    int16_t yaw10, steer10, v_cmd;
+    uint8_t run, corners, flags, n;      /* flags: 1 pose en el campo, 2 manda IT, 4 plan listo, 8 en seco */
+    int16_t angle10[REC_PTS];
+    uint16_t mm[REC_PTS];
+} rec_t;
+static EXT_RAM_BSS_ATTR rec_t s_rec[REC_MAX];
+static uint32_t s_rec_n;
+static uint8_t s_rec_run;
+static bool s_dry;                       /* mision en seco */
+
+static void record_scan(const local_lidar_point_t *pts, size_t n)
+{
+    if (!s_running || s_rec_n >= REC_MAX) return;
+    rec_t *r = &s_rec[s_rec_n];
+    const wro_controller_t *c = &s_mission.rt.controller;
+    int32_t enc = 0;
+    hw_encoders_counts(&enc);
+    r->t_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    r->enc = enc;
+    r->yaw10 = (int16_t)lrintf(remainderf(s_yaw_deg, 360.0f) * 10.0f);
+    r->steer10 = (int16_t)lrintf(s_steer_deg * 10.0f);
+    r->v_cmd = (int16_t)s_target_cm_s;
+    r->run = s_rec_run;
+    r->corners = (uint8_t)c->corners_done;
+    r->flags = (uint8_t)((c->arena.valid ? 1 : 0) | (c->it_engaged ? 2 : 0) | (c->it_plan.valid ? 4 : 0) | (s_dry ? 8 : 0));
+    const size_t step = n > REC_PTS ? (n + REC_PTS - 1) / REC_PTS : 1;
+    uint8_t m = 0;
+    for (size_t i = 0; i < n && m < REC_PTS; i += step) {
+        if (!pts[i].valid || pts[i].distance_cm < MIN_VALID_CM || pts[i].distance_cm > MAX_VALID_CM) continue;
+        r->angle10[m] = (int16_t)lrintf(pts[i].angle_deg * 10.0f);
+        r->mm[m] = (uint16_t)lrintf(pts[i].distance_cm * 10.0f);
+        ++m;
+    }
+    r->n = m;
+    ++s_rec_n;
+}
+
+static void dump_records(void)
+{
+    static char line[2200];
+    printf("$R_INI %u\n", (unsigned)s_rec_n);
+    for (uint32_t k = 0; k < s_rec_n; ++k) {
+        const rec_t *r = &s_rec[k];
+        size_t ln = (size_t)snprintf(line, sizeof(line), "$R %u %u %u %ld %d %d %d %u %u [", (unsigned)k, r->run, (unsigned)r->t_ms,
+                                     (long)r->enc, r->yaw10, r->steer10, r->v_cmd, r->corners, r->flags);
+        for (int i = 0; i < r->n && ln + 20 < sizeof(line); ++i)
+            ln += (size_t)snprintf(line + ln, sizeof(line) - ln, "%s[%d,%u]", i ? "," : "", r->angle10[i], r->mm[i]);
+        snprintf(line + ln, sizeof(line) - ln, "]\n");
+        fputs(line, stdout);
+        fflush(stdout);
+        vTaskDelay(pdMS_TO_TICKS(3));
+    }
+    printf("$R_FIN %u\n", (unsigned)s_rec_n);
+}
 
 static uint64_t hal_now(void *ctx) { (void)ctx; return (uint64_t)esp_timer_get_time(); }
 
@@ -239,6 +308,7 @@ static bool hal_scan(void *ctx, local_lidar_point_t *pts, size_t cap, size_t *co
     if (!hw_lidar_poll_scan(ctx, pts, cap, count, t_us)) return false;
     s_last_scan_us = (uint64_t)esp_timer_get_time();
     send_scan(pts, *count);
+    record_scan(pts, *count);
     remove_body_returns(pts, *count);
     return true;
 }
@@ -328,7 +398,6 @@ void app_main(void)
     int32_t speed_counts = 0;
     float speed_meas = 0.0f, duty = 0.0f;
     speed_loop_t speed = {0};
-    bool dry = false;
     uint32_t step_max_us = 0;
     bool was_manual = false;
     uint64_t last_t_us = 0;
@@ -438,11 +507,14 @@ void app_main(void)
         }
         if (s_dry_request) {                       /* banco: la mision corre, nada se mueve */
             s_dry_request = false;
-            if (s_running || start_at_us) { start_at_us = 0; dry = false; mission_stop("fin del arranque en seco"); }
-            else { mission_reset(); dry = true; start_at_us = now_us + START_DELAY_US; ESP_LOGI(TAG, "EN SECO: arranca en 1 s"); }
+            if (s_running || start_at_us) { start_at_us = 0; s_dry = false; mission_stop("fin del arranque en seco"); }
+            else { mission_reset(); s_dry = true; start_at_us = now_us + START_DELAY_US; ESP_LOGI(TAG, "EN SECO: arranca en 1 s"); }
         }
+        if (!s_running && s_dump_request) { s_dump_request = false; dump_records(); }
+        if (!s_running && s_clear_request) { s_clear_request = false; s_rec_n = 0; ESP_LOGI(TAG, "grabadora vacia"); }
         if (start_at_us && now_us >= start_at_us) {
             start_at_us = 0;
+            ++s_rec_run;
             s_running = true;
             s_start_edge = true;
             run_start_us = now_us;
@@ -466,7 +538,7 @@ void app_main(void)
                 mission_stop("vueltas completas");
             } else if (s_mission.rt.controller.phase == WRO_PHASE_FAULT) {
                 mission_stop("fallo del controlador");
-            } else if (!dry && !hw_steering_ready()) {
+            } else if (!s_dry && !hw_steering_ready()) {
                 mission_stop("el servo dejo de responder");
             } else if (now_us - s_last_scan_us > LIDAR_WATCHDOG_US && (uint64_t)esp_timer_get_time() - s_last_scan_us > LIDAR_WATCHDOG_US) {
                 mission_stop("sin datos del LiDAR");
@@ -488,7 +560,7 @@ void app_main(void)
             speed_meas += 0.5f * (cm / dt - speed_meas);
             speed_counts = c;
             speed_us = now_us;
-            if (!manual && dry) {
+            if (!manual && s_dry) {
                 duty = 0.0f;
                 hw_motors_stop();
             } else if (!manual) {
@@ -503,13 +575,13 @@ void app_main(void)
             }
         }
         static float sent_deg = 1000.0f;       /* solo se escribe al servo cuando cambia */
-        if (!s_running && !start_at_us) dry = false;
-        if (!s_running || manual || dry) sent_deg = 1000.0f;
+        if (!s_running && !start_at_us) s_dry = false;
+        if (!s_running || manual || s_dry) sent_deg = 1000.0f;
         else if (fabsf(s_steer_deg - sent_deg) >= 0.5f) { sent_deg = s_steer_deg; hw_steering_set(sent_deg); }
 
         if (now_us - last_log_us >= 500000ULL) {
             last_log_us = now_us;
-            if (s_running) ESP_LOGI(TAG, "ciclo max=%u ms%s", (unsigned)(step_max_us / 1000), dry ? " (EN SECO)" : "");
+            if (s_running) ESP_LOGI(TAG, "ciclo max=%u ms%s", (unsigned)(step_max_us / 1000), s_dry ? " (EN SECO)" : "");
             step_max_us = 0;
             const wro_command_t *m = &s_mission.rt.last;
             ESP_LOGI(TAG, "run=%d fase=%d esquinas=%d | frente=%.0f izq=%.0f der=%.0f cm | volante=%.0f v=%.0f/%.0f cm/s pwm=%.0f%% rumbo=%.0f",

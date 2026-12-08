@@ -1,0 +1,124 @@
+/* TEMPORAL: carrera recta a fondo con el rumbo sostenido por el IMU.
+ * START -> espera 2 s -> rampa 0,5 s hasta 100 % -> 2 s a fondo -> para. START en marcha: para.
+ * El rumbo de referencia es el que tiene al arrancar; el servo corrige el desvio. Mismo driver del IMU
+ * que el firmware (autoanalisis al encender y sesgo re-medido quieto).
+ * La carrera se guarda en NVS y se imprime cada 3 s: $V indice t_ms pct cuentas rumbo_x10 volante_x10 */
+#include <math.h>
+#include <stdio.h>
+
+#include "driver/gpio.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "nvs.h"
+#include "nvs_flash.h"
+
+#include "hw_encoders.h"
+#include "hw_imu.h"
+#include "hw_motors.h"
+#include "hw_steering.h"
+#include "wro_config.h"
+
+#define KP        0.5f      /* grados de volante por grado de desvio */
+#define KD        0.04f     /* por grado/s: amortigua */
+#define KI        0.6f      /* por grado y segundo: absorbe un volante descentrado */
+#define I_MAX    10.0f
+#define STEER_MAX ((float)CONFIG_WRO_SERVO_LEFT_DEG)
+
+#define N_MAX 100                       /* muestras cada 40 ms: 4 s */
+typedef struct {
+    int32_t n;
+    int32_t counts[N_MAX];
+    int16_t ms[N_MAX], yaw10[N_MAX], steer10[N_MAX];
+    uint8_t pct[N_MAX];
+} run_t;
+static run_t s_run;
+
+static void save(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("vmax", NVS_READWRITE, &h) == ESP_OK) { nvs_set_blob(h, "run2", &s_run, sizeof(s_run)); nvs_commit(h); nvs_close(h); }
+}
+
+void app_main(void)
+{
+    hw_motors_safe_boot();
+    if (nvs_flash_init() != ESP_OK) { nvs_flash_erase(); nvs_flash_init(); }
+    nvs_handle_t h;
+    if (nvs_open("vmax", NVS_READONLY, &h) == ESP_OK) {
+        size_t len = sizeof(s_run);
+        if (nvs_get_blob(h, "run2", &s_run, &len) != ESP_OK || len != sizeof(s_run) || s_run.n > N_MAX) s_run.n = 0;
+        nvs_close(h);
+    }
+    hw_motors_init();
+    hw_encoders_init();
+    hw_steering_init();
+    hw_imu_init();                          /* dejar el carro quieto: se autocalibra */
+    hw_motors_raw(0.0f);
+    hw_steering_set(0.0f);
+    gpio_config_t b = {.pin_bit_mask = 1ULL << CONFIG_WRO_START_GPIO, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
+    gpio_config(&b);
+    vTaskDelay(pdMS_TO_TICKS(50));
+    bool stable = gpio_get_level((gpio_num_t)CONFIG_WRO_START_GPIO) == 0;   /* cerrado al encender no cuenta */
+    int same = 0;
+    int64_t press_us = 0, sample_us = 0, print_us = 0, ctrl_us = 0;
+    uint64_t gyro_us = 0;
+    float yaw = 0.0f, rate = 0.0f, ref = 0.0f, integ = 0.0f, steer = 0.0f, sent = 0.0f;
+    bool have_ref = false;
+    int32_t prev_counts = 0;
+    for (;;) {
+        const int64_t now = esp_timer_get_time();
+        int32_t counts = 0;
+        hw_encoders_counts(&counts);
+        const float t = press_us ? (float)(now - press_us) * 1e-6f - 2.0f : -10.0f;   /* 0 = arranque */
+        hw_imu_set_still(t < 0.0f && counts == prev_counts);
+        prev_counts = counts;
+        float dps = 0.0f;
+        uint64_t t_us = 0;
+        if (hw_imu_poll_gyro(NULL, &dps, &t_us)) {
+            if (gyro_us) yaw += dps * (float)(t_us - gyro_us) * 1e-6f;
+            gyro_us = t_us;
+            rate = dps;
+        }
+
+        const bool down = gpio_get_level((gpio_num_t)CONFIG_WRO_START_GPIO) == 0;
+        bool pressed = false;
+        if (down != stable) { if (++same >= 5) { stable = down; same = 0; pressed = down; } } else same = 0;
+        if (pressed) {
+            if (press_us) { press_us = 0; hw_motors_raw(0.0f); hw_steering_set(0.0f); save(); printf("PARADO por boton\n"); }
+            else { press_us = now; s_run.n = 0; sample_us = 0; have_ref = false; integ = 0.0f; hw_steering_set(0.0f); sent = 0.0f; printf("START: arranca en 2 s\n"); }
+        }
+
+        if (press_us && t >= 0.0f) {
+            if (!have_ref) { ref = yaw; have_ref = true; ctrl_us = now; }
+            const float duty = t < 0.5f ? 0.65f + 0.7f * t : t < 2.5f ? 1.0f : 0.0f;
+            hw_motors_raw(duty);
+            hw_encoders_set_direction(1, 1);
+            if (now - ctrl_us >= 20000) {                        /* volante a 50 Hz */
+                const float dt = (float)(now - ctrl_us) * 1e-6f;
+                ctrl_us = now;
+                const float err = yaw - ref;                     /* positivo = se fue a la derecha */
+                integ = fminf(I_MAX, fmaxf(-I_MAX, integ + KI * err * dt));
+                steer = fminf(STEER_MAX, fmaxf(-STEER_MAX, -(KP * err + KD * rate + integ)));
+                if (fabsf(steer - sent) >= 0.5f) { sent = steer; hw_steering_set(sent); }
+            }
+            if (now - sample_us >= 40000 && s_run.n < N_MAX) {
+                sample_us = now;
+                s_run.counts[s_run.n] = counts;
+                s_run.ms[s_run.n] = (int16_t)(t * 1000.0f);
+                s_run.pct[s_run.n] = (uint8_t)(duty * 100.0f);
+                s_run.yaw10[s_run.n] = (int16_t)((yaw - ref) * 10.0f);
+                s_run.steer10[s_run.n] = (int16_t)(steer * 10.0f);
+                ++s_run.n;
+            }
+            if (t >= 3.5f) { press_us = 0; hw_steering_set(0.0f); save(); printf("carrera terminada\n"); }
+        } else if (!press_us && now - print_us >= 3000000) {
+            print_us = now;
+            printf("$S servo=%d muestras=%ld rumbo=%.1f sesgo=%.3f\n", hw_steering_ready(), (long)s_run.n, (double)yaw, (double)hw_imu_bias_dps());
+            for (int i = 0; i < s_run.n; ++i)
+                printf("$V %d %d %u %ld %d %d\n", i, s_run.ms[i], s_run.pct[i], (long)s_run.counts[i], s_run.yaw10[i], s_run.steer10[i]);
+            if (!hw_steering_ready()) hw_steering_init();
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+}

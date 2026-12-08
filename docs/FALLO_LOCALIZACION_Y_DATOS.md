@@ -125,3 +125,18 @@ CSV completos en [`datos/`](datos/).
 - Que las cuentas del encoder resten en reversa (solo probado en PC).
 - Carril de 60 cm.
 - Ronda con obstáculos con las medidas nuevas.
+
+## 9. Cambios posteriores (misma fecha)
+
+- **Centro del servo: 380 → 372** (`sdkconfig.test`). En línea recta el carro tiraba a la derecha y
+  el IMU tuvo que mantener el volante 7 a 8° a la izquierda. Los topes no se movieron, así que ahora
+  gira algo menos a la izquierda que a la derecha; lo correcto es ajustar el brazo del servo.
+- **Velocidad en el suelo:** 1,81 m/s sin y con corrección de rumbo
+  (`datos/velocidad_suelo_*.csv`). Igual que en vacío: confirmar que las ruedas no se levantaron y
+  medir la distancia con cinta.
+- **Grabadora de la corrida:** el firmware guarda en PSRAM cada barrido en marcha (hasta 4000) con
+  encoder, rumbo, volante, velocidad, esquinas y estado de IT. Tras la corrida, **sin apagar ni
+  reiniciar**, se reconecta el USB y: `python docs/datos/mapear_pista.py descargar NOMBRE`.
+  Genera, por corrida, el mapa (`.svg`, `.csv`, `.json`) y el registro de mando (`_mando.csv`).
+  Probado en seco; falta una corrida real en pista.
+- **Flasheo rápido** (~40 s): `p4_firmware/flash_rapido.ps1`.
