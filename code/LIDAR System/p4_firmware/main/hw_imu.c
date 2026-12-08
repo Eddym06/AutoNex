@@ -47,6 +47,39 @@ static esp_err_t read_regs(uint8_t reg, uint8_t *out, size_t n)
     return i2c_master_transmit_receive(s_dev, &reg, 1, out, n, 20);
 }
 
+/* Autoanalisis al arrancar: mide el sesgo en ventanas de 1 s hasta que dos seguidas coinciden.
+ * Aguanta vibraciones; si el carro se mueve o el sensor aun se asienta, sigue midiendo. */
+static void boot_analysis(void)
+{
+    gyro_boot_t boot = {0};
+    gyro_win_t win = {0};
+    gyro_stats_t st = {0};
+    float bias = 0.0f, noise = 0.0f, peaks = 0.0f;
+    int windows = 0;
+    bool done = false;
+    const int64_t t0 = esp_timer_get_time();
+    while (!done && esp_timer_get_time() - t0 < 8000000) {
+        uint8_t raw[2];
+        if (read_regs(MPU_REG_GYRO_ZOUT_H, raw, 2) == ESP_OK) {
+            const float v = (float)(int16_t)((raw[0] << 8) | raw[1]) / GYR_LSB_PER_DPS;
+            if (gyro_win_add(&win, (uint64_t)esp_timer_get_time(), v, GYRO_BOOT_WINDOW_US, &st)) {
+                ++windows;
+                noise = st.rms;
+                peaks = st.peaks;
+                done = gyro_boot_window(&boot, &st, &bias);
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(3));
+    }
+    s_bias_lsb = bias * GYR_LSB_PER_DPS;
+    if (done)
+        ESP_LOGI(TAG, "autoanalisis: sesgo %+.3f dps, ruido %.2f dps rms (pico a pico %.1f), %d ventanas",
+                 bias, noise, peaks, windows);
+    else
+        ESP_LOGW(TAG, "autoanalisis sin estabilizar tras %d ventanas (ruido %.2f dps rms): sesgo %+.3f dps provisional, "
+                      "se corrige al quedar quieto", windows, noise, bias);
+}
+
 int hw_imu_sign(void) { return s_sign; }
 
 void hw_imu_set_sign(int sign)
@@ -106,20 +139,11 @@ void hw_imu_init(void)
     write_reg(MPU_REG_PWR_MGMT_1, 0x80);            /* reinicio */
     vTaskDelay(pdMS_TO_TICKS(100));
     write_reg(MPU_REG_PWR_MGMT_1, 0x01);            /* despierta, reloj PLL con el giroscopio X */
-    write_reg(MPU_REG_CONFIG, 0x03);                /* DLPF 44 Hz */
+    write_reg(MPU_REG_CONFIG, 0x04);                /* DLPF ~21 Hz: la vibracion esta entre 5 y 60 Hz */
     write_reg(MPU_REG_SMPLRT_DIV, 1);               /* 1 kHz / (1+1) = 500 Hz internos */
     write_reg(MPU_REG_GYRO_CONFIG, 0x00);           /* +-250 dps */
-    vTaskDelay(pdMS_TO_TICKS(50));
-    /* Sesgo del giroscopio: promedio con el robot quieto durante el arranque (~0.8 s). */
-    int32_t acc = 0;
-    int n = 0;
-    for (int i = 0; i < 300; ++i) {
-        uint8_t raw[2];
-        if (read_regs(MPU_REG_GYRO_ZOUT_H, raw, 2) == ESP_OK) { acc += (int16_t)((raw[0] << 8) | raw[1]); ++n; }
-        vTaskDelay(pdMS_TO_TICKS(3));
-    }
-    if (n > 100) s_bias_lsb = (float)acc / (float)n;
-    ESP_LOGI(TAG, "sesgo del giroscopio: %.2f dps (%d muestras)", s_bias_lsb / GYR_LSB_PER_DPS, n);
+    vTaskDelay(pdMS_TO_TICKS(500));                 /* el giroscopio se asienta tras el reinicio */
+    boot_analysis();
     s_next_us = (uint64_t)esp_timer_get_time();
     ESP_LOGI(TAG, "MPU-6050 listo (SDA %d, SCL %d, 0x%02X, INT %d sin usar)",
              CONFIG_WRO_IMU_SDA_GPIO, CONFIG_WRO_IMU_SCL_GPIO, CONFIG_WRO_IMU_ADDR, CONFIG_WRO_IMU_INT_GPIO);
