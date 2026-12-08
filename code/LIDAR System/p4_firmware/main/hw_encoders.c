@@ -15,7 +15,9 @@ void hw_encoders_init(void)
 {
     const int a = CONFIG_WRO_AXLE_ENCODER_A_GPIO, b = CONFIG_WRO_AXLE_ENCODER_B_GPIO;
     s_ready = false;
-    if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || a < 0 || b < 0 || a == b ||
+    /* A = -1: un solo canal en B. Cuenta los dos flancos; no mide el sentido. */
+    const bool single = a < 0;
+    if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || b < 0 || a == b ||
         a == CONFIG_WRO_SERVO_TX_GPIO || b == CONFIG_WRO_SERVO_TX_GPIO ||
         a == CONFIG_WRO_SERVO_RX_GPIO || b == CONFIG_WRO_SERVO_RX_GPIO ||
         a == CONFIG_WRO_MOTOR_IN1_GPIO || a == CONFIG_WRO_MOTOR_IN2_GPIO ||
@@ -31,12 +33,18 @@ void hw_encoders_init(void)
     pcnt_chan_config_t config_a = {.edge_gpio_num = a, .level_gpio_num = b};
     pcnt_chan_config_t config_b = {.edge_gpio_num = b, .level_gpio_num = a};
     pcnt_channel_handle_t chan_a, chan_b;
+    if (single) {
+        pcnt_chan_config_t config_one = {.edge_gpio_num = b, .level_gpio_num = -1};
+        ESP_ERROR_CHECK(pcnt_new_channel(s_unit, &config_one, &chan_b));
+        ESP_ERROR_CHECK(pcnt_channel_set_edge_action(chan_b, PCNT_CHANNEL_EDGE_ACTION_INCREASE, PCNT_CHANNEL_EDGE_ACTION_INCREASE));
+    } else {
     ESP_ERROR_CHECK(pcnt_new_channel(s_unit, &config_a, &chan_a));
     ESP_ERROR_CHECK(pcnt_new_channel(s_unit, &config_b, &chan_b));
     ESP_ERROR_CHECK(pcnt_channel_set_edge_action(chan_a, PCNT_CHANNEL_EDGE_ACTION_DECREASE, PCNT_CHANNEL_EDGE_ACTION_INCREASE));
     ESP_ERROR_CHECK(pcnt_channel_set_level_action(chan_a, PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE));
     ESP_ERROR_CHECK(pcnt_channel_set_edge_action(chan_b, PCNT_CHANNEL_EDGE_ACTION_INCREASE, PCNT_CHANNEL_EDGE_ACTION_DECREASE));
     ESP_ERROR_CHECK(pcnt_channel_set_level_action(chan_b, PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE));
+    }
     ESP_ERROR_CHECK(pcnt_unit_add_watch_point(s_unit, AXLE_COUNT_LIMIT));
     ESP_ERROR_CHECK(pcnt_unit_add_watch_point(s_unit, -AXLE_COUNT_LIMIT));
     ESP_ERROR_CHECK(pcnt_unit_enable(s_unit));
@@ -51,7 +59,10 @@ static bool axle_degrees(float *degrees)
 {
     int count;
     if (!s_ready || pcnt_unit_get_count(s_unit, &count) != ESP_OK) return false;
-    *degrees = axle_encoder_degrees(count, CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV,
+    /* COUNTS_PER_REV es x4; con un solo canal llegan la mitad (x2). */
+    const int per_rev = CONFIG_WRO_AXLE_ENCODER_A_GPIO < 0 ? CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV / 2
+                                                          : CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV;
+    *degrees = axle_encoder_degrees(count, per_rev,
                                     CONFIG_WRO_MOTOR_GEAR_TEETH, CONFIG_WRO_DIFF_GEAR_TEETH,
                                     CONFIG_WRO_AXLE_ENCODER_INVERT ? -1 : 1);
     return true;
