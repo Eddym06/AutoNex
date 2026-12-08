@@ -25,7 +25,7 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
 - **Field / Arena Frame** (`arena_localizer.h`, `it_plan.h`): Origin `(0, 0)` at track center; `+X` = East, `+Z` = North, `theta_deg` = **clockwise-positive from North** in `(-180, 180]`.
 - **Robot Pose Reference**: Always the **rear drive axle** (NOT chassis center or LiDAR).
 - **LiDAR Angles** (`hw_lidar.c`, `local_obstacle_map.h`): `0°` = robot front, **positive = right (clockwise)**, wrapped to `(-180, 180]`. Distance in `cm` (`hw_lidar.c` converts `mm / 10.0f`).
-- **IMU Gyroscope** (`hw_imu.c`, `imu_yaw.h`): `dps` is **clockwise-positive**. `CONFIG_WRO_IMU_SIGN=-1` (or learned/flipped in NVS `"imu_cal"`).
+- **IMU Gyroscope** (`hw_imu.c`, `imu_yaw.h`): `dps` is **clockwise-positive**. `CONFIG_WRO_IMU_SIGN=1`: the IMU is mounted upside down (Z reads -1 g); checked on 8 Dec with a 90° right turn (+95.6°). NVS `"imu_cal"` overrides it if present. Prueba-1 re-measures the gyro bias while the car is still (motor idle, encoder fixed; `shared/gyro_zero.h`): drift at rest went from about 10°/min to 1.8°/min (90 s test).
 - **Steering** (`hw_steering.c`, `scs_protocol.c`): Positive angle = right turn (clockwise in forward motion).
 - **Parking Frame** (`park_planner.h`, `park_ackermann.c`): `u` along outer wall in driving direction (origin at bay center), `w` from wall into lane (`0` = wall), `theta_deg` **CCW-positive from `+u`**.
 
@@ -37,7 +37,7 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
 | Peripheral | GPIOs / Port | Config / Notes |
 |---|---|---|
 | **Motor DRV8871** | `IN1=32`, `IN2=33`, `EN=-1` | `LEDC` 5 kHz PWM (`hw_motors.c`), single Ackermann channel (`ch < 2`). Safe-boot pulldown at startup. |
-| **Axle Encoder** | `A=27`, `B=23` | `PCNT` x4 quadrature (`hw_encoders.c`), `440` counts/gearbox-out-rev, bevel `18:35` (`1.944:1`), wheel `65 mm`. |
+| **Axle Encoder** | `B=23` (`A=-1`) | Single channel, `PCNT` counts both edges (`hw_encoders.c`); direction comes from the motor command. `1964` counts/m measured (`COUNTS_PER_REV=412`, x4 equivalent), bevel `18:35` (`1.944:1`), wheel `65 mm`. Controller odometry stays off (`WRO_AXLE_ENCODER_CALIBRATED=n`). |
 | **Servo SCS0009** | `TX=21`, `RX=20` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Calibrated pos: `LEFT=349`, `CENTER=380`, `RIGHT=408` (requires measured `LEFT/RIGHT_DEG` for full traction unlock). |
 | **LiDAR D500/LD19** | `RX=22` (`UART_NUM_1`) | `230400` baud. `hw_lidar.c` auto-parses **both** WitMotion D6 (`0xAA 0x55`) and LD19/D500 (`0x54 0x2C`, 47B, CRC8). |
 | **Shared I²C Bus** | `SDA=7`, `SCL=8` (`I2C_NUM_0`, 400 kHz) | **Shared** via `hw_imu_i2c_bus()` (`hw_imu.h`): IMU MPU-6050 (`0x68`), ToF VL53L0X (`0x29`, pending driver), S3-CAM (`0x42`). |

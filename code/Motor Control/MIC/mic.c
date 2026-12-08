@@ -15,7 +15,7 @@ static float clampf(float x, float lo, float hi) { return x < lo ? lo : (x > hi 
 void mic_cfg_jgb37_520(mic_cfg_t *c, float rpm_out)
 {
     memset(c, 0, sizeof *c);
-    c->wheel_diam_cm = 6.6f;
+    c->wheel_diam_cm = 6.5f;
     c->gear_ratio = 10.0f;               /* reductora; la rueda va 1:1 al eje de salida (confirmar) */
     c->counts_per_motor_rev = 44.0f;     /* 11 pulsos por canal x 4 flancos; 440 cuentas por vuelta de rueda */
     c->v_nl_volts = 12.0f;

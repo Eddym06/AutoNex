@@ -7,6 +7,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "wro_config.h"
+#include "gyro_zero.h"
 
 static const char *TAG = "imu";
 
@@ -32,6 +33,8 @@ static float s_bias_lsb;
 static int s_sign = CONFIG_WRO_IMU_SIGN;   /* se invierte solo si el LiDAR demuestra que el giroscopio gira al reves */
 static float s_acc_g[3];             /* ultimo acelerometro (g), +-2 g: 16384 LSB/g */
 static bool s_acc_valid;
+static bool s_still;
+static gyro_zero_t s_zero;
 
 static esp_err_t write_reg(uint8_t reg, uint8_t val)
 {
@@ -80,6 +83,7 @@ void hw_imu_init(void)
         if (nvs_get_i8(nh, "sign", &sv) == ESP_OK) s_sign = sv < 0 ? -1 : 1;
         nvs_close(nh);
     }
+    ESP_LOGI(TAG, "signo del giroscopio: %+d (menuconfig %+d)", s_sign, CONFIG_WRO_IMU_SIGN);
     i2c_master_bus_handle_t bus = hw_imu_i2c_bus();
     if (!bus) return;
     for (uint8_t a = 0x08; a < 0x78; ++a)   /* diagnostico: que hay en el bus */
@@ -139,7 +143,10 @@ bool hw_imu_poll_gyro(void *ctx, float *dps, uint64_t *t_us)
     for (int i = 0; i < 3; ++i) s_acc_g[i] = (float)(int16_t)((raw[2 * i] << 8) | raw[2 * i + 1]) / 16384.0f;
     s_acc_valid = true;
     const int16_t z = (int16_t)((raw[12] << 8) | raw[13]);
-    *dps = (float)s_sign * ((float)z - s_bias_lsb) / GYR_LSB_PER_DPS;
+    const float rate = ((float)z - s_bias_lsb) / GYR_LSB_PER_DPS;
+    float extra;
+    if (gyro_zero_update(&s_zero, now, rate, s_still, &extra)) s_bias_lsb += extra * GYR_LSB_PER_DPS;
+    *dps = (float)s_sign * rate;
     s_last_dps = *dps;
     ++s_samples;
     *t_us = now;
@@ -152,6 +159,10 @@ void hw_imu_stats(uint32_t *samples, float *last_dps, uint32_t *errors)
     *last_dps = s_last_dps;
     *errors = s_errors;
 }
+
+void hw_imu_set_still(bool still) { s_still = still; }
+
+float hw_imu_bias_dps(void) { return s_bias_lsb / GYR_LSB_PER_DPS; }
 
 bool hw_imu_accel(float a_g[3])
 {

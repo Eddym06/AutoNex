@@ -126,7 +126,7 @@ Es nuestra primera WRO.
 | Largo total | 260 mm | Medido |
 | Ancho total | 130 mm | Medido con el coche armado; el chasis solo mide 120 mm |
 | Alto total | ~80 mm | Medido |
-| Batalla | 163 mm | Medido; el firmware todavía usa 184,5 mm |
+| Batalla | 163 mm | Medido; el firmware ya usa 163 mm |
 | Vía | Pendiente | Falta medirla |
 | Luz al suelo | 34 mm | Medido |
 | Rueda | Ø65 × 25 mm | Comprada; el CAD la modela en 69 × 30 mm y el firmware usa 65 mm |
@@ -314,8 +314,8 @@ En `Electronic part` quedó un `Servo-MG90S.SLDPRT` que ya no corresponde al coc
 ### 5.8 Problemas abiertos de mecánica
 
 1. Rodamientos delanteros o traseros. El manual de v2 los ubica en las manguetas delanteras y Sebastián corrige que van en el tren trasero. El CAD todavía muestra asientos delanteros, así que hay que resolverlo antes de fabricar.
-2. Batalla. El firmware usa 184,5 mm y la medida real es 163 mm. Son 21,5 mm, entre un 12 y un 13 % de la batalla, y afecta cada giro, el parqueo y la línea simulada. Es el primer valor que hay que corregir.
-3. Diámetro de rueda. La rueda comprada es de 65 mm (ya fijado en el firmware) y el CAD la modela en 69 mm. Un 6,15 % de diferencia en circunferencia entra directo en la odometría.
+2. Batalla. Resuelto el 8 de diciembre: el firmware usa 163 mm, la medida real (antes 184,5 mm). El perfil del simulador todavía conserva 184,5 mm.
+3. Diámetro de rueda. El firmware y el simulador usan 65 mm, la rueda comprada (el CAD la modela en 69 mm). La escala del encoder se calibró con ese diámetro empujando el carro 1 m.
 4. Ángulo de dirección. El servo programa 62° y el firmware limita la rueda a 40°, sin un mapeo medido entre los dos.
 5. Modelo del computador. El archivo se llama `Esp32p4`, pero el modelo de dentro es una Raspberry Pi 4B de 85 × 56 mm. Hay que renombrarlo o sustituirlo.
 
@@ -339,7 +339,7 @@ flowchart LR
     BUCK --> ADP["Adaptador de servo<br/>Waveshare (A)"]
     ADP --> SRV["Servo SCS0009"]
     H --> MOT["Motor JGB37-520"]
-    MOT --> ENC["Encoder 440 cuentas/rev"]
+    MOT --> ENC["Encoder 1964 cuentas/m"]
     ENC --> P4
     LID --> P4
     IMU --> P4
@@ -380,7 +380,7 @@ El motor usa un solo canal del DRV8871. Las órdenes van por IN1 e IN2 con PWM e
 
 El conector de seis pines del encoder está serigrafiado como M1, GND, C1, C2, VCC, M2. El esquema del vendedor no coincide, así que lo comprobamos con multímetro: M1 y M2 son el único par con baja resistencia. Los canales llevan pull-ups de 4,7 kΩ a 3,3 V.
 
-Con 440 cuentas por revolución, cada cuenta equivale a 0,047 cm de avance. Ese es el grano fino con el que la odometría estima la posición entre escaneos del LiDAR.
+El encoder se lee por un solo canal (GPIO23): 1.964 cuentas por metro, medidas empujando el carro 1 m, o sea 0,051 cm por cuenta. El sentido lo da la orden del motor. Ese es el grano fino con el que la odometría estima la posición entre escaneos del LiDAR.
 
 ### 6.4 Servo de dirección
 
@@ -843,7 +843,7 @@ El reglamento pide video de las dos pruebas. Esta documentación describe la con
 |---|---|
 | Masa total y reparto entre ejes | Límite de 1,5 kg y modelo de MIC y de la Trayectoria Inteligente |
 | Altura del centro de gravedad | Estabilidad en curva y frenada |
-| Batalla real en el firmware | Hoy usa 184,5 mm contra 163 mm medidos, entre un 12 y un 13 % de error |
+| Batalla en el simulador | El firmware ya usa los 163 mm medidos; el perfil simulado sigue en 184,5 mm |
 | Diámetro real de rueda | 65 mm (en firmware) contra 69 mm (CAD) cambian la odometría hasta un 6 % |
 | Ángulo real de rueda y radio de giro | El planificador pide 40° y el servo programa 62° |
 | Velocidad, retardo y par del SCS0009 | Sin esto la Trayectoria Inteligente no puede confiar en su línea |

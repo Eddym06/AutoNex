@@ -46,14 +46,14 @@ En el firmware, el motor usa los canales "IN1/IN2" (adelante/atrás) y el pin EN
 | Velocidad máxima en el eje de salida | **≈ 844 rpm** (14,07 vueltas/s) | calculado con 440 |
 | Etiqueta del motor | 800 rpm a 12 V | etiqueta |
 | Diferencia con la etiqueta | +5,5 % (844 frente a 800) | calculado |
-| Velocidad en el suelo sin carga | ≈ 292 cm/s | calculado con rueda provisional de 66 mm |
+| Velocidad en el suelo sin carga | ≈ 292 cm/s | calculado con rueda de 66 mm usada entonces; hoy 65 mm |
 | Arranque al 100 % | 2850 cuentas/s a 100 ms; ≈ 6000 a 300 ms | [medido] |
 | Frenada por inercia | 6230 → 3000 cuentas/s en 0,5 s | [medido] |
 | Prueba al 40 % PWM, 1,2 s | adelante +2900 a +2975 cuentas; atrás −2897 | [medido] |
 
 Notas:
 - La etiqueta de 800 rpm es el valor nominal; sin carga a 12,0 V el motor da ≈ 844 rpm. **No** se debe a una batería cargada: la fuente es de 12,0 V. Es una tolerancia normal de este tipo de motores.
-- `AXLE_ENCODER_COUNTS_PER_REV=440` queda validado. Con ese valor las rpm medidas son coherentes con la etiqueta.
+- Nominal 440. Calibrado el 8 dic sobre 1 m con un solo canal: `AXLE_ENCODER_COUNTS_PER_REV=412` (1964 cuentas por metro, rueda de 65 mm; tres pasadas de 1941, 1955 y 1996).
 - El repo se actualizó el 16 nov a **800 rpm** (etiqueta) en MIC (`WRO_MIC_RPM_NOLOAD=800`, `mic_cfg_jgb37_520_800rpm`), en el motor físico del simulador (`code/simulator/web/robot.js`) y en los documentos. Los perfiles de 600 y 1000 rpm se conservan. Las 844 rpm medidas quedan como dato; MIC sigue desactivado (`WRO_USE_MIC` apagado), por lo que no afecta al banco.
 
 ## 4. Cambios hechos en el firmware hoy
@@ -76,7 +76,7 @@ Notas:
 
 - **Servo de dirección**: pin, centro, topes (µs) y ángulos reales. Sin servo el firmware no deja mover el motor en modo normal.
 - **Cámara / ESP32-S3**: sin conectar; falta decidir USB o UART y los pines.
-- Diámetro real de la rueda (hoy 66 mm provisional) para cm/s exactos.
+- Rueda de 65 mm fijada en el software; falta comprobar la distancia en un recorrido más largo.
 - ENB: para conducir hay que subirlo al arrancar (hoy solo sube con el banco).
 - Calibración de MIC con carga: R, masa, fricción.
 - Motor bajo carga (todo lo anterior es sin carga).

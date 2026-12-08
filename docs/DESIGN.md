@@ -99,9 +99,9 @@
 
 ### 2.3 What the numbers mean
 
-- The measured **wheelbase of 163 mm** is **21.5 mm shorter** than the 184.5 mm used by the firmware. That is about **12–13 %** of the wheelbase. Every turn, the parking manoeuvre and the simulated line depend on it. This is the first value to correct.
+- The firmware now uses the measured **wheelbase of 163 mm** (it used 184.5 mm until 8 December, a **12–13 %** error). The simulator profile still keeps 184.5 mm.
 - The assembled **width of 130 mm** matches the firmware. The CAD chassis is 120 mm because the wheels protrude; do not use the 120 mm as the car width.
-- The **wheel diameter is ambiguous**: 65 mm nominal, 69 mm CAD envelope and 66 mm in the firmware. A 69 mm wheel has a **6.15 %** longer circumference than a 65 mm wheel, which goes straight into the odometry.
+- **Wheel diameter:** firmware and simulator use **65 mm**. The CAD envelope is 69 mm, a **6.15 %** longer circumference; the encoder scale was calibrated over a measured 1 m with the 65 mm value.
 - The **steering angle is ambiguous**: 62° is the servo command, while the firmware limits the road wheel to 40°. There is no measured mapping between the two.
 - The **mass and centre of gravity are unknown**. The car may be under the 1.2 kg target or close to the 1.5 kg limit; the handling model may be wrong in either direction.
 
@@ -292,7 +292,7 @@ The CAD does not document caster, camber or toe. Do not claim them as zero; meas
 5. Drive a constant-radius circle at low speed. Measure the radius to the rear-axle centre and compare it with the table.
 6. With the servo fixed, rock each front wheel by hand and measure the play. If the play is visible, find it: arm, bar, tie rod, holder or servo gear.
 
-**Software impact:** the firmware uses a **40°** road-wheel limit and a **184.5 mm** wheelbase. The mechanical car has a **163 mm** wheelbase and an unknown road-wheel angle. Until the mapping is measured, the planner is driving a different car from the one on the floor.
+**Software impact:** the firmware uses a **40°** road-wheel limit and the measured **163 mm** wheelbase. The road-wheel angle is still unknown. Until the mapping is measured, the planner may steer a different angle from the one on the floor.
 
 ## 6. Weight distribution and centre of gravity
 
@@ -430,7 +430,7 @@ Quantities, purchased-part numbers and fastener lengths are not stored in the CA
 | 34 mm ground clearance | Lower chassis | Clearance for electronics and track transitions | `[measured]`; CG not measured |
 | MG90S servo in the CAD | SCS0009 bus servo | The CAD was built around the MG90S; the car carries the SCS0009 | **CAD pending update**; electronics and firmware use the SCS0009 |
 | LD19 LiDAR | D500 / D6 | The CAD was built around the LD19 | **Unresolved**; electronics and firmware use D500/D6 |
-| 65 mm wheel | 69 mm CAD envelope | Nominal wheel size | **Unresolved**; measure the real wheel |
+| 65 mm wheel | 69 mm CAD envelope | Nominal wheel size | **65 mm used in software**; encoder calibrated over 1 m |
 | Mechanical differential | Two independent motors | The car uses one motor, not differential drive; the mechanical differential is the traction solution from v1 | **Confirm the rule wording** with the organiser |
 
 ## 10. What we tested and what we changed
@@ -455,11 +455,11 @@ The firmware already has a vehicle model. These are the mechanical values it use
 
 | Parameter | Firmware today | Mechanical value | Action | Why it matters |
 |---|---|---|---|---|
-| Wheelbase | 184.5 mm | **163 mm** `[measured]` | Set `planner.wheelbase_cm` to 16.3 | Every turn and the parking manoeuvre |
+| Wheelbase | **163 mm** | **163 mm** `[measured]` | Done in firmware; simulator profile still 184.5 mm | Every turn and the parking manoeuvre |
 | Chassis width | 130 mm | 130 mm assembled; 120 mm CAD | Confirm `planner.chassis_width_cm` = 13 | Collision margin |
 | Chassis length | 260 mm | 260 mm `[measured]` | Confirm `planner.chassis_length_cm` = 26 | Parking bay and obstacle clearance |
 | Rear overhang | 37.75 mm `[assumed]` | **Not measured** | Measure and set `planner.chassis_rear_cm` | Parking and rear clearance |
-| Wheel diameter | 66 mm | 65 mm nominal; 69 mm CAD | Measure and set `odom.wheel_diameter_cm` | Odometry, speed and distance |
+| Wheel diameter | 65 mm | 65 mm nominal; 69 mm CAD | Done (`odom.wheel_diameter_cm` = 6.5) | Odometry, speed and distance |
 | Maximum road-wheel angle | 40° | **Not measured**; 62° is the servo command | Measure and set `planner.steer_hard_deg` | Tight corners and parking |
 | Mass | Goal ≤ 1.2 kg | **Not weighed** | Weigh the car | 1.5 kg limit and acceleration model |
 | Rear weight share | 62 % `[assumed]` | **Not measured** | Measure and set `it.rear_weight` | Traction and understeer |
@@ -474,7 +474,7 @@ The firmware already has a vehicle model. These are the mechanical values it use
 
 **The three corrections that matter most:**
 
-1. **Wheelbase: 184.5 → 163 mm.** The error is 21.5 mm, about 12–13 % of the wheelbase. It changes the steering angle needed for every corner and the geometry of the parking manoeuvre.
+1. **Wheelbase: done in firmware (184.5 → 163 mm).** It changes the steering angle needed for every corner and the geometry of the parking manoeuvre, so parking has to be re-validated on the car.
 2. **Wheel diameter: 66 → 65 or 69 mm.** The 6.15 % circumference difference accumulates in odometry and in the speed estimate. Measure the real wheel before choosing.
 3. **Steering: 40° road wheel vs 62° servo command.** There is no measured mapping. The planner may ask for an angle the wheels cannot reach, or the car may turn more than the model expects.
 
@@ -485,8 +485,8 @@ The firmware already has a vehicle model. These are the mechanical values it use
 | **P0** | v2 has not been tested | No evidence that the traction fix works | Full track test: map, three laps, parking |
 | **P0** | Mass and CG not measured | 1.5 kg limit and handling model are unverified | Scale and CG measurement recorded |
 | **P0** | Road-wheel angles and turning radius not measured | Steering limit and parking are guesses | Left/right angles and floor radius recorded |
-| **P0** | Wheelbase mismatch 163 vs 184.5 mm | Wrong turns and parking in firmware | `planner.wheelbase_cm` updated |
-| **P0** | Wheel diameter ambiguity 65 / 69 / 66 mm | Odometry drift | Real wheel measured and configured |
+| Done | Wheelbase 184.5 → 163 mm in firmware | Parking not yet re-validated on the car | Parking tested on the car |
+| Done | Wheel diameter set to 65 mm; encoder scale 1964 counts/m | Odometry drift | Check over a longer distance |
 | **P0** | Servo model mismatch MG90S vs SCS0009 | Mount, arm, torque and control may not fit | Final servo chosen and mounted |
 | **P0** | LiDAR model mismatch LD19 vs D500/D6 | Mount and protocol may not fit | Final LiDAR chosen and mounted |
 | **P0** | Differential and the "no differential drive" rule | Eligibility risk | Written confirmation from the organiser |

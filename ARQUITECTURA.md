@@ -205,7 +205,7 @@ Diferencias que pueden explicar que algo funcione en el simulador y no en el rob
 3. **Un motor**: el sim tiene mezcla diferencial en el perfil diferencial
    (`robot.js:58-59`); el hardware Ackermann no la tiene (y `pivot_enabled` se apaga
    solo para bicicleta, `sim.js:106-107`).
-4. **Encoder de eje**: en hardware es uno real (440 cuentas/vuelta, sin patinaje
+4. **Encoder de eje**: en hardware es uno real (412 cuentas/vuelta calibradas, un canal, sin patinaje
    observable); en el sim es el promedio de las dos ruedas con 1 % de pérdidas,
    0,15° de ruido y 1,5 % de error de diámetro (`sensors.js:248,265-269`).
 5. **LiDAR**: el sim emite `blind` para obstáculos < 5 cm y ruido 0,5/2 cm; el
@@ -258,7 +258,7 @@ Un solo módulo gobierna la tracción; los niveles superiores piden velocidad, u
 ```
 nivel 3   parqueo, curvas, rectas        mic_request_speed / _move / mic_route_*
 nivel 1   MIC                            modelo (R, Ke, masa, fricción, L298N) + observador + planificador + ley de control
-nivel 0   hw_motors (L298N, PWM)  <-  duty con signo + freno corto;   hw_encoders (PCNT x4, 440 cuentas/vuelta) -> counts
+nivel 0   hw_motors (L298N, PWM)  <-  duty con signo + freno corto;   hw_encoders (PCNT, un canal, 1964 cuentas/m) -> counts
 ```
 
 - **Ley de control**: dinámica inversa (aceleración deseada → fuerza → corriente → tensión) más PI de corrección; límite de 2 A del L298N.

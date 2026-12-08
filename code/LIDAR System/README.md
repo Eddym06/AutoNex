@@ -111,7 +111,7 @@ Todos son configuración (`planner.*` salvo el primero), no código:
 
 ## Odometría y mapa del campo (hay encoders)
 
-El chasis tiene dos motores con encoder óptico (disco de 30 ranuras, 60 flancos por vuelta) en las ruedas motrices. Los datos de rueda y vía son valores de partida (rueda de 5,5 cm y 11,5 cm entre ruedas motrices) que se confirman con `odom_calibrate_*` sobre el chasis real. El firmware recibe el ángulo acumulado de cada rueda por `wro_controller_encoders(c, t_us, left_deg, right_deg)`; la lectura de los encoders en el P4 aún no está hecha (ver `ESTADO.md`).
+El chasis tiene un motor de tracción con encoder Hall, leído por un solo canal (GPIO23): 1964 cuentas por metro, calibradas empujando el carro 1 m con rueda de 6,5 cm. El sentido lo da la orden del motor (`hw_encoders_set_direction`). El controlador lo recibe como ángulo del eje por `wro_controller_axle_encoder(c, t_us, axle_deg)`: el encoder da la distancia y la IMU el rumbo, así que no se corrigen entre sí ni se detecta patinaje. En la rama Prueba-1 el firmware solo lo manda por telemetría (`$T`); la odometría del controlador no corre ahí.
 
 | Módulo | Qué hace |
 |---|---|

@@ -158,10 +158,11 @@ menu "WRO - pines y hardware del P4"
     config WRO_AXLE_ENCODER_COUNTS_PER_REV
         int "Cuentas x4 por vuelta del eje de salida del motorreductor"
         range 1 1000000
-        default 440
+        default 412
         help
-            Valor inicial 11 pulsos por vuelta del motor x 4 flancos x 10 de reduccion,
-            Verificar en el motor real; la transmision externa se configura por separado.
+            Calibrado el 8 dic empujando el carro 1 m tres veces con un solo canal (1964 cuentas
+            por metro; con un canal el firmware usa la mitad de este valor). El nominal del motor
+            era 440. La transmision externa y la rueda se configuran por separado.
 
     config WRO_MOTOR_GEAR_TEETH
         int "Dientes del engranaje que gira con la salida del motorreductor"
@@ -258,7 +259,9 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_IMU_SIGN
         int "MPU-6050: signo del giro (-1 si el eje Z mira hacia arriba, para dar horario positivo)"
-        default -1
+        default 1
+        help
+            En este carro el IMU va montado boca abajo (Z hacia el suelo): +1.
 
     config WRO_TOF_SDA_GPIO
         int "ToF: SDA de su propio bus I2C (-1 = compartir el bus del IMU)"

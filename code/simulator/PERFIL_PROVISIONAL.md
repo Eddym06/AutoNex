@@ -6,7 +6,7 @@ vehículo montado; no usar para habilitar la tracción física.
 
 ## Chasis medido (perfil `largo26`)
 
-Medidas dadas por el equipo: **285 × 130 mm**, batalla **184,5 mm**, rueda Ø**66 mm**.
+Medidas dadas por el equipo: **285 × 130 mm**, batalla **184,5 mm**, rueda Ø**65 mm**.
 Con eso el cajón del reglamento mide **20 × 42,75 cm** (1,5 × el largo). Se conserva el voladizo trasero en **37,75 mm**; se supone que los 25 mm añadidos están delante. Está en `web/robot.js` como `PROFILES.largo26`:
 
 ```js

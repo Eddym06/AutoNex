@@ -6,7 +6,7 @@ Hacerlo con las ruedas **en el aire** (coche levantado) salvo donde se indica, y
 El orden importa: cada paso usa el anterior.
 
 > Seguridad: `WRO_MOTORS_ENABLED=y` solo para esta prueba, rueda en el aire, mano cerca del interruptor.
-> Con 12 V el motor de 800 rpm da ~276 cm/s en vacío (medido el 16 nov: 844 rpm, ~292 cm/s con rueda de 66 mm; el de 1000 rpm daría ~345): empezar con ciclos bajos (≤ 20 %).
+> Con 12 V el motor de 800 rpm da ~276 cm/s en vacío (medido el 16 nov: 844 rpm, ~292 cm/s calculado entonces con rueda de 66 mm; la rueda es de 65 mm; el de 1000 rpm daría ~345): empezar con ciclos bajos (≤ 20 %).
 
 ## 0. Datos de placa y cableado (5 min)
 
@@ -14,14 +14,14 @@ El orden importa: cada paso usa el anterior.
 | --- | --- | --- |
 | rpm del motor (hoy 800 según la etiqueta, 844 medidas el 16 nov; el definitivo será de 1000) | leer la placa; o paso 3 | `WRO_MIC_RPM_NOLOAD` |
 | Reducción | girar el eje del motor 10 vueltas a mano y contar las del eje de salida | `WRO_MIC_GEAR_REDUCTION` (10) |
-| Pulsos por canal y vuelta de motor | girar la salida **una vuelta** a mano y leer el PCNT: cuentas = PPR × 4 × reducción | `WRO_MIC_ENC_PPR` (11); `WRO_AXLE_ENCODER_COUNTS_PER_REV` (440) |
+| Pulsos por canal y vuelta de motor | girar la salida **una vuelta** a mano y leer el PCNT: cuentas = PPR × 4 × reducción | `WRO_MIC_ENC_PPR` (11); `WRO_AXLE_ENCODER_COUNTS_PER_REV` (412, calibrado sobre 1 m) |
 | Signo del encoder | giro hacia delante debe dar cuentas positivas | `WRO_AXLE_ENCODER_INVERT` |
 | Dientes motor/diferencial | contar | `WRO_MOTOR_GEAR_TEETH`, `WRO_DIFF_GEAR_TEETH` |
 
 ## 1. Diámetro efectivo de la rueda (10 min, **el que más pesa**)
 
 Con el coche en el suelo, marcar el punto de partida y empujarlo a mano en línea recta 2 m medidos con cinta (repetir 3 veces, ida y vuelta).
-`cuentas_por_cm = cuentas / distancia_cm`. Con 440 cuentas por vuelta: `D = 440 / (cuentas_por_cm · π)`.
+`cuentas_por_cm = cuentas / distancia_cm`. Con 412 cuentas por vuelta: `D = 412 / (cuentas_por_cm · π)`.
 → `WRO_WHEEL_RADIUS_MM = D/2` (ahora 33). Un error de 1 % son 3 cm en 3 m.
 
 ## 2. Masa (2 min)

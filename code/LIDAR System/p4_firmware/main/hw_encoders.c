@@ -10,12 +10,13 @@
 
 static pcnt_unit_handle_t s_unit;
 static bool s_ready;
+static axle_sense_t s_sense;     /* solo con un canal; lo usa unicamente el bucle principal */
 
 void hw_encoders_init(void)
 {
     const int a = CONFIG_WRO_AXLE_ENCODER_A_GPIO, b = CONFIG_WRO_AXLE_ENCODER_B_GPIO;
     s_ready = false;
-    /* A = -1: un solo canal en B. Cuenta los dos flancos; no mide el sentido. */
+    /* A = -1: un solo canal en B. Cuenta los dos flancos; el sentido lo da la orden del motor. */
     const bool single = a < 0;
     if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || b < 0 || a == b ||
         a == CONFIG_WRO_SERVO_TX_GPIO || b == CONFIG_WRO_SERVO_TX_GPIO ||
@@ -55,14 +56,27 @@ void hw_encoders_init(void)
 
 bool hw_encoders_ready(void) { return s_ready; }
 
+int hw_encoders_counts_per_rev(void)
+{
+    /* COUNTS_PER_REV es x4; con un solo canal llegan la mitad (x2). */
+    return CONFIG_WRO_AXLE_ENCODER_A_GPIO < 0 ? CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV / 2
+                                              : CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV;
+}
+
+/* Cuentas con signo (positivo = avance), sin aplicar WRO_AXLE_ENCODER_INVERT. */
+static bool signed_count(int32_t *out)
+{
+    int raw;
+    if (!s_ready || pcnt_unit_get_count(s_unit, &raw) != ESP_OK) return false;
+    *out = CONFIG_WRO_AXLE_ENCODER_A_GPIO < 0 ? axle_sense_update(&s_sense, raw) : (int32_t)raw;
+    return true;
+}
+
 static bool axle_degrees(float *degrees)
 {
-    int count;
-    if (!s_ready || pcnt_unit_get_count(s_unit, &count) != ESP_OK) return false;
-    /* COUNTS_PER_REV es x4; con un solo canal llegan la mitad (x2). */
-    const int per_rev = CONFIG_WRO_AXLE_ENCODER_A_GPIO < 0 ? CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV / 2
-                                                          : CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV;
-    *degrees = axle_encoder_degrees(count, per_rev,
+    int32_t count;
+    if (!signed_count(&count)) return false;
+    *degrees = axle_encoder_degrees(count, (float)hw_encoders_counts_per_rev(),
                                     CONFIG_WRO_MOTOR_GEAR_TEETH, CONFIG_WRO_DIFF_GEAR_TEETH,
                                     CONFIG_WRO_AXLE_ENCODER_INVERT ? -1 : 1);
     return true;
@@ -70,16 +84,18 @@ static bool axle_degrees(float *degrees)
 
 bool hw_encoders_counts(int32_t *counts)
 {
-    int c;
-    if (!s_ready || !counts || pcnt_unit_get_count(s_unit, &c) != ESP_OK) return false;
-    *counts = CONFIG_WRO_AXLE_ENCODER_INVERT ? -(int32_t)c : (int32_t)c;
+    int32_t c;
+    if (!counts || !signed_count(&c)) return false;
+    *counts = CONFIG_WRO_AXLE_ENCODER_INVERT ? -c : c;
     return true;
 }
 
 void hw_encoders_set_direction(int left_dir, int right_dir)
 {
-    /* La cuadratura da el sentido medido, no el sentido de la orden. */
-    (void)left_dir; (void)right_dir;
+    /* Un solo motor: manda left_dir. Con dos canales la cuadratura ya mide el sentido. */
+    (void)right_dir;
+    int raw;
+    if (s_ready && pcnt_unit_get_count(s_unit, &raw) == ESP_OK) axle_sense_set_dir(&s_sense, raw, left_dir);
 }
 
 void hw_encoders_position_m(float *left_m, float *right_m)

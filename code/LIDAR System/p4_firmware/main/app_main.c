@@ -307,7 +307,11 @@ void app_main(void)
         const bool manual = s_manual_us != 0 && (now_us - s_manual_us) < 5000000ULL;
         if (manual) {
             if ((now_us - s_manual_us) > 600000ULL) hw_motors_raw(0.0f);
-            else hw_motors_raw(0.01f * s_manual_pct);
+            else {
+                hw_motors_raw(0.01f * s_manual_pct);
+                const int d = (s_manual_pct > 0) - (s_manual_pct < 0);
+                hw_encoders_set_direction(d, d);
+            }
         } else if (was_manual) {
             hw_motors_raw(0.0f);
             hw_motors_raw_end();
@@ -317,7 +321,19 @@ void app_main(void)
         /* Muestreo del MPU-6050: el driver necesita que se le llame. */
         float imu_dps_now = 0.0f;
         uint64_t imu_t_us = 0;
-        (void)hw_imu_poll_gyro(NULL, &imu_dps_now, &imu_t_us);
+        /* Rumbo acumulado desde el arranque (horario positivo), para $T. */
+        static float yaw_deg = 0.0f;
+        static uint64_t yaw_prev_us = 0;
+        /* Quieto = motor sin orden y encoder sin cambiar: ahi se re-mide el sesgo del giroscopio. */
+        static int32_t still_counts = 0;
+        int32_t counts_now = 0;
+        const bool enc_now = hw_encoders_counts(&counts_now);
+        hw_imu_set_still(enc_now && counts_now == still_counts && !manual && fabsf(prev_speed_cm_s) < 0.5f);
+        still_counts = counts_now;
+        if (hw_imu_poll_gyro(NULL, &imu_dps_now, &imu_t_us)) {
+            if (yaw_prev_us) yaw_deg += imu_dps_now * (float)(imu_t_us - yaw_prev_us) * 1e-6f;
+            yaw_prev_us = imu_t_us;
+        }
 
         hw_tof_poll();
 
@@ -349,11 +365,11 @@ void app_main(void)
             uint16_t tof_mm = 0;
             const bool tof_ok = hw_tof_distance_mm(&tof_mm);
             const float cmd_pct = manual ? s_manual_pct : (prev_speed_cm_s * 100.0f / KICK_SPEED_CM_S);
-            /* Escala canonica del repo: cuentas x4 del reductor, 18:35 y rueda de 65 mm. */
-            const float deg = axle_encoder_degrees(counts, (float)CONFIG_WRO_AXLE_ENCODER_COUNTS_PER_REV,
+            /* Escala del repo: cuentas del reductor, 18:35 y rueda de 65 mm. counts ya trae el signo. */
+            const float deg = axle_encoder_degrees(counts, (float)hw_encoders_counts_per_rev(),
                                                    (float)CONFIG_WRO_MOTOR_GEAR_TEETH,
                                                    (float)CONFIG_WRO_DIFF_GEAR_TEETH,
-                                                   CONFIG_WRO_AXLE_ENCODER_INVERT ? -1 : 1);
+                                                   1);
             const float dist_mm = (float)M_PI * (float)CONFIG_WRO_WHEEL_DIAMETER_MM * deg / 360.0f;
             const float speed_cm_s = (dt > 0.0f) ? (dist_mm - prev_dist_mm) / dt / 10.0f : 0.0f;
             prev_dist_mm = dist_mm;
@@ -361,13 +377,13 @@ void app_main(void)
             const int tn = snprintf(tline, sizeof(tline), "$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
                    "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
-                   "\"tof_ok\":%d,\"tof_mm\":%u,"
+                   "\"tof_ok\":%d,\"tof_mm\":%u,\"yaw\":%.1f,\"bias\":%.3f,"
                    "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
-                   tof_ok ? 1 : 0, (unsigned)tof_mm,
+                   tof_ok ? 1 : 0, (unsigned)tof_mm, (double)yaw_deg, (double)hw_imu_bias_dps(),
                    (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts);
             fputs(tline, stdout);
             if (tn > 0 && tn < (int)sizeof(tline)) remote_link_write(tline, (size_t)tn);
@@ -473,6 +489,8 @@ void app_main(void)
                 if (!manual) {
                     hw_steering_set(cmd_steer);
                     hw_motors_drive(cmd_speed, 0.0f);
+                    const int d = (cmd_speed > 0.0f) - (cmd_speed < 0.0f);
+                    hw_encoders_set_direction(d, d);
                 }
             } else {
                 prev_speed_cm_s = 0.0f;

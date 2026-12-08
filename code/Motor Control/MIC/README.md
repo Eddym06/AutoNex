@@ -12,7 +12,7 @@ decide en cada instante la tensión que hay que aplicar.
 nivel 3   parqueo, curvas, rectas           mic_request_move / mic_route_* / mic_request_speed
 nivel 1   MIC  (este, un solo objeto)       modelo + observador + planificador + ley de control
 nivel 0   hw_motors (L298N, PWM)            duty con signo + freno corto
-          hw_encoders (PCNT, 440 cuentas/vuelta)  -> counts
+          hw_encoders (PCNT, 412 cuentas/vuelta equivalentes)  -> counts
 ```
 
 ## 1. Qué lo hace distinto de rampas + PID
@@ -37,7 +37,7 @@ nivel 0   hw_motors (L298N, PWM)            duty con signo + freno corto
 | Dato | Valor en MIC | Origen |
 | --- | --- | --- |
 | Motor | JGB37-520, 12 V, reductora 10:1, **800 rpm en vacío** (etiqueta; 844 rpm medidas sin carga a 12,0 V el 16 nov, ver `MEDIDAS_HARDWARE_P4.md`; el definitivo será de 1000 rpm) | `ACKERMANN.md` y tu indicación del 11 nov |
-| Encoder | 11 pulsos/canal × 4 flancos × 10 = **440 cuentas/vuelta**, 0,047 cm/cuenta con rueda de 6,6 cm | `ACKERMANN.md` (propuesto por el equipo) |
+| Encoder | Nominal 11 pulsos/canal × 4 flancos × 10 = 440 cuentas/vuelta; calibrado en el carro: **412** equivalentes (1964 cuentas/m por un solo canal), rueda de 6,5 cm | Calibración de 1 m, 8 dic |
 | Ke | 0,0139 V·s/rad (de 800 rpm a 12 V y 0,15 A en vacío; con 600 rpm sería 0,0185 y con 1000 rpm 0,0111) | calculado |
 | Resistencia | **2,6 Ω** | **SUPUESTO**: no encontré el dato fiable; medir con el rotor bloqueado a baja tensión |
 | Masa, fricción | 1,2 kg, 0,6 N seca, 0,5 N·s/m | **SUPUESTOS** |
@@ -89,7 +89,7 @@ hacer a cada velocidad (por ejemplo, para decidir si un arco de parqueo cabe).
 
 ## 5. Calibrar antes de usarlo en el coche
 
-1. Cuentas por vuelta de rueda (440 supuestas) y **diámetro efectivo de la rueda**: el error de diámetro es error de distancia
+1. Cuentas por vuelta de rueda (412 calibradas sobre 1 m) y **diámetro efectivo de la rueda**: el error de diámetro es error de distancia
    directo (0,3 % = 0,9 cm en 3 m).
 2. Resistencia del motor, masa del coche, fricción seca y viscosa (el observador corrige parte, pero parte mejor si el modelo parte cerca).
 3. Caída real del L298N y límite de corriente con carga.
@@ -123,5 +123,5 @@ gcc -O2 -std=c11 -Wall -Wextra -I. mic.c test_mic.c -o test_mic -lm && ./test_mi
   ningún nivel superior. Es el siguiente paso para el parqueo.
 
 **Aviso del lazo abierto actual:** `hw_motors.c` convierte la velocidad a ciclo con `WRO_MOTOR_MAX_CM_S` (40 cm/s por defecto = 100 % de ciclo).
-Con el motor de 800 rpm y rueda de 6,6 cm el 100 % da ~210 cm/s con la tensión de MIC (con el de 600 rpm serían ~157 y con el de 1000 rpm ~270), así que pedir 23 cm/s pondría el 57 %
+Con el motor de 800 rpm y rueda de 6,5 cm el 100 % da ~210 cm/s con la tensión de MIC (con el de 600 rpm serían ~157 y con el de 1000 rpm ~270), así que pedir 23 cm/s pondría el 57 %
 de ciclo y el coche iría a ~90 cm/s. Los motores están desactivados por defecto (`WRO_MOTORS_ENABLED=n`); no activarlos en lazo abierto sin recalibrar ese valor.

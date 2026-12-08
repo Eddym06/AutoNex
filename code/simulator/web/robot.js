@@ -24,7 +24,7 @@
     speedTauS: 0.16, maxAccel: 180, speedGain: 0.94, pushSigns: true,
     /* Ruedas reales (los encoders miden el giro de la rueda, no el avance del suelo): diametro de cada una,
      * patinaje esporadico (rafagas en que una rueda gira de mas) y lo poco que gira una rueda contra un obstaculo. */
-    wheelDiameterL: 6.6, wheelDiameterR: 6.6, wheelSlipPerMin: 1.0, wheelSlipFactor: 1.3, wheelSlipS: 0.25, contactSlip: 0.15
+    wheelDiameterL: 6.5, wheelDiameterR: 6.5, wheelSlipPerMin: 1.0, wheelSlipFactor: 1.3, wheelSlipS: 0.25, contactSlip: 0.15
   };
 
   class Robot {
@@ -251,13 +251,13 @@
   const PROFILES = {
     /* El vehiculo del equipo (perfil provisional, ver PERFIL_PROVISIONAL.md). */
     ackermann: DEFAULT_ROBOT,
-    /* Chasis del equipo: 285 x 130 mm, batalla 184,5 mm, rueda de 66 mm. Se conserva
+    /* Chasis del equipo: 285 x 130 mm, batalla 184,5 mm, rueda de 65 mm. Se conserva
      * el voladizo trasero de 37,75 mm; los 25 mm adicionales se asignan delante. Es el mismo robot que `ackermann` en todo
      * lo demas; se separa para poder comparar y para que los planos puedan declararlo. */
     largo26: {
       motorModel: true,   /* velocidad y aceleracion salen del modelo del motor (MOTOR_RPM), ver sim.js */
       drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
-      wheelDiameterL: 6.6, wheelDiameterR: 6.6, maxSteerDeg: 40
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40
     },
     /* Chasis anterior de 17 x 13 cm con traccion diferencial: los planos y las cifras
      * historicas se dibujaron para el. */
@@ -267,7 +267,7 @@
     largo26d: {
       motorModel: true,
       drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
-      wheelDiameterL: 6.6, wheelDiameterR: 6.6, maxSteerDeg: 40,
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40,
       steerRateDegS: 420, steerDelayS: 0.02, steerDeadbandDeg: 0.5,
       tire: { mu: 0.8, wr: 0.62, kc: 8, h: 4, kz: 0.38, vMin: 6 }
     },

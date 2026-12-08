@@ -25,9 +25,9 @@ de 22 × 14 cm y batalla 14 cm. Son suposiciones editables, no medidas del robot
 - `WRO_ACKERMANN_HW_CONFIGURED` queda apagado por defecto y bloquea los GPIO de
   tracción y servo incluso si un `sdkconfig` anterior tenía motores habilitados.
   Los pines y la calibración deben verificarse antes de activar el bloqueo.
-- El P4 dispone de lectura A/B x4 por PCNT y odometría de un solo eje más IMU.
-  Valor inicial propuesto por el equipo: 440 cuentas por vuelta de salida
-  (11 pulsos por vuelta de motor por canal × 4 flancos × 10 de reducción).
+- El P4 lee el encoder por PCNT (A/B x4, o un solo canal con A = -1) y la odometría usa un solo eje más IMU.
+  Escala calibrada sobre 1 m: 412 cuentas x4 por vuelta de salida (el nominal, 440, sale de
+  11 pulsos por vuelta de motor por canal × 4 flancos × 10 de reducción).
   Se supone conexión 1:1 a las ruedas; confirmar la reducción exacta y los
   pulsos en la unidad real. La escala se cambia con
   `WRO_AXLE_ENCODER_COUNTS_PER_REV` (por vuelta del motorreductor), la pareja de

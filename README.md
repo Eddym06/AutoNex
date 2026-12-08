@@ -126,7 +126,7 @@ This is our first WRO.
 | Overall length | 260 mm | Measured |
 | Overall width | 130 mm | Measured with the car assembled; the chassis alone is 120 mm |
 | Overall height | ~80 mm | Measured |
-| Wheelbase | 163 mm | Measured; the firmware still uses 184.5 mm |
+| Wheelbase | 163 mm | Measured; the firmware now uses 163 mm |
 | Track width | Pending | Not measured yet |
 | Ground clearance | 34 mm | Measured |
 | Wheel | Ø65 × 25 mm | Bought; CAD models it at 69 × 30 mm and the firmware uses 65 mm |
@@ -314,8 +314,8 @@ A `Servo-MG90S.SLDPRT` was left in `Electronic part` and no longer matches the c
 ### 5.8 Open mechanical issues
 
 1. Front or rear bearings. The v2 manual puts them in the front knuckles and Sebastián corrects that they go in the rear drivetrain. The CAD still shows front seats, so this has to be settled before manufacturing.
-2. Wheelbase. The firmware uses 184.5 mm and the measured value is 163 mm. That is 21.5 mm, between 12 and 13 % of the wheelbase, and it affects every turn, the parking and the simulated line. It is the first value to correct.
-3. Wheel diameter. The bought wheel is 65 mm (now set in firmware) and the CAD models it at 69 mm. A 6.15 % difference in circumference goes straight into the odometry.
+2. Wheelbase. Fixed on 8 December: the firmware uses the measured 163 mm (it was 184.5 mm). The simulator profile still keeps 184.5 mm.
+3. Wheel diameter. Firmware and simulator use 65 mm, the bought wheel (the CAD models it at 69 mm). The encoder scale was calibrated with that diameter by pushing the car 1 m.
 4. Steering angle. The servo programs 62° and the firmware limits the wheel to 40°, with no measured mapping between the two.
 5. Computer model. The file is called `Esp32p4`, but the model inside is a Raspberry Pi 4B of 85 × 56 mm. It has to be renamed or replaced.
 
@@ -339,7 +339,7 @@ flowchart LR
     BUCK --> ADP["Servo adapter<br/>Waveshare (A)"]
     ADP --> SRV["SCS0009 servo"]
     H --> MOT["JGB37-520 motor"]
-    MOT --> ENC["Encoder 440 counts/rev"]
+    MOT --> ENC["Encoder 1964 counts/m"]
     ENC --> P4
     LID --> P4
     IMU --> P4
@@ -380,7 +380,7 @@ The motor uses a single DRV8871 channel. Commands go through IN1 and IN2 with PW
 
 The six-pin encoder connector is silkscreened M1, GND, C1, C2, VCC, M2. The vendor schematic does not match, so we checked it with a multimeter: M1 and M2 are the only pair with low resistance. The channels use 4.7 kΩ pull-ups to 3.3 V.
 
-At 440 counts per revolution, each count is 0.047 cm of travel. That is the resolution the odometry uses to estimate the pose between LiDAR scans.
+The encoder is read on a single channel (GPIO23): 1,964 counts per metre, measured by pushing the car 1 m, which is 0.051 cm per count. The direction comes from the motor command. That is the resolution the odometry uses to estimate the pose between LiDAR scans.
 
 ### 6.4 Steering servo
 
@@ -843,7 +843,7 @@ The rules ask for video of both challenges. This documentation describes the aut
 |---|---|
 | Total mass and split between axles | 1.5 kg limit and the MIC and Intelligent Trajectory models |
 | Centre-of-gravity height | Stability in corners and under braking |
-| Real wheelbase in the firmware | Today it uses 184.5 mm against 163 mm measured, between 12 and 13 % error |
+| Wheelbase in the simulator | The firmware now uses the measured 163 mm; the simulated profile is still 184.5 mm |
 | Real wheel diameter | 65 mm (in firmware) vs 69 mm (CAD) change the odometry by up to 6 % |
 | Real wheel angle and turning radius | The planner asks for 40° and the servo programs 62° |
 | Speed, delay and torque of the SCS0009 | Without these the Intelligent Trajectory cannot trust its line |

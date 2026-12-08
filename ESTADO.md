@@ -98,7 +98,7 @@ Todo es **solo simulación**. Con el robot real solo se probó la cámara.
 
 ## 3. Qué se hizo (esta etapa)
 
-- **Odometría** (`code/LIDAR System/main/odometry.c`): ángulos de rueda + rumbo del giroscopio → posición. Detecta patinaje, rechaza saltos imposibles, se reinicia tras un hueco de muestras (`max_gap_s` 0,5 s) y tiene autocalibración (`odom_calibrate_distance/track/balance`). Valores por defecto: rueda 5,5 cm, vía 11,5 cm, escala 1 por lado, signo +1.
+- **Odometría** (`code/LIDAR System/main/odometry.c`): ángulos de rueda + rumbo del giroscopio → posición. Detecta patinaje, rechaza saltos imposibles, se reinicia tras un hueco de muestras (`max_gap_s` 0,5 s) y tiene autocalibración (`odom_calibrate_distance/track/balance`). Valores por defecto: rueda 6,5 cm, vía 11,5 cm, escala 1 por lado, signo +1.
 - **Localizador del campo** (`arena_localizer.c`): casa el LiDAR con 8 segmentos de pared (cuadrado exterior y bloque interior) por Gauss-Newton con pesos Huber. Adquiere la pose en la sección de salida. Error medio 2,3 cm, máximo 3,5 cm.
 - **Memoria de letreros en coordenadas del campo** (`arena_signs_enabled`): reinyecta letreros ya vistos anclados a un pilar compacto del LiDAR.
 - **Compuerta de esquinas** (`arena_gates_corners`): una esquina solo empieza en una zona de esquina según la pose del campo. Arregló el sentido contrario del plano del equipo.

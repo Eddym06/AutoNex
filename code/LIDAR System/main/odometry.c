@@ -16,10 +16,9 @@ static float wrap_deg(float a)
 
 void odom_config_default(odom_config_t *cfg)
 {
-    /* Valores de partida (datos del equipo, sin confirmar): rueda de 5,5 cm y 11,5 cm entre los centros de las
-     * ruedas motrices. El encoder entrega el angulo en grados de rueda. Se confirman con
-     * odom_calibrate_* sobre el chasis real. */
-    cfg->wheel_diameter_cm = 5.5f;
+    /* Rueda del carro: 6,5 cm (con ella se calibro el encoder: 1964 cuentas por metro). La via de
+     * 11,5 cm entre ruedas motrices sigue sin confirmar. El encoder entrega el angulo en grados de rueda. */
+    cfg->wheel_diameter_cm = 6.5f;
     cfg->track_width_cm = 11.5f;
     cfg->left_scale = 1.0f;
     cfg->right_scale = 1.0f;

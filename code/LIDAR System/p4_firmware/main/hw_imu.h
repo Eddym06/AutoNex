@@ -18,6 +18,12 @@ void hw_imu_stats(uint32_t *samples, float *last_dps, uint32_t *errors);
 /* Firma de p4_hal_t.poll_gyro: grados/s, horario positivo. false si no hay muestra nueva. */
 bool hw_imu_poll_gyro(void *ctx, float *dps, uint64_t *t_us);
 
+/* El llamador indica si el carro esta quieto (motor sin orden y encoder fijo): solo entonces se
+ * vuelve a medir el sesgo del giroscopio. */
+void hw_imu_set_still(bool still);
+/* Sesgo que se esta restando ahora (grados/s, en el marco del chip). */
+float hw_imu_bias_dps(void);
+
 /* Ultimo acelerometro leido (g, en el marco del IMU). false si aun no hay. */
 bool hw_imu_accel(float a_g[3]);
 

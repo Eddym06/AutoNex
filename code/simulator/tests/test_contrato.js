@@ -64,13 +64,13 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg || ''} ${
   assert.equal(F.toJSON(F.parse(F.toJSON(empty))), F.toJSON(empty));
   assert.equal(F.parse(F.toJSON(pinned)).lot.length, 45);
 
-  /* --- Perfil medido del chasis (largo26): 285 x 130, batalla 184,5, rueda 66 --- */
+  /* --- Perfil medido del chasis (largo26): 285 x 130, batalla 184,5, rueda 65 --- */
   {
     const p = WRO.robot.PROFILES.largo26;
     assert(p, 'existe el perfil largo26');
     near(p.bodyLength, 28.5, 1e-9); near(p.bodyWidth, 13, 1e-9);
     near(p.wheelbase, 18.45, 1e-9); near(p.rearOverhang, 3.775, 1e-9);
-    near(p.wheelDiameterL, 6.6, 1e-9); near(p.maxSteerDeg, 40, 1e-9);
+    near(p.wheelDiameterL, 6.5, 1e-9); near(p.maxSteerDeg, 40, 1e-9);
     const core2 = await WRO.core.load(bytes);
     const field2 = F.randomLayout(1, { direction: 'ccw', signs: 0, parking: true, startInLot: true });
     const sim5 = new WRO.sim.Simulation(core2, { field: field2, seed: 1, robot: p });

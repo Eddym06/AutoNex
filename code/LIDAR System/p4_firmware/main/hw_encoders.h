@@ -5,17 +5,19 @@
 
 #include "wro_controller.h"
 
-/* Encoder A/B del eje motriz comun, lectura en cuadratura x4. */
+/* Encoder del eje motriz comun: cuadratura x4 con A y B, o un solo canal en B (x2) con A = -1. */
 void hw_encoders_init(void);
 bool hw_encoders_ready(void);
 
-/* Compatibilidad: el sentido lo determina la cuadratura. */
+/* Sentido ordenado al motor (+ avance, - reversa, 0 conserva). Necesario con un solo canal. */
 void hw_encoders_set_direction(int left_dir, int right_dir);
 
 /* Entrega el angulo acumulado del eje al controlador cuando esta calibrado. */
 void hw_encoders_feed(wro_controller_t *c, uint64_t t_us);
 
-/* Cuentas x4 acumuladas del eje (positivo = avance). false si el encoder no esta listo. */
+/* Cuentas acumuladas del eje (positivo = avance). false si el encoder no esta listo. */
+/* Cuentas por vuelta del eje del reductor segun los canales usados. */
+int hw_encoders_counts_per_rev(void);
 bool hw_encoders_counts(int32_t *counts);
 
 /* Diagnostico: posicion con signo de cada rueda (metros). */
