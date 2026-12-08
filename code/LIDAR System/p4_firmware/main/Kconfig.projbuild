@@ -260,8 +260,22 @@ menu "WRO - pines y hardware del P4"
         int "MPU-6050: signo del giro (-1 si el eje Z mira hacia arriba, para dar horario positivo)"
         default -1
 
+    config WRO_TOF_SDA_GPIO
+        int "ToF: SDA de su propio bus I2C (-1 = compartir el bus del IMU)"
+        default 5
+
+    config WRO_TOF_SCL_GPIO
+        int "ToF: SCL de su propio bus I2C (-1 = compartir el bus del IMU)"
+        default 6
+
+    config WRO_TOF_OFFSET_MM
+        int "ToF: correccion que se suma a la lectura (mm)"
+        default 0
+        help
+            Comprobado el 7 dic: objeto a 127 mm con cinta, el VL53L0X marco 125 y 128 mm. No hace falta corregir.
+
     config WRO_TOF_ADDR
-        hex "ToF VL53L0X/L1X: direccion I2C (mismo bus que el IMU)"
+        hex "ToF VL53L0X/L1X: direccion I2C"
         range 0x08 0x77
         default 0x29
         help

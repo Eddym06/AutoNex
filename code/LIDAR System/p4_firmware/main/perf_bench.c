@@ -143,7 +143,7 @@ static void bench_park(void)
     park_params_t p;
     park_params_default(&p, 13.0f, 26.0f, 3.775f);
     p.margin_cm = 1.5f;
-    const park_ackermann_config_t cfg = {18.45f, 40.0f, 3.5f, 1};
+    const park_ackermann_config_t cfg = {16.3f, 40.0f, 3.5f, 1};
     const park_pose_t poses[4] = {{25, 30, 5}, {-30, 45, 0}, {0, 28, 35}, {20, 30, 20}};
     for (int i = 0; i < 4; ++i) {
         const uint32_t t0 = US();

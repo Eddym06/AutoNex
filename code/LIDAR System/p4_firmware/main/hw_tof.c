@@ -301,6 +301,29 @@ static esp_err_t l0_sample(uint16_t *mm, bool *valid)
     return ESP_OK;
 }
 
+/* ---- Bus -------------------------------------------------------------------- */
+
+/* Bus propio en I2C_NUM_1 (el del IMU es I2C_NUM_0); sin pines propios, comparte el del IMU. */
+static i2c_master_bus_handle_t tof_bus(void)
+{
+    if (CONFIG_WRO_TOF_SDA_GPIO < 0 || CONFIG_WRO_TOF_SCL_GPIO < 0) return hw_imu_i2c_bus();
+    static i2c_master_bus_handle_t bus;
+    if (bus) return bus;
+    const i2c_master_bus_config_t cfg = {
+        .i2c_port = I2C_NUM_1,
+        .sda_io_num = CONFIG_WRO_TOF_SDA_GPIO,
+        .scl_io_num = CONFIG_WRO_TOF_SCL_GPIO,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
+    };
+    if (i2c_new_master_bus(&cfg, &bus) != ESP_OK) {
+        ESP_LOGE(TAG, "bus I2C del ToF no disponible");
+        bus = NULL;
+    }
+    return bus;
+}
+
 /* ---- Arranque y direccion --------------------------------------------------- */
 
 static void drop_device(void)
@@ -339,7 +362,7 @@ static esp_err_t set_address(tof_chip_t chip, uint8_t addr)
 
 static bool start_sensor(bool verbose)
 {
-    i2c_master_bus_handle_t bus = hw_imu_i2c_bus();
+    i2c_master_bus_handle_t bus = tof_bus();
     if (!bus) return false;
     const uint8_t want = CONFIG_WRO_TOF_ADDR;
 
@@ -376,7 +399,7 @@ static bool start_sensor(bool verbose)
     }
     s_sample_us = (uint64_t)esp_timer_get_time();
     ESP_LOGI(TAG, "VL53L%dX listo en 0x%02X (SDA %d, SCL %d)", s_chip == TOF_L0X ? 0 : 1, want,
-             CONFIG_WRO_IMU_SDA_GPIO, CONFIG_WRO_IMU_SCL_GPIO);
+             CONFIG_WRO_TOF_SDA_GPIO, CONFIG_WRO_TOF_SCL_GPIO);
     return true;
 }
 
@@ -386,6 +409,9 @@ void hw_tof_init(void)
         ESP_LOGE(TAG, "la direccion 0x%02X es la del IMU: cambia WRO_TOF_ADDR", CONFIG_WRO_TOF_ADDR);
         return;
     }
+    i2c_master_bus_handle_t bus = tof_bus();
+    for (uint8_t a = 0x08; bus && a < 0x78; ++a)   /* diagnostico: que hay en el bus del ToF */
+        if (i2c_master_probe(bus, a, 20) == ESP_OK) ESP_LOGI(TAG, "I2C del ToF: responde 0x%02X", a);
     s_running = start_sensor(true);
     s_next_retry_us = (uint64_t)esp_timer_get_time() + RETRY_US;
 }
@@ -418,7 +444,7 @@ void hw_tof_poll(void)
     } else if (now - s_sample_us > STALE_US) {
         /* Sin muestras: caida de alimentacion o bus trabado. Se libera el bus y se reintenta. */
         ESP_LOGW(TAG, "sin muestras (%s): reiniciando el sensor", esp_err_to_name(err));
-        i2c_master_bus_reset(hw_imu_i2c_bus());
+        i2c_master_bus_reset(tof_bus());
         s_running = false;
         s_next_retry_us = now;
     }
@@ -427,6 +453,7 @@ void hw_tof_poll(void)
 bool hw_tof_distance_mm(uint16_t *mm)
 {
     if (!s_running || !s_mm_us || (uint64_t)esp_timer_get_time() - s_mm_us > FRESH_US) return false;
-    *mm = s_mm;
+    const int corr = (int)s_mm + CONFIG_WRO_TOF_OFFSET_MM;
+    *mm = (uint16_t)(corr > 0 ? corr : 0);
     return true;
 }

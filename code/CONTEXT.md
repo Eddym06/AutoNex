@@ -73,7 +73,7 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
   - Contains `FIELDS[]` (`~170+` parameters via `CF_FIELD`) and `wro_controller_config_set/format/parse_text()`.
   - **Hot-path warning**: Runs inside 1 ms loop; heavy work (`it_plan_step`, `park_ackermann_plan`) must run in `it_worker_task` (`*_external_worker = true`) on P4.
 - `local_obstacle_map.c` / `.h`: `160×160` grid @ `2.5 cm` (`4×4 m`), Bresenham raycast, up to `12` camera objects, 343-path 3-arc lattice (`3 × 20 cm`), 3-layer hysteresis.
-  - **Note**: `LOCAL_WHEELBASE_CM` (`14.0f`) in `local_obstacle_map.h` is a legacy default; `it_plan.c` uses `18.45f` (to be updated to `16.3f`).
+  - **Note**: `LOCAL_WHEELBASE_CM` in `local_obstacle_map.h` and `it_plan.c` both use the measured `16.3f`.
 - `arena_localizer.c` / `park_localize.c`: Gauss-Newton + Huber point-to-wall fitting against 8 arena walls (rejects jumps `> 30 cm` or `> 8°`).
 - `odometry.c`: Wheel angle + gyro yaw fusion, slip detection, resets on `> 0.5 s` gap, rejects `> 300 cm/s`.
 - `it_plan.c`: Minimum-lap-time trajectory optimizer + 50 Hz pure-pursuit/curvature-FF tracker. Uses `256` stations, sliced into `it_step_evals` chunks.

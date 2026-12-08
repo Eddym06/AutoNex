@@ -84,7 +84,7 @@ void it_config_default(it_config_t *c)
     if (!c) return;
     memset(c, 0, sizeof(*c));
     c->outer_half_cm = 150.0f; c->inner_half_cm = 50.0f; c->corner_radius_cm = 40.0f;
-    c->wheelbase_cm = 18.45f; c->half_width_cm = 6.5f; c->front_ext_cm = 22.2f; c->rear_ext_cm = 3.8f;
+    c->wheelbase_cm = 16.3f; c->half_width_cm = 6.5f; c->front_ext_cm = 22.2f; c->rear_ext_cm = 3.8f;
     c->steer_max_deg = 40.0f; c->steer_rate_dps = 420.0f; c->lag_s = 0.09f; c->steer_use = IT_STEER_USE_DEFAULT; c->rate_use = 0.45f; c->ctrl_mode = 0; c->k_psi = 0.6f; c->k_e = 2.0f;
     c->mu = 0.8f; c->rear_weight = 0.62f; c->cg_height_cm = 4.0f;
     c->grip = 0.7f; c->safety = 0.85f; c->a_motor_cm_s2 = 350.0f;

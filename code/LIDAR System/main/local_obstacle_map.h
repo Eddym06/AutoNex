@@ -14,19 +14,19 @@
 #define LOCAL_MAP_MAX_POINTS 512
 #define LOCAL_MAP_MAX_CAMERA_OBJECTS 12
 #define LOCAL_SENSOR_SYNC_MAX_AGE_US 150000u
-/* Montaje de los sensores respecto al EJE de las ruedas motrices. Provisional: el equipo
- * todavia no los ha montado; hay que medirlos. */
-#define LOCAL_LIDAR_FORWARD_CM 10.0f
+/* Montaje de los sensores respecto al EJE de las ruedas motrices. LiDAR medido el 7 dic: 22,8 cm
+ * detras del frente (frente a 22,2 cm del eje). La camara sigue sin medir. */
+#define LOCAL_LIDAR_FORWARD_CM -0.6f
 #define LOCAL_CAMERA_FORWARD_CM 13.0f
 
 /* Geometria del chasis y del volante. Son los VALORES POR DEFECTO de
  * local_planner_config_t: hay que medirlos en el carrito real y ajustarlos en la
  * configuracion (un solo sitio), no recompilar. */
-#define LOCAL_CHASSIS_WIDTH_CM 14.0f
-#define LOCAL_CHASSIS_LENGTH_CM 22.0f
-#define LOCAL_CHASSIS_REAR_CM 4.0f
-/* Ackermann: curvatura = tan(ángulo efectivo) / batalla. Valores provisionales. */
-#define LOCAL_WHEELBASE_CM 14.0f
+#define LOCAL_CHASSIS_WIDTH_CM 13.0f
+#define LOCAL_CHASSIS_LENGTH_CM 26.0f
+#define LOCAL_CHASSIS_REAR_CM 3.8f
+/* Ackermann: curvatura = tan(ángulo efectivo) / batalla (entre ejes del carro real). */
+#define LOCAL_WHEELBASE_CM 16.3f
 #define LOCAL_STEER_NUDGE_DEG 4.0f
 #define LOCAL_STEER_SOFT_DEG 14.0f
 #define LOCAL_STEER_HARD_DEG 40.0f

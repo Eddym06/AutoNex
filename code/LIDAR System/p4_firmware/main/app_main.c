@@ -50,6 +50,14 @@ static const char *TAG = "prueba1";
 #define REVERSE_TRIG_CM    45.0f    /* a menos de 45 cm al frente, mete reversa */
 #define REAR_CLEAR_CM      20.0f    /* margen minimo trasero al retroceder */
 
+/* Distancia del centro del LiDAR a cada borde del carro (cm), medida el 7 dic en los cuatro
+ * lados con objetos a 12,7 cm del borde del chasis (25,8 x 11,8 cm). */
+#define LIDAR_TO_FRONT_CM  22.8f
+#define LIDAR_TO_RIGHT_CM   5.2f
+#define LIDAR_TO_LEFT_CM    6.6f
+#define LIDAR_TO_REAR_CM    3.0f
+#define BODY_MARGIN_CM      1.0f    /* pegado al borde = piezas del propio carro */
+
 /* Velocidades de bring-up: el motor de este chasis no se sostiene por debajo
  * de ~80 % de duty (probo 37 % y 59 %: se clava). Se deja casi a plena marcha. */
 #define CRUISE_SPEED_CM_S  125.0f
@@ -89,6 +97,16 @@ static void init_nvs(void)
     ESP_ERROR_CHECK(err);
 }
 
+/* Cuanto del rayo del LiDAR queda dentro del propio carro, segun el angulo. */
+static float body_edge_cm(float angle_deg)
+{
+    const float a = angle_deg * (float)M_PI / 180.0f;
+    const float f = cosf(a), r = sinf(a);
+    const float t_long = fabsf(f) > 1e-3f ? (f > 0.0f ? LIDAR_TO_FRONT_CM : LIDAR_TO_REAR_CM) / fabsf(f) : 1e6f;
+    const float t_lat = fabsf(r) > 1e-3f ? (r > 0.0f ? LIDAR_TO_RIGHT_CM : LIDAR_TO_LEFT_CM) / fabsf(r) : 1e6f;
+    return fminf(t_long, t_lat);
+}
+
 /* Calcula la distancia minima por sectores en el marco del robot:
  * 0 deg = frente, positivo = derecha, negativo = izquierda. */
 static void analyze_scan(const local_lidar_point_t *pts, size_t n, sector_dist_t *out)
@@ -102,10 +120,15 @@ static void analyze_scan(const local_lidar_point_t *pts, size_t n, sector_dist_t
 
     for (size_t i = 0; i < n; ++i) {
         if (!pts[i].valid) continue;
-        const float d = pts[i].distance_cm;
-        if (d < MIN_VALID_CM || d > MAX_VALID_CM) continue;
+        const float raw_cm = pts[i].distance_cm;
+        if (raw_cm < MIN_VALID_CM || raw_cm > MAX_VALID_CM) continue;
 
         const float a = pts[i].angle_deg;
+        /* Distancia libre desde el borde del carro; lo que cae dentro es el propio carro. */
+        const float d = raw_cm - body_edge_cm(a);
+        if (d <= BODY_MARGIN_CM) continue;
+        /* Pieza fina fija del carro en el borde izquierdo (~11 cm a -39 grados). */
+        if (a >= -45.0f && a <= -33.0f && raw_cm <= 12.5f) continue;
         if (a >= -28.0f && a <= 28.0f) {
             if (d < out->front_cm) out->front_cm = d;
         }
