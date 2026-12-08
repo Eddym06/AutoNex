@@ -251,12 +251,12 @@
   const PROFILES = {
     /* El vehiculo del equipo (perfil provisional, ver PERFIL_PROVISIONAL.md). */
     ackermann: DEFAULT_ROBOT,
-    /* Chasis del equipo: 285 x 130 mm, batalla 184,5 mm, rueda de 65 mm. Se conserva
-     * el voladizo trasero de 37,75 mm; los 25 mm adicionales se asignan delante. Es el mismo robot que `ackermann` en todo
+    /* Chasis del equipo (medido): 260 x 130 mm, batalla 163 mm, voladizo trasero 38 mm, rueda de 65 mm. Se conserva
+     * ya no hay 25 mm supuestos delante: el largo es el medido. Es el mismo robot que `ackermann` en todo
      * lo demas; se separa para poder comparar y para que los planos puedan declararlo. */
     largo26: {
       motorModel: true,   /* velocidad y aceleracion salen del modelo del motor (MOTOR_RPM), ver sim.js */
-      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
+      drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.8,
       wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40
     },
     /* Chasis anterior de 17 x 13 cm con traccion diferencial: los planos y las cifras
@@ -266,7 +266,7 @@
      * trasero). TODO provisional: mu, reparto de peso y rigidez de curva se miden con el chasis montado (ver MEDICION_*). */
     largo26d: {
       motorModel: true,
-      drive: 'bicycle', wheelbase: 18.45, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 3.775,
+      drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.8,
       wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40,
       steerRateDegS: 420, steerDelayS: 0.02, steerDeadbandDeg: 0.5,
       tire: { mu: 0.8, wr: 0.62, kc: 8, h: 4, kz: 0.38, vMin: 6 }

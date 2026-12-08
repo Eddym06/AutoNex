@@ -6,14 +6,14 @@ vehículo montado; no usar para habilitar la tracción física.
 
 ## Chasis medido (perfil `largo26`)
 
-Medidas dadas por el equipo: **285 × 130 mm**, batalla **184,5 mm**, rueda Ø**65 mm**.
-Con eso el cajón del reglamento mide **20 × 42,75 cm** (1,5 × el largo). Se conserva el voladizo trasero en **37,75 mm**; se supone que los 25 mm añadidos están delante. Está en `web/robot.js` como `PROFILES.largo26`:
+Medidas reales del carro (commit `d9fdce6`, 8 dic 2026): **260 × 130 mm**, batalla **163 mm**, voladizo trasero **38 mm**, rueda Ø**65 mm**.
+Con eso el cajón del reglamento mide **20 × 39 cm** (1,5 × el largo). Ya no hay 25 mm supuestos delante: antes el perfil usaba 285 mm y batalla 184,5 mm (suposición, ver más abajo). Está en `web/robot.js` como `PROFILES.largo26` y `largo26d`:
 
 ```js
 new WRO.sim.Simulation(core, { field, robot: WRO.robot.PROFILES.largo26 })
 ```
 
-Comparación del 20 nov 2026 con `largo26d`, costes P4, sin IT ni letreros, semillas 1 y 2 en ambos sentidos: salida de 260 mm: 4–8 cambios de sentido y 13,1–16,1 s; salida de 285 mm: 3 cambios y 9,6 s en las cuatro pruebas. Entrada en ronda: con 260 mm se completaron tres de cuatro (4–10 cambios, 17,7–31,7 s); una terminó por contacto con limitador. Con 285 mm se completaron cuatro de cuatro (4–6 cambios, 19,5–20,9 s), sin contactos. Se miden fases PARK_EXIT y PARKING; el cajón crece de 39 a 42,75 cm. La muestra es pequeña y el voladizo es supuesto.
+> Histórico (perfil de 285 mm y batalla 184,5 mm, ya reemplazado): comparación del 20 nov 2026 con `largo26d`, costes P4, sin IT ni letreros, semillas 1 y 2 en ambos sentidos: salida de 260 mm: 4–8 cambios de sentido y 13,1–16,1 s; salida de 285 mm: 3 cambios y 9,6 s en las cuatro pruebas. Entrada en ronda: con 260 mm se completaron tres de cuatro (4–10 cambios, 17,7–31,7 s); una terminó por contacto con limitador. Con 285 mm se completaron cuatro de cuatro (4–6 cambios, 19,5–20,9 s), sin contactos. Se miden fases PARK_EXIT y PARKING; el cajón crece de 39 a 42,75 cm. La muestra es pequeña y el voladizo es supuesto.
 
 Comparación controlada con cajón fijo de 390 mm (mismas cuatro semillas/sentidos, `largo26d`, sin IT ni letreros): para 260 mm salida 4–8 cambios y 13,1–16,1 s; entrada 3/4 completas, 4–10 cambios y 17,7–31,7 s, una con contacto. Para 285 mm salida 5 cambios y 10,5 s en las cuatro pruebas; entrada 4/4 completas sin contactos, 5–9 cambios y 21,8–50,4 s. El cajón fijo no representa el que corresponde proporcionalmente al carro de 285 mm; se usa para aislar el efecto del largo.
 

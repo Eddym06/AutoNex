@@ -214,3 +214,14 @@ El 90 % del barrido era la rejilla de 343 rutas (7^3) del planificador reactivo:
 
 La orden llega `cmdDelayMs` (12) + el coste del barrido despues de recibir el barrido. El primer barrido (0,84 s) no se aplica: el P4 procesa barridos antes de pulsar el boton de salida.
 Con esos costes, 48 rondas (5 letreros): 89,3 s (vuelta 1 22,1 s, vuelta 2 10,4 s), 61,38 puntos; ideal: 89,1 s, 61,69. Con 85 ms de retardo tambien en el parqueo (error, pues alli el barrido cuesta 37 ms) salian 9 rondas con `limiter`: el parqueo es sensible al retardo de la orden.
+
+## Medidas del carro (8 dic 2026)
+
+| Dato | Valor | Estado |
+|---|---|---|
+| Largo × ancho | 26 × 13 cm | [medido] |
+| Entre ejes | 16,3 cm | [medido] |
+| Voladizo trasero | 3,8 cm | [medido] |
+| LiDAR respecto al eje | -0,6 cm; desfase -4° | [medido] |
+
+Aplicadas en el firmware (`it_plan.c`, `local_obstacle_map.h`) y en el simulador (`web/robot.js`).

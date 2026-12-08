@@ -40,7 +40,7 @@ CHASSIS_LENGTH_CM = 12.0
 CHASSIS_CENTER_CM = 6.0
 HALF_WIDTH_CM = CHASSIS_WIDTH_CM / 2.0
 HALF_LENGTH_CM = CHASSIS_LENGTH_CM / 2.0
-WHEELBASE_CM = 12.0
+WHEELBASE_CM = 16.3
 SAFETY_MARGIN_CM = 4.5
 
 LIDAR_RAYS = 400
@@ -66,7 +66,7 @@ CODE = {name: i for i, name in enumerate(ACTIONS)}
 
 
 def curvature(steer_deg):
-    """Curvatura de una bicicleta de batalla 12 cm (espejo del simulador)."""
+    """Curvatura de una bicicleta de batalla 16,3 cm (espejo del simulador)."""
     return math.tan(steer_deg * DEG) / WHEELBASE_CM
 
 

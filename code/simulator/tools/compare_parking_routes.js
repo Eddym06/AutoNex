@@ -14,14 +14,14 @@ function plan(p,length){const r=spawnSync(native,[p.u,p.w,p.theta,length,1].map(
 function countRev(arcs){let prev=1,n=0;for(const [d] of arcs){if(d!==prev)n++;prev=d;}return n;}
 const {observedGrid,observedCollision,boxDistance}=require('./parking_cloud_collision.js');
 function ideal(planResult,start,f,field,grid){let p={...start},hits=0,mapHits=0,minClear=Infinity;const car=new W.robot.Robot(W.robot.PROFILES.largo26);const obstacles=field.walls.concat(field.lot.limiters,field.signs);
- for(const [direction,steer] of planResult.arcs)for(let j=0;j<6;j++){const ds=direction*3.5/6,k=Math.tan(steer*40*Math.PI/180)/18.45,dt=ds*k,mid=p.theta*Math.PI/180+dt/2;p.u+=ds*Math.cos(mid);p.w+=ds*Math.sin(mid);p.theta=wrap(p.theta+dt*180/Math.PI);const box=car.body(worldPose(p,f));const clearance=Math.min(...obstacles.map(b=>boxDistance(box,b)));minClear=Math.min(minClear,clearance);if(clearance<=0)hits++;if(observedCollision(box,grid))mapHits++;}
+ for(const [direction,steer] of planResult.arcs)for(let j=0;j<6;j++){const ds=direction*3.5/6,k=Math.tan(steer*40*Math.PI/180)/16.3,dt=ds*k,mid=p.theta*Math.PI/180+dt/2;p.u+=ds*Math.cos(mid);p.w+=ds*Math.sin(mid);p.theta=wrap(p.theta+dt*180/Math.PI);const box=car.body(worldPose(p,f));const clearance=Math.min(...obstacles.map(b=>boxDistance(box,b)));minClear=Math.min(minClear,clearance);if(clearance<=0)hits++;if(observedCollision(box,grid))mapHits++;}
  return {overlapSamples:hits,observedObstacleSamples:mapHits,minTrueClearanceCm:+minClear.toFixed(3),final:worldPose(p,f)};}
 function goal(p,field){const car=new W.robot.Robot(W.robot.PROFILES.largo26),box=car.body(p),corners=W.geometry.corners(box),lot=field.lot;const heading=field.direction==='ccw'?90:-90;return corners.every(([x,z])=>x>lot.a0+.5&&x<lot.a1-.5&&z>lot.wallCoord+.5&&z<lot.innerCoord-.5)&&Math.abs(wrap(p.yaw*180/Math.PI-heading))<=10;}
 function dynamic(planResult,start,f,field,feedback=false){const car=new W.robot.Robot(W.robot.PROFILES.largo26);car.reset(worldPose(start,f));const det=f.u[0]*f.w[1]-f.u[1]*f.w[0],solids=field.walls.concat(field.lot.limiters,field.signs),speeds=[];let ticks=0,collision=null;
  function step(steer,speed){car.cmd={steer,speed};const events=car.step(.01,{solids,signs:[]});speeds.push(car.v);ticks++;const hit=events.find(e=>e.kind==='wall'||e.kind==='limiter');if(hit)collision=hit.kind;}
  const segments=[];for(const [dir,s] of planResult.arcs){const last=segments.at(-1);if(last&&last.dir===dir&&last.s===s)last.length+=3.5;else segments.push({dir,s,length:3.5});}
  let reference={...start};
- function advance(p,dir,s,length){const ds=dir*length,k=Math.tan(s*40*Math.PI/180)/18.45,dt=ds*k,mid=p.theta*Math.PI/180+dt/2;return {u:p.u+ds*Math.cos(mid),w:p.w+ds*Math.sin(mid),theta:wrap(p.theta+dt*180/Math.PI)};}
+ function advance(p,dir,s,length){const ds=dir*length,k=Math.tan(s*40*Math.PI/180)/16.3,dt=ds*k,mid=p.theta*Math.PI/180+dt/2;return {u:p.u+ds*Math.cos(mid),w:p.w+ds*Math.sin(mid),theta:wrap(p.theta+dt*180/Math.PI)};}
  for(const {dir,s,length} of segments){const target=-det*s*40;
   let wait=0;while((Math.abs(car.steer-target)>1||Math.abs(car.v)>.2)&&wait++<150&&!collision)step(target,0);
   const startDistance=car.travelled;let run=0;
@@ -57,7 +57,7 @@ for(const file of files){const d=JSON.parse(fs.readFileSync(file,'utf8'));
  const prefixPath=path.join(os.tmpdir(),`autonex-route-prefix-${process.pid}.json`);fs.writeFileSync(prefixPath,JSON.stringify({...d,scans:prefix}));
  const r=spawnSync('python',[path.join(__dirname,'segment_parking_cloud.py'),prefixPath],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr);const h=JSON.parse(r.stdout);
  if(h.status!=='hipotesis_no_confirmada'){console.log(JSON.stringify({file:path.basename(file),status:h.status,selected_scan_s:+selected.t.toFixed(2),prefix_scans:prefix.length,skipped:'hipotesis no apta para experimento'}));continue;}
- const field=W.field.randomLayout(d.seed,{direction:d.direction,signs:0,parking:true,startInLot:false,startOnTrack:false});W.field.fitToRobot(field,{length:26,rear:3.775});
+ const field=W.field.randomLayout(d.seed,{direction:d.direction,signs:0,parking:true,startInLot:false,startOnTrack:false});W.field.fitToRobot(field,{length:26,rear:3.8});
  if(d.distractor)field.walls.push({x:(field.lot.a0+field.lot.a1)/2-(d.direction==='ccw'?1:-1)*(field.lot.length/2+1+41),z:field.lot.wallCoord+25,w:2,d:20,rot:0,h:10,kind:'magenta'});
  const center=[(h.markers[0].wall_end[0]+h.markers[1].wall_end[0])/2,(h.markers[0].wall_end[1]+h.markers[1].wall_end[1])/2],n=h.wall.normal;
  let u=[-n[1],n[0]],nominal=d.direction==='ccw'?[1,0]:[-1,0];if(dot(u,nominal)<0)u=u.map(x=>-x);

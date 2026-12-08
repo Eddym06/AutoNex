@@ -126,7 +126,7 @@ This is our first WRO.
 | Overall length | 260 mm | Measured |
 | Overall width | 130 mm | Measured with the car assembled; the chassis alone is 120 mm |
 | Overall height | ~80 mm | Measured |
-| Wheelbase | 163 mm | Measured; the firmware now uses 163 mm |
+| Wheelbase | 163 mm | Measured; firmware and simulator now use 163 mm (8 Dec 2026) |
 | Track width | Pending | Not measured yet |
 | Ground clearance | 34 mm | Measured |
 | Wheel | Ø65 × 25 mm | Bought; CAD models it at 69 × 30 mm and the firmware uses 65 mm |
@@ -314,7 +314,7 @@ A `Servo-MG90S.SLDPRT` was left in `Electronic part` and no longer matches the c
 ### 5.8 Open mechanical issues
 
 1. Front or rear bearings. The v2 manual puts them in the front knuckles and Sebastián corrects that they go in the rear drivetrain. The CAD still shows front seats, so this has to be settled before manufacturing.
-2. Wheelbase. Fixed on 8 December: the firmware uses the measured 163 mm (it was 184.5 mm). The simulator profile still keeps 184.5 mm.
+2. Wheelbase. Fixed on 8 Dec 2026: the firmware (`it_plan.c`, `local_obstacle_map.h`) and the simulator use the measured 163 mm (it was 184.5 mm, a 12-13 % error). Parameters tuned with the old wheelbase still need a review.
 3. Wheel diameter. Firmware and simulator use 65 mm, the bought wheel (the CAD models it at 69 mm). The encoder scale was calibrated with that diameter by pushing the car 1 m.
 4. Steering angle. The servo programs 62° and the firmware limits the wheel to 40°, with no measured mapping between the two.
 5. Computer model. The file is called `Esp32p4`, but the model inside is a Raspberry Pi 4B of 85 × 56 mm. It has to be renamed or replaced.
@@ -843,7 +843,7 @@ The rules ask for video of both challenges. This documentation describes the aut
 |---|---|
 | Total mass and split between axles | 1.5 kg limit and the MIC and Intelligent Trajectory models |
 | Centre-of-gravity height | Stability in corners and under braking |
-| Wheelbase in the simulator | The firmware now uses the measured 163 mm; the simulated profile is still 184.5 mm |
+| Real wheelbase in the firmware | Fixed on 8 Dec 2026: it uses the measured 163 mm |
 | Real wheel diameter | 65 mm (in firmware) vs 69 mm (CAD) change the odometry by up to 6 % |
 | Real wheel angle and turning radius | The planner asks for 40° and the servo programs 62° |
 | Speed, delay and torque of the SCS0009 | Without these the Intelligent Trajectory cannot trust its line |

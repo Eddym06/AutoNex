@@ -5,7 +5,7 @@ import numpy as np
 from numba import njit
 
 G = 981.0
-DEF = dict(outer=150.0, inner=50.0, rc=40.0, wb=18.45, hw=6.5, front=22.225, rear=3.775, steer_max=40.0, steer_rate=420.0,
+DEF = dict(outer=150.0, inner=50.0, rc=40.0, wb=16.3, hw=6.5, front=22.2, rear=3.8, steer_max=40.0, steer_rate=420.0,
            steer_use=0.72, rate_use=0.45, mu=0.8, rear_w=0.62, cg=4.0, grip=0.7, safety=0.85, a_motor=350.0, vmax=150.0, vmin=15.0,
            wall_m=1.0, obs_m=1.0, obs_half=3.5, pose_err=0.8, track_err=14.0, curtain=100.0, side_red=1, side_green=-1, station=5.0, motor_slope=0.0)
 

@@ -126,7 +126,7 @@ Es nuestra primera WRO.
 | Largo total | 260 mm | Medido |
 | Ancho total | 130 mm | Medido con el coche armado; el chasis solo mide 120 mm |
 | Alto total | ~80 mm | Medido |
-| Batalla | 163 mm | Medido; el firmware ya usa 163 mm |
+| Batalla | 163 mm | Medido; el firmware y el simulador ya usan 163 mm (8 dic 2026) |
 | Vía | Pendiente | Falta medirla |
 | Luz al suelo | 34 mm | Medido |
 | Rueda | Ø65 × 25 mm | Comprada; el CAD la modela en 69 × 30 mm y el firmware usa 65 mm |
@@ -314,7 +314,7 @@ En `Electronic part` quedó un `Servo-MG90S.SLDPRT` que ya no corresponde al coc
 ### 5.8 Problemas abiertos de mecánica
 
 1. Rodamientos delanteros o traseros. El manual de v2 los ubica en las manguetas delanteras y Sebastián corrige que van en el tren trasero. El CAD todavía muestra asientos delanteros, así que hay que resolverlo antes de fabricar.
-2. Batalla. Resuelto el 8 de diciembre: el firmware usa 163 mm, la medida real (antes 184,5 mm). El perfil del simulador todavía conserva 184,5 mm.
+2. Batalla. Resuelto el 8 dic 2026: el firmware (`it_plan.c`, `local_obstacle_map.h`) y el simulador usan los 163 mm medidos (antes 184,5 mm, un 12-13 % de error). Falta repasar los parámetros que se ajustaron con la batalla vieja.
 3. Diámetro de rueda. El firmware y el simulador usan 65 mm, la rueda comprada (el CAD la modela en 69 mm). La escala del encoder se calibró con ese diámetro empujando el carro 1 m.
 4. Ángulo de dirección. El servo programa 62° y el firmware limita la rueda a 40°, sin un mapeo medido entre los dos.
 5. Modelo del computador. El archivo se llama `Esp32p4`, pero el modelo de dentro es una Raspberry Pi 4B de 85 × 56 mm. Hay que renombrarlo o sustituirlo.
@@ -843,7 +843,7 @@ El reglamento pide video de las dos pruebas. Esta documentación describe la con
 |---|---|
 | Masa total y reparto entre ejes | Límite de 1,5 kg y modelo de MIC y de la Trayectoria Inteligente |
 | Altura del centro de gravedad | Estabilidad en curva y frenada |
-| Batalla en el simulador | El firmware ya usa los 163 mm medidos; el perfil simulado sigue en 184,5 mm |
+| Batalla real en el firmware | Resuelto el 8 dic 2026: usa 163 mm medidos |
 | Diámetro real de rueda | 65 mm (en firmware) contra 69 mm (CAD) cambian la odometría hasta un 6 % |
 | Ángulo real de rueda y radio de giro | El planificador pide 40° y el servo programa 62° |
 | Velocidad, retardo y par del SCS0009 | Sin esto la Trayectoria Inteligente no puede confiar en su línea |
