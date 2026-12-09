@@ -116,7 +116,7 @@ CSV completos en [`datos/`](datos/).
 | LiDAR | desfase -4°, derecha positiva; a 22,8 cm del frente, 5,2 cm del borde derecho, 6,6 cm del izquierdo y 3,0 cm de atrás |
 | ToF (SDA 5, SCL 6) | 125 y 128 mm para 127 mm reales; sin corrección |
 | Giroscopio | signo +1 (IMU boca abajo); deriva en reposo 0,8°/min; giro de 90° leyó +95,6° |
-| Volante | +25° va a la derecha; el ángulo real de las ruedas **no está medido** |
+| Volante | positivo va a la derecha; 32° izquierda, 34° derecha (ver sección 11) |
 
 ### Sin probar todavía
 
@@ -159,3 +159,17 @@ Sacado de las corridas grabadas (`datos/pista/descarga2*`), **no medido con un c
 
 Nota: si el P4 deja de enviar por USB tras correr sin cable, la grabadora se puede leer por JTAG
 sin reiniciarlo (OpenOCD `board/esp32p4-builtin.cfg`; símbolo `s_rec`, 532 bytes por barrido).
+
+## 11. Calibración oficial del volante (sustituye al centro 372 de la sección 9)
+
+| | Posición del servo | Ángulo de rueda | Donde llega con motor, en vacío |
+|---|---|---|---|
+| Izquierda | 330 | 32° | 336 |
+| Centro | 384 | 0° | 381 a 385 |
+| Derecha | 432 | 34° | 424 a 426 |
+
+- Medido a mano con torque apagado: ruedas rectas 384 (holgura 377 a 388); 30° de rueda en 333
+  (izquierda) y 426 (derecha). Los 32° y 34° se ampliaron desde ahí, sin medirlos en la rueda.
+- Los valores están en `p4_firmware/main/steering_cal.h`.
+- **Sin probar en recta.** Se reporta un detalle mecánico que jala a la izquierda, pero la sección 9
+  registró lo contrario: con centro 380 el carro tiraba a la derecha. Comprobarlo antes de correr.

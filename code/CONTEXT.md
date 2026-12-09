@@ -38,7 +38,7 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
 |---|---|---|
 | **Motor DRV8871** | `IN1=32`, `IN2=33`, `EN=-1` | `LEDC` 5 kHz PWM (`hw_motors.c`), single Ackermann channel (`ch < 2`). Safe-boot pulldown at startup. |
 | **Axle Encoder** | `B=23` (`A=-1`) | Single channel, `PCNT` counts both edges (`hw_encoders.c`); direction comes from the motor command. `1964` counts/m measured (`COUNTS_PER_REV=412`, x4 equivalent), bevel `18:35` (`1.944:1`), wheel `65 mm`. Controller odometry stays off (`WRO_AXLE_ENCODER_CALIBRATED=n`). |
-| **Servo SCS0009** | `TX=21`, `RX=20` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Calibrated pos: `LEFT=349`, `CENTER=380`, `RIGHT=408` (requires measured `LEFT/RIGHT_DEG` for full traction unlock). |
+| **Servo SCS0009** | `TX=20`, `RX=21` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Official calibration (`p4_firmware/main/steering_cal.h`): `LEFT=330` (32°), `CENTER=384`, `RIGHT=432` (34°). |
 | **LiDAR D500/LD19** | `RX=22` (`UART_NUM_1`) | `230400` baud. `hw_lidar.c` auto-parses **both** WitMotion D6 (`0xAA 0x55`) and LD19/D500 (`0x54 0x2C`, 47B, CRC8). |
 | **Shared I²C Bus** | `SDA=7`, `SCL=8` (`I2C_NUM_0`, 400 kHz) | **Shared** via `hw_imu_i2c_bus()` (`hw_imu.h`): IMU MPU-6050 (`0x68`), ToF VL53L0X (`0x29`, pending driver), S3-CAM (`0x42`). |
 | **START Button** | `GPIO 5` | Active-low with internal pull-up (`hw_start.c`). `CONFIG_WRO_WEB_START_ENABLED` is disabled for competition rules. |
