@@ -333,7 +333,6 @@ typedef struct {
     float dbg_acq[4];                      /* ultima adquisicion del cajon: puntos de pared, tope trasero, tope delantero y puntuacion (depuracion) */
     int it_plan_lap, it_lap;        /* vuelta del plan en uso / vuelta en curso */
     float it_grip, it_v_prev, it_hold_left_s, it_active_s, it_stuck_s, it_handoff_s;
-    float tof_caution_cm;           /* 0 = nada; si > 0, lectura del ToF que el LiDAR no explica y aun sin confirmar (cm) */
     uint64_t it_ramp_us;         /* instante de la ultima actualizacion de la rampa de it_v_prev (la comparten el bucle lento y el rapido) */
     it_lap_stats_t it_stats;
     int it_slips0, it_drops;
