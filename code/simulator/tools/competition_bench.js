@@ -70,6 +70,7 @@ function clearStart(make, seed, dir) {
       const extra = {};
       if (opt.focal) { extra.camera = { focal: +opt.focal }; extra.visionConfig = W.sim.DEFAULT_VISION_TEXT.replace(/focal_px \S+/, 'focal_px ' + opt.focal); }
       if (opt.floor != null) extra.speedFloor = opt.floor.includes(',') ? (() => { const [a, b] = opt.floor.split(',').map(Number); return ph => (/PARK/.test(ph) ? b : a); })() : +opt.floor;
+      if (opt.hold === '0') extra.hold = false;
       if (opt.ctrl) extra.ctrlConfig = opt.ctrl.replace(/;/g, String.fromCharCode(10)).replace(/:/g, ' ');
       const sim = new W.sim.Simulation(core, Object.assign({ field, seed, robot, competition: mode, tof: S.tof || {}, lowObstacles: S.low ? S.low(seed) : [] }, extra));
       const t0 = Date.now();

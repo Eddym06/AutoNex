@@ -45,3 +45,7 @@ code/LIDAR System/p4_firmware/remoto/pendiente/
 code/LIDAR System/p4_firmware/build_comp/
 code/LIDAR System/p4_firmware/sdkconfig.comp
 code/LIDAR System/p4_firmware/sdkconfig.comp.old
+
+code/S3 Robot/build_comp/
+code/S3 Robot/sdkconfig.comp
+code/S3 Robot/sdkconfig.comp.old

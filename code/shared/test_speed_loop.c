@@ -26,6 +26,10 @@ int main(void)
     s = (speed_loop_t){0};
     assert(fabsf(run(10, 0.6f, 0.45f, 220, &s, &d) - SPEED_MIN_TARGET) < 3);   /* minimo */
     s = (speed_loop_t){0};
+    s.min_target = SPEED_MIN_TARGET_PARK;                                       /* parqueo: minimo mas bajo */
+    { const float v = run(8, 0.6f, 0.45f, 220, &s, &d); printf("parqueo: orden 8 -> %.1f cm/s\n", (double)v);
+      assert(fabsf(v - SPEED_MIN_TARGET_PARK) < 5 && s.min_target == SPEED_MIN_TARGET_PARK); }
+    s = (speed_loop_t){0};
     assert(fabsf(run(120, 0.6f, 0.45f, 220, &s, &d) - 120) < 4 && d > 0.9f);    /* rapido: casi a fondo */
     s.kick_s = 0.0f;
     assert(speed_loop_update(&s, 40, 120, 0.02f) == 0.0f);                      /* frenar: sin empuje */

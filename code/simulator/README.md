@@ -55,6 +55,34 @@ con el robot nuevo daba un cajón de 25,5 cm para un chasis de 22 cm y la maniob
 salida no tenía solución. El controlador recibe además el largo real del cajón
 (`park_lot_length_cm`), para no suponer que siempre mide 1,5 × su propio largo.
 
+## Competicion: el firmware tal cual se flashea (10-dic-2026)
+
+`new Simulation(core, { competition: 0, ... })` (en la pagina: selector **Corrida**, por defecto "Competicion: AUTONOMO") carga la
+configuracion de `orchestrator/lap_mission.c`, la MISMA que el P4 (`core_ctrl_competition_defaults`). Con ella el simulador reproduce
+ademas lo que hace el firmware fuera del controlador:
+
+- **Modo autonomo** (`competition: 0`): la sede NO se le dice al robot (`parking_enabled` y `start_in_lot` en 0). En reposo vota si esta
+  dentro del cajon; en marcha da el cajon por visto si `trace_map` confirma la plaza o la camara ve el magenta. `core.autoStatus()`
+  devuelve lo que decidio. Modos manuales: `competition: 1..4`.
+- **Espera inicial**: quieto mientras busca la pose del campo (`core_ctrl_holding`, igual que `lap_mission_holding`). `hold: false` la quita.
+- **Suelo de velocidad del lazo del P4** (`shared/speed_loop.h`): una orden entre 0,5 cm/s y el minimo se ejecuta AL minimo: 28 cm/s
+  en marcha y 18 en el parqueo. `speedFloor` lo cambia (numero o funcion de la fase; 0 = sin suelo). Con 28 tambien en el parqueo la
+  salida del cajon tocaba el tope en 8 de 8 rondas: por eso el firmware baja a 18 en el parqueo (`SPEED_MIN_TARGET_PARK`).
+- **ToF frontal** (`tof: {...}`, `sensors.js`): VL53L0X en el morro, cono de 25 grados, ruido medido; `ghostCm` simula un sensor que ve
+  siempre algo (el suelo). **Obstaculos bajos** (`lowObstacles: [{x, z, w, d, h}]`): por debajo del plano del LiDAR (6 cm); los ven
+  la camara y el ToF, y el juez cuenta sus contactos (`contacts.low`).
+- **Camara real**: foco 192 px (medido el 9-dic; ~45 grados de campo) en el modelo y en la vision.
+- **Chasis real**: `largo26`/`largo26d` miden 28,5 cm (bateria detras, voladizo trasero 6,3 cm).
+
+### Banco de competicion
+
+```
+node simulator/tools/competition_bench.js [open,open60,obst,park,lot,low,ghost] [1-8] [steer=0.9,0.85] [floor=28,18] [mode=N] [ctrl=clave:valor;...] [cw|ccw]
+```
+
+Corre las cuatro corridas en modo autonomo con pistas aleatorias pasables (`feasible: true`, sin letrero pegado a la salida) y
+comprueba que el robot decide bien la corrida, termina, para en la salida o aparca, sin contactos ni infracciones.
+
 ## Pruebas
 
 ```powershell

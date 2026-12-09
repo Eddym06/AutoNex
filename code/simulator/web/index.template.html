@@ -48,6 +48,10 @@ textarea{width:100%;min-height:150px;font:12px ui-monospace,Consolas,monospace;r
   <label title="Cajón de parqueo en la sección de arranque (reglamento 2026: 20 cm de ancho, 1,5 × el largo del robot)"><input type="checkbox" id="withLot" checked>Cajón de parqueo</label>
   <label title="Parqueo Ackermann experimental: sujeto a validación"><input type="checkbox" id="startInLot" checked>Arrancar dentro del cajón</label>
   <label title="Parqueo Ackermann experimental: sujeto a validación"><input type="checkbox" id="startOnTrack">Empezar en pista (parqueo experimental)</label>
+  <label title="Configuracion del controlador. 'Competicion' es EXACTAMENTE la que se flashea en el P4 (orchestrator/lap_mission.c) con el chasis real (28,5 cm, volante 32/34, ToF). En AUTONOMO el robot no sabe que corrida es: lo decide al arrancar (dentro del cajon o en el carril) y al ver el cajon en marcha">Corrida <select id="mission">
+    <option value="0" selected>Competición: AUTÓNOMO</option><option value="1">Competición: vuelta libre</option><option value="2">Competición: obstáculos sin parqueo</option>
+    <option value="3">Competición: obstáculos y aparcar</option><option value="4">Competición: cajón a cajón</option><option value="free">Configuración libre (texto)</option></select></label>
+  <label title="Obstáculo bajo (4 cm, por debajo del plano del LiDAR) en mitad de la recta este: solo lo ven el ToF y la cámara"><input type="checkbox" id="lowObs">Obstáculo bajo</label>
   <button id="random">Pista aleatoria</button>
   <button id="ioBtn">Plano ⇄ JSON</button>
   <span id="status" class="tag">listo</span>

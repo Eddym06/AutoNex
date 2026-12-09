@@ -23,11 +23,18 @@
     $('preset').value = 'random';
     core.visionDefaults(); core.visionConfig(WRO.sim.DEFAULT_VISION_TEXT);
     $('visionText').value = core.visionConfigDump();
-    core.ctrlDefaults();
-    $('ctrlText').value = core.ctrlConfigDump();
+    loadCtrlDefaults();
     bind();
     newField();
     requestAnimationFrame(loop);
+  }
+
+  /* Corrida: la configuracion de competicion del firmware (con su modo) o la configuracion libre de siempre. */
+  function missionMode() { const v = $('mission') ? $('mission').value : 'free'; return v === 'free' ? null : Number(v); }
+  function loadCtrlDefaults() {
+    const m = missionMode();
+    if (m == null || !core.hasCompetition()) core.ctrlDefaults(); else core.ctrlCompetitionDefaults(m, 32, 34);
+    $('ctrlText').value = core.ctrlConfigDump();
   }
 
   /* ------------------------------------------------------------------ pista */
@@ -53,8 +60,9 @@
     const lines = [$('ctrlText').value, 'planner.speed_cm_s ' + num('rSpeed'),
       'planner.pass_side_red ' + $('redSide').value, 'planner.pass_side_green ' + $('greenSide').value].join('\n');
     const vision = [$('visionText').value, 'pass_side_red ' + $('redSide').value, 'pass_side_green ' + $('greenSide').value].join('\n');
-    const itOn = !!($('itEnable') && $('itEnable').checked);
-    const linesIt = itOn ? lines + '\nit_enabled 1' : lines;
+    const mission = missionMode();
+    const itOn = mission != null || !!($('itEnable') && $('itEnable').checked);
+    const linesIt = mission == null && itOn ? lines + '\nit_enabled 1' : lines;
     /* IT: chasis con dinamica y un motor que da la aceleracion que el plan supone (el robot real lo da MIC). */
     const robotCfg = itOn ? Object.assign({}, WRO.robot.PROFILES.largo26d, { speedTauS: 0.08, speedGain: 1, steerTrimDeg: num('rTrim') })
                           : { speedGain: num('rSpeedGain'), steerTrimDeg: num('rTrim') };
@@ -66,7 +74,9 @@
         field, seed: Number($('seed').value) || 1, ctrlConfig: linesIt, visionConfig: vision,
         lidar: { sigmaNearCm: 0.5 * noise, sigmaFarCm: 2 * noise, angleJitterDeg: 0.15 * noise, dropout: noise > 0 ? 0.015 : 0 },
         camera: { noiseSigma: 3.5 * camNoise, gain: num('rLight'), latencyMs: num('rLatency'), fps: camFps, bitErrorRate: num('rBitErr') / 100 },
-        imu: { biasDps: gyro }, robot: robotCfg, judge: { passSide }
+        imu: { biasDps: gyro }, robot: robotCfg, judge: { passSide },
+        competition: mission == null ? undefined : mission,
+        lowObstacles: $('lowObs') && $('lowObs').checked ? [{ x: (field.direction === 'cw' ? -100 : 100), z: 0, w: 5, d: 5, h: 4 }] : []
       });
       setStatus('listo', '');
     } catch (e) { setStatus('error: ' + e.message, 'bad'); sim = null; }
@@ -339,7 +349,10 @@
       ['Secciones', `${r.sections} / 24`], ['Vueltas', r.laps], ['Final en la salida', r.inStartSection ? 'sí' : 'no', r.inStartSection ? 'good' : ''],
       ['Parqueo', r.parking === 'full' ? 'completo (15)' : r.parking === 'partial' ? 'parcial (7)' : sim.field.lot ? 'no' : 'sin cajón', r.parking === 'full' ? 'good' : ''],
       ['Arranque en el cajón', sim.field.startInLot ? 'sí (7)' : 'no'],
-      ['Contactos', `pared ${r.contacts.wall} · letrero ${r.contacts.sign}`], ['Distancia', f(r.travelled) + ' cm'],
+      ...(sim.competition && core.autoStatus() ? (() => { const a = core.autoStatus(); return [
+        ['Corrida (decide el robot)', missionMode() === 0 ? a.runName + (a.lotSeen ? ' · cajón visto' : '') : 'manual'],
+        ['ToF', `${a.tofHits} detección(es)${a.tofGhost ? ' · lectura fantasma ignorada' : ''}`]]; })() : []),
+      ['Contactos', `pared ${r.contacts.wall} · letrero ${r.contacts.sign}${r.contacts.low ? ' · obstáculo bajo ' + r.contacts.low : ''}`], ['Distancia', f(r.travelled) + ' cm'],
       ['Termina por', r.endReason, r.endReason === 'finished' ? 'good' : r.endReason === 'running' ? '' : 'bad']
     ]);
     const warn = F.checkLayout(field, { bodyWidth: sim.robot.cfg.bodyWidth }).map(w => '⚠ ' + w.text);
@@ -439,7 +452,9 @@
     $('signCount').onchange = () => { $('preset').value = 'random'; newField(); };
     for (const id of ['redSide', 'greenSide', 'judgeFollows', 'rSpeed', 'rLidarNoise', 'rCamNoise', 'rGyroBias', 'rSpeedGain', 'rTrim', 'rLight', 'rLatency', 'rCamFps', 'rBitErr']) $(id).onchange = startSim;
     $('applyCtrl').onclick = startSim; $('applyVision').onclick = startSim;
-    $('defaultsCtrl').onclick = () => { core.ctrlDefaults(); $('ctrlText').value = core.ctrlConfigDump(); startSim(); };
+    $('defaultsCtrl').onclick = () => { loadCtrlDefaults(); startSim(); };
+    $('mission').onchange = () => { loadCtrlDefaults(); startSim(); };
+    $('lowObs').onchange = startSim;
     $('defaultsVision').onclick = () => { core.visionDefaults(); $('visionText').value = core.visionConfigDump(); startSim(); };
     const w = $('world');
     w.onmousemove = e => { hoverSeat = nearestSeat(e); };

@@ -131,7 +131,7 @@ void wro_controller_config_default(wro_controller_config_t *c)
     c->tof_fov_deg = 25.0f;          /* VL53L0X: ~25 grados */
     c->tof_max_cm = 80.0f;
     c->tof_half_width_cm = 12.0f;
-    c->tof_confirm_cm = 4.0f;
+    c->tof_confirm_cm = 6.0f;
     c->tof_stale_us = 200000u;
     c->cmd_accel_cm_s2 = 0.0f;
     c->sensor_timeout_us = 300000u;
@@ -2758,7 +2758,7 @@ static void tof_bumper(wro_controller_t *c, float dt)
 {
     const bool run = c->phase == WRO_PHASE_RUN || c->phase == WRO_PHASE_FINISH || c->phase == WRO_PHASE_PARK_SEARCH;
     const float v_now = c->odom_in_use ? c->odom.v_cm_s : c->last_speed_cm_s;
-    if (run && c->odom_in_use && c->last_speed_cm_s > 8.0f && fabsf(v_now) < 1.5f) c->bump_s += dt; else c->bump_s = 0.0f;
+    if (run && c->odom_in_use && c->last_speed_cm_s > 8.0f && fabsf(v_now) < 3.0f) c->bump_s += dt; else c->bump_s = 0.0f;
     if (c->bump_s < 0.6f) return;
     c->bump_s = 0.0f;
     ++c->bumps;
@@ -2821,7 +2821,9 @@ static const local_lidar_point_t *tof_augment(wro_controller_t *c, const local_l
     }
     /* 3. Coherente con un objeto fijo. */
     const float travel = c->tof_odo_cm - c->tof_anchor_odo;
-    if (c->tof_anchor_cm <= 0.0f || fabsf(d - (c->tof_anchor_cm - travel)) > 2.5f + 0.2f * fabsf(travel)) {
+    /* Tolerancia: 3 cm + 35 % del avance (odometria y lectura no son del mismo instante). Con tof_confirm_cm = 6 una lectura fija
+     * (diferencia = avance = 6 cm) sigue fuera (tolerancia 5,1 cm). */
+    if (c->tof_anchor_cm <= 0.0f || fabsf(d - (c->tof_anchor_cm - travel)) > 3.0f + 0.35f * fabsf(travel)) {
         if (c->tof_anchor_cm > 0.0f && fabsf(travel) >= cf->tof_confirm_cm && fabsf(d - c->tof_anchor_cm) < 1.5f) {
             c->tof_ghost = true; c->tof_ghost_cm = d;       /* no cambia aunque el carro avanza: no es un obstaculo fijo */
         }

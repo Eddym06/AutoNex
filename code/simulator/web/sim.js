@@ -237,7 +237,7 @@
          * entrega el barrido al firmware. */
         const cmd = this.core.scan(e.payload.points, e.payload.tEnd * 1e6);
         /* Firmware: quieto mientras busca la pose del campo al arrancar (lap_mission_holding). */
-        if (this.competition && core.holding()) cmd.speed = 0;
+        if (this.competition && this.options.hold !== false && core.holding()) cmd.speed = 0;
         this.stats.scans++;
         this.lastCommandTime = this.t;
         this.lastScanEnd = e.payload.tEnd;     // instante al que corresponde la pose estimada (para dibujarla adelantada)
@@ -253,9 +253,10 @@
         this.schedule(this.t + (this.options.cmdDelayMs + compute) / 1000, 'cmd', { steer: cmd.steer, speed: cmd.speed, yawRate: cmd.yawRate, moveCm: cmd.moveCm, moveId: cmd.moveId });
       } else if (e.type === 'cmd') {
         /* Lazo de velocidad del P4 (shared/speed_loop.h): una orden entre 0,5 cm/s y su minimo se ejecuta AL minimo (el motor no
-         * despega por debajo). `speedFloor` (cm/s; por defecto en competicion SPEED_MIN_TARGET = 28) lo reproduce; 0 = sin suelo. */
+         * despega por debajo). `speedFloor` (cm/s, o funcion de la fase) lo reproduce; por defecto en competicion el del firmware:
+         * SPEED_MIN_TARGET = 28 y SPEED_MIN_TARGET_PARK = 18 en el parqueo. 0 = sin suelo. */
         let v = e.payload.speed;
-        const floor = this.options.speedFloor != null ? this.options.speedFloor : (this.competition ? 28 : 0);
+        const floor = this.options.speedFloor != null ? this.options.speedFloor : (this.competition ? (ph => (/PARK/.test(ph) ? 18 : 28)) : 0);
         const fl = typeof floor === 'function' ? floor(this.cmd ? this.cmd.phase : '') : floor;
         if (fl > 0 && Math.abs(v) > 0.5 && Math.abs(v) < fl) v = Math.sign(v) * fl;
         this.robot.cmd = { steer: e.payload.steer, speed: v, yawRate: e.payload.yawRate };

@@ -37,13 +37,17 @@ Breaking sign conventions causes silent, catastrophic mission bugs (e.g., invert
 | Peripheral | GPIOs / Port | Config / Notes |
 |---|---|---|
 | **Motor DRV8871** | `IN1=32`, `IN2=33`, `EN=-1` | `LEDC` 5 kHz PWM (`hw_motors.c`), single Ackermann channel (`ch < 2`). Safe-boot pulldown at startup. |
-| **Axle Encoder** | `B=23` (`A=-1`) | Single channel, `PCNT` counts both edges (`hw_encoders.c`); direction comes from the motor command. `1964` counts/m measured (`COUNTS_PER_REV=412`, x4 equivalent), bevel `18:35` (`1.944:1`), wheel `65 mm`. Controller odometry stays off (`WRO_AXLE_ENCODER_CALIBRATED=n`). |
-| **Servo SCS0009** | `TX=20`, `RX=21` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Official calibration (`p4_firmware/main/steering_cal.h`): `LEFT=330` (32°), `CENTER=384`, `RIGHT=432` (34°). |
+| **Axle Encoder** | `B=23` (`A=-1`) | Single channel, `PCNT` counts both edges (`hw_encoders.c`); direction comes from the motor command. `1964` counts/m measured (`COUNTS_PER_REV=412`, x4 equivalent), bevel `18:35` (`1.944:1`), wheel `65 mm`. `WRO_AXLE_ENCODER_CALIBRATED=y`: the controller uses it for odometry. |
+| **Servo SCS0009** | `TX=20`, `RX=21` (`UART_NUM_3`) | `1000000` baud, `ID=1`, half-duplex via Waveshare Adapter (A). Official calibration (`p4_firmware/main/steering_cal.h`): `LEFT=330` (32°), `CENTER=384`, `RIGHT=432` (34°). Bench 9 Dec: the servo stops 3–7 counts short (reads ~−29.5° / +28.5°); the planner limits itself to 32°. |
 | **LiDAR D500/LD19** | `RX=22` (`UART_NUM_1`) | `230400` baud. `hw_lidar.c` auto-parses **both** WitMotion D6 (`0xAA 0x55`) and LD19/D500 (`0x54 0x2C`, 47B, CRC8). |
-| **Shared I²C Bus** | `SDA=7`, `SCL=8` (`I2C_NUM_0`, 400 kHz) | **Shared** via `hw_imu_i2c_bus()` (`hw_imu.h`): IMU MPU-6050 (`0x68`), ToF VL53L0X (`0x29`, pending driver), S3-CAM (`0x42`). |
-| **START Button** | `GPIO 5` | Active-low with internal pull-up (`hw_start.c`). `CONFIG_WRO_WEB_START_ENABLED` is disabled for competition rules. |
+| **IMU** | `SDA=46`, `SCL=47` (`I2C_NUM_0`) | MPU-6050-compatible (`WHO_AM_I=0x75`) at `0x68`, `CONFIG_WRO_IMU_SIGN=1`. |
+| **ToF VL53L0X/L1X** | `SDA=5`, `SCL=6` (own I²C bus) | `0x29`. `hw_tof_take()` feeds `wro_controller_tof()`: only readings the LiDAR does not explain and that approach like a fixed object become obstacles (`tof_*` config). |
+| **Camera link (S3 → P4)** | `UART2 RX=4`, `TX=53` (unverified) | `921600` 8N1, `sdkconfig.camuart` (I²C and USB camera modes off). Tables decoded by `p4_runtime` (`hal.read_camera = hw_camera_read`). |
+| **START Button** | `GPIO 48` | Active-low with internal pull-up. `CONFIG_WRO_WEB_START_ENABLED` is disabled for competition rules. |
+| **Mission mode** | `CONFIG_WRO_MISSION_MODE` (default `0` = AUTONOMOUS) | `O <0..4>` over USB changes it and stores it in NVS (`wro/mode`). 1 open, 2 obstacles, 3 obstacles+park, 4 lot→lot. |
 | **Power** | `12.3 V` boost (`CONFIG_WRO_BATT_MV=12300`) | `7 V 5200 mAh` battery -> `5 V` buck (MCUs/sensors) + `12.3 V` boost (DRV8871). |
-| **Reserved / Free** | Do NOT use `24, 25` (USB-JTAG), `0, 34-36` (boot) | Free: `2, 3, 4, 6, 26, 37, 38, 46, 47, 48`. |
+| **Reserved / Free** | Do NOT use `24, 25` (USB-JTAG), `0, 34-36` (boot) | Free: `2, 3, 26, 37, 38`. |
+| **Chassis** | 28.5 × 13 cm, wheelbase 16.3 cm | Battery moved to the rear (+2.5 cm): rear overhang 6.3 cm from the drive axle, nose 22.2 cm. LiDAR 0.6 cm behind the axle (`LIDAR_TO_REAR_CM=5.5` in `app_main.c`). |
 
 ### ESP32-S3-CAM (`code/S3 Robot/` & `code/Vision System/`)
 - **Camera DVP** (`camera_pins.h`): `XCLK=15, SIOD=4, SIOC=5 (SCCB uses I2C_NUM_1), D0..D7=11,9,8,10,12,18,17,16, VSYNC=6, HREF=7, PCLK=13`.

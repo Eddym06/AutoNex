@@ -144,14 +144,14 @@ flowchart TB
     DRV ==>|"OUT1 · OUT2"| MOT
     MOT --> ENC
     P4 -->|"IN1 · IN2<br/>GPIO32 · GPIO33"| DRV
-    ENC -->|"GPIO27 · GPIO23"| P4
-    P4 -->|"UART 1 Mbit/s<br/>GPIO26 · GPIO21"| ADP
+    ENC -->|"GPIO23 (channel B only)"| P4
+    P4 -->|"UART 1 Mbit/s<br/>GPIO20 · GPIO21"| ADP
     ADP ==>|"D · V · G"| SRV
     LID -->|"UART<br/>GPIO22"| P4
-    IMU -->|"I²C<br/>GPIO7 · GPIO8"| P4
-    TOF -->|"I²C<br/>GPIO7 · GPIO8"| P4
-    BTN -->|"GPIO5"| P4
-    P4 <-->|"UART 921600<br/>GPIO37 · GPIO38"| S3CAM
+    IMU -->|"I²C<br/>GPIO46 · GPIO47"| P4
+    TOF -->|"I²C (own bus)<br/>GPIO5 · GPIO6"| P4
+    BTN -->|"GPIO48"| P4
+    P4 <-->|"UART 921600<br/>RX GPIO4 · TX GPIO53"| S3CAM
 
     classDef ent fill:#334155,stroke:#0f172a,color:#ffffff
     classDef dist fill:#b45309,stroke:#78350f,color:#ffffff
@@ -309,7 +309,7 @@ flowchart LR
     OUT1 -->|"M1"| MOT
     OUT2 -->|"M2"| MOT
     MOT --- ENC
-    ENC -->|"C1 · GPIO27"| P4
+    ENC -->|"C1 · not connected"| P4
     ENC -->|"C2 · GPIO23"| P4
     ENC -.->|"VCC 3.3 V"| P4
 
@@ -330,7 +330,7 @@ itself:
 |---|---|---|---|
 | 1 | `M1` | Motor + | DRV8871 `OUT1` |
 | 2 | `GND` | Encoder ground | Common GND |
-| 3 | `C1` | Channel A | GPIO27 |
+| 3 | `C1` | Channel A | not connected (single-channel encoder on B) |
 | 4 | `C2` | Channel B | GPIO23 |
 | 5 | `VCC` | Encoder supply | 3.3 V |
 | 6 | `M2` | Motor − | DRV8871 `OUT2` |
@@ -375,7 +375,7 @@ chain a second servo with another ID. The adapter wiring is as follows:
 |---|---|---|
 | `DC+` | 5.1 V bus | 22 AWG |
 | `DC−` | Common GND | 22 AWG |
-| `TX` | P4 `GPIO26`, TX | 22 AWG |
+| `TX` | P4 `GPIO20`, TX | 22 AWG |
 | `RX` | P4 `GPIO21`, RX | 22 AWG |
 | UART header `GND` | Common GND | 22 AWG |
 | Port `D`, `V`, `G` | servo | servo cable |
@@ -413,7 +413,7 @@ before it reaches the 5.1 V bus.
 ```mermaid
 flowchart LR
     P4["ESP32-P4"]
-    TX["TX · GPIO26"]
+    TX["TX · GPIO20"]
     RX["RX · GPIO21"]
     ADP["Servo adapter (A)<br/>jumpers on A"]
     SRV["SCS0009"]
@@ -574,22 +574,22 @@ tables. The complete list, including those at 3.3 V, is as follows:
 | DRV8871 | `OUT1` | Motor `M1` | 16 AWG |
 | DRV8871 | `OUT2` | Motor `M2` | 16 AWG |
 | DRV8871 | `ILIM` | Resistor to GND, already soldered on the module | — |
-| Motor | `C1` | P4 `GPIO27` | 22 AWG |
+| Motor | `C1` | not connected (single channel on `C2`) | 22 AWG |
 | Motor | `C2` | P4 `GPIO23` | 22 AWG |
 | Motor | `C1` and `C2` | 4.7 kΩ pull-ups to 3.3 V | 22 AWG |
-| Servo adapter | `TX` | P4 `GPIO26`, TX | 22 AWG |
+| Servo adapter | `TX` | P4 `GPIO20`, TX | 22 AWG |
 | Servo adapter | `RX` | P4 `GPIO21`, RX | 22 AWG |
 | Servo | `D`, white | Adapter port `D` | servo cable |
 | LiDAR | `TX` | P4 `GPIO22` | 22 AWG |
 | LiDAR | `PWM` | GND, not to the P4 | 22 AWG |
-| IMU | `SDA` | P4 `GPIO7` | 22 AWG |
-| IMU | `SCL` | P4 `GPIO8` | 22 AWG |
-| ToF | `SDA` | P4 `GPIO7`, shared with the IMU | 22 AWG |
-| ToF | `SCL` | P4 `GPIO8`, shared with the IMU | 22 AWG |
-| S3-CAM | `GPIO1`, TX | P4 `GPIO38` | 22 AWG |
-| S3-CAM | `GPIO14`, RX | P4 `GPIO37`, only if the return link is used | 22 AWG |
+| IMU | `SDA` | P4 `GPIO46` | 22 AWG |
+| IMU | `SCL` | P4 `GPIO47` | 22 AWG |
+| ToF | `SDA` | P4 `GPIO5`, own I²C bus | 22 AWG |
+| ToF | `SCL` | P4 `GPIO6`, own I²C bus | 22 AWG |
+| S3-CAM | `GPIO43`, TX | P4 `GPIO4` (UART2 RX), verified on 9 Dec 2026 | 22 AWG |
+| S3-CAM | `GPIO44`, RX | P4 `GPIO53` (UART2 TX), only if the return link is used; not verified | 22 AWG |
 | Camera | 24-pin FPC | Camera module in the nose | Adapter board plus 24-pin × 0.5 mm, 200 mm FFC ribbon |
-| Button | Terminal 1 | P4 `GPIO5` | 22 AWG |
+| Button | Terminal 1 | P4 `GPIO48` | 22 AWG |
 
 ### Unused pins
 
@@ -627,14 +627,14 @@ of the pending mechanical work, not of the wiring.
 
 **P4–S3 link.** On the S3-CAM the link pins are on the other side of the header. The camera
 occupies `GPIO4` to `GPIO13` and `GPIO15` to `GPIO18`, and the microSD takes `GPIO38` to
-`GPIO40`, so the link uses `GPIO1` to transmit and `GPIO14` to receive, two of the few that
+`GPIO40`, so the link uses the UART0 pins `GPIO43` to transmit and `GPIO44` to receive, two of the few that
 remain free. `GPIO2` is also free, but it has a board LED connected and its blinking could be
-mistaken for link activity. On the P4 side the link enters through `GPIO38` and leaves through
-`GPIO37`; both run twisted with their GND.
+mistaken for link activity. On the P4 side the link enters through `GPIO4` (UART2 RX, verified on 9 Dec 2026:
+~750 B/s, 0 errors) and leaves through `GPIO53`; both run twisted with their GND.
 
 **Servo.** The SCS0009 is not connected directly to the P4. It talks over a single wire and
 the P4 has a UART with separate TX and RX; the Waveshare adapter performs that conversion and
-brings the reply down to 3.3 V. That is why `GPIO26` goes to the adapter `TX` and `GPIO21` to
+brings the reply down to 3.3 V. That is why `GPIO20` goes to the adapter `TX` and `GPIO21` to
 `RX`, with the same name and without crossing them. Power does not come from the P4 either: it
 enters through `DC+` from the 5.1 V bus and leaves through the `V` pin of the `D/V/G` port.
 
@@ -643,23 +643,22 @@ enters through `DC+` from the 5.1 V bus and leaves through the `V` pin of the `D
 Some pins are not used even though they look free, because on this board they already have an
 assigned function. `GPIO24` and `GPIO25` are USB OTG and JTAG over USB: using them prevents
 flashing and reading the registers. `GPIO7` and `GPIO8` are the board's own I²C bus, where the
-audio codec and the touch controller hang; they are used for the IMU because the MPU-6050
-responds at 0x68 and does not collide with the codec's 0x18 or the touch controller's 0x5D.
-The ToF shares that bus at 0x29, which is also free.
+audio codec and the touch controller hang, so the IMU was moved to its own pins, `GPIO46` (SDA)
+and `GPIO47` (SCL), and the ToF to a second bus on `GPIO5` (SDA) and `GPIO6` (SCL): with the
+camera on UART2, each link has its own controller (IMU on I²C 0, ToF on I²C 1).
 
 The board also has audio on `GPIO9` to `GPIO13`, microSD on `GPIO39` to `GPIO44`, Ethernet on
 `GPIO28` to `GPIO31` and `GPIO49` to `GPIO52`, the audio amplifier on `GPIO53`, the Wi-Fi chip
 reset on `GPIO54` and the indicator LED on `GPIO45`.
 
 `GPIO0`, `GPIO34`, `GPIO35` and `GPIO36` are boot configuration pins. `GPIO37` and `GPIO38` are
-too and also go to the console CH343P, but they are used for the link to the S3-CAM: normal
-boot only checks `GPIO35`, which has its own pull-up and is left alone, and the console USB is
-disconnected during the runs.
+too and also go to the console CH343P; since the S3-CAM link moved to `GPIO4`/`GPIO53` they are
+no longer used.
 
-With all of the above, the pins left free are `GPIO2`, `GPIO3`, `GPIO4`, `GPIO6`, `GPIO20`,
-`GPIO46`, `GPIO47` and `GPIO48`. The first three are the board's JTAG pins, which are not used
-because debugging is done over USB, so they remain as normal GPIO. `GPIO20` also has an ADC,
-needed for the divider that will monitor the battery. `GPIO0` and `GPIO1` are not considered
+With the wiring of 9 Dec 2026 (servo `GPIO20`/`GPIO21`, START `GPIO48`, IMU `GPIO46`/`GPIO47`,
+ToF `GPIO5`/`GPIO6`, camera `GPIO4`/`GPIO53`, encoder `GPIO23`), the pins left free are `GPIO2`,
+`GPIO3`, `GPIO26`, `GPIO27`, `GPIO37` and `GPIO38`. `GPIO2` and `GPIO3` are the board's JTAG
+pins, which are not used because debugging is done over USB. `GPIO0` and `GPIO1` are not considered
 free: the board shares them with the 32 kHz crystal and a resistor would have to be removed to
 use them without interference.
 
@@ -740,7 +739,7 @@ measurement, which is still pending.
 forbids any wireless communication, including the Wi-Fi the board ships with. That rules out
 starting from the phone and also the board button, which is additionally a configuration pin
 and can leave the car in download mode if pressed at the wrong moment. The solution is an
-external button between `GPIO5` and GND, with the internal pull-up.
+external button between `GPIO48` and GND, with the internal pull-up.
 
 **Servo and adapter.** The move from the pulse servo to the SCS0009 has two reasons. Its gears
 are metal and its torque is similar with less wear, which matters in a mechanism that turns

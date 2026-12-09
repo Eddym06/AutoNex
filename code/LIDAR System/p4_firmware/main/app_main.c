@@ -700,6 +700,10 @@ void app_main(void)
                 duty = 0.0f;
                 hw_motors_stop();
             } else if (!manual) {
+                /* En el parqueo el minimo baja a 18 cm/s: a 28 el carro se pasa de cada arco y toca los topes (simulado). */
+                const wro_phase_t ph = s_mission.rt.controller.phase;
+                speed.min_target = (s_running && (ph == WRO_PHASE_PARK_EXIT || ph == WRO_PHASE_PARKING || ph == WRO_PHASE_PARK_SEARCH))
+                    ? SPEED_MIN_TARGET_PARK : 0.0f;
                 duty = speed_loop_update(&speed, s_running ? s_target_cm_s : (ramp_on ? ramp_tgt : 0.0f), speed_meas, dt);
                 if (duty > 0.0f) {
                     const int d = speed.dir;

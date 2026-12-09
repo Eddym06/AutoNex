@@ -9,6 +9,10 @@
  * plena si hace falta; si va muy por encima de lo pedido corta para frenar. La salida es el ciclo de
  * trabajo (0..1) y el sentido lo pone quien llama. `stalled` queda en true si empuja a fondo y no se mueve. */
 #define SPEED_MIN_TARGET   28.0f     /* cm/s: por debajo el motor va a tirones */
+/* Minimo en las maniobras de parqueo: a 28 cm/s el carro se pasa de cada arco ~4 cm (latencia de ~150 ms) y toca los topes (simulado:
+ * 0 de 8 parqueos). El motor despega al ~58 % de PWM y da ~16 cm/s (medido el 8-dic), asi que 18 es alcanzable. Quien llama lo pone
+ * en speed_loop_t.min_target durante el parqueo; 0 = SPEED_MIN_TARGET. */
+#define SPEED_MIN_TARGET_PARK 18.0f
 #define SPEED_BASE_DUTY    0.55f     /* anticipacion: base + parte proporcional a la velocidad pedida */
 #define SPEED_FF_DUTY      0.40f     /* lo que anade pedir SPEED_FULL_CM_S */
 #define SPEED_FULL_CM_S    135.0f
@@ -24,14 +28,16 @@ typedef struct {
     float integ, kick_s, stall_s;
     int dir;
     bool stalled, coast;
+    float min_target;   /* cm/s; 0 = SPEED_MIN_TARGET. Lo fija quien llama antes de cada paso (sobrevive al cambio de sentido) */
 } speed_loop_t;
 
 static inline float speed_loop_update(speed_loop_t *s, float target_cm_s, float measured_cm_s, float dt)
 {
     const int dir = (target_cm_s > 0.5f) - (target_cm_s < -0.5f);
-    if (!dir) { *s = (speed_loop_t){0}; return 0.0f; }
-    if (dir != s->dir) { *s = (speed_loop_t){0}; s->dir = dir; s->kick_s = SPEED_KICK_S; }
-    const float target = fmaxf(fabsf(target_cm_s), SPEED_MIN_TARGET);
+    const float min_target = s->min_target > 0.0f ? s->min_target : SPEED_MIN_TARGET;
+    if (!dir) { *s = (speed_loop_t){0}; s->min_target = min_target; return 0.0f; }
+    if (dir != s->dir) { *s = (speed_loop_t){0}; s->dir = dir; s->kick_s = SPEED_KICK_S; s->min_target = min_target; }
+    const float target = fmaxf(fabsf(target_cm_s), min_target);
     const float meas = fabsf(measured_cm_s);
     if (s->kick_s > 0.0f) {
         s->kick_s = meas > 0.5f * target ? 0.0f : s->kick_s - dt;
