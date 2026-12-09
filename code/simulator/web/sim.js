@@ -190,8 +190,11 @@
       const diffP4 = this.p4 && rb.drive === 'differential' ? 'planner.speed_cm_s 30\n' : '';
       /* En competicion manda el firmware: sin los topes del modelo de MIC (el P4 no lo usa). El giroscopio simulado tiene sesgo y el
        * controlador lo mide en reposo (en el P4 lo quita el driver del IMU antes de START). */
-      const pre = this.competition ? 'gyro_min_samples 50\n' : this.motorConfig;
-      r = core.ctrlConfig(pre + (this.p4 ? P4.config : '') + diffP4 + (o.ctrlConfig || '') + '\n' + venue + ackermann + '\n' + geometry);
+      const pre = this.competition ? '' : this.motorConfig;
+      /* Lo que emula el hardware va DESPUES de la configuracion del usuario: la interfaz manda el volcado completo de la configuracion
+       * (gyro_min_samples infinito del firmware, costes del P4 a 0) y lo tapaba; el giroscopio simulado derivaba sin calibrar. */
+      const hw = (this.competition ? 'gyro_min_samples 50\n' : '') + (this.p4 ? P4.config : '');
+      r = core.ctrlConfig(pre + diffP4 + (o.ctrlConfig || '') + '\n' + hw + venue + ackermann + '\n' + geometry);
       if (!r.ok) throw new Error('configuracion del controlador: ' + r.error);
       core.ctrlInit();
       core.itWorkerBudget(this.p4 ? P4.itBudget : 250);
