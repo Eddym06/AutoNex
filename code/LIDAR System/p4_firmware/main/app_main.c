@@ -36,6 +36,7 @@
 #include "remote_link.h"
 #include "speed_loop.h"
 #include "wro_config.h"
+#include "steering_cal.h"
 
 static const char *TAG = "prueba1";
 

@@ -10,6 +10,7 @@
 #include "sdkconfig.h"
 #include "wro_config.h"
 #include "scs_protocol.h"
+#include "steering_cal.h"
 
 /* SCSCL: comandos seriales de FEETECH; el modulo convierte TX/RX en bus TTL. */
 #define SCS_PING 0x01
