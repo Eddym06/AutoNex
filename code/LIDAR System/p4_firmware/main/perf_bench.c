@@ -1,4 +1,4 @@
-﻿/* Banco de rendimiento del P4 (CONFIG_WRO_PERF_BENCH): ejecuta el MISMO C del robot con datos sinteticos y manda los tiempos por la consola USB.
+/* Banco de rendimiento del P4 (CONFIG_WRO_PERF_BENCH): ejecuta el MISMO C del robot con datos sinteticos y manda los tiempos por la consola USB.
  * No mueve ningun motor (el puente queda con ENB bajo desde el arranque) ni toca el LiDAR, la IMU ni la camara. Cada linea de resultado empieza por "PERF ". */
 #include <math.h>
 #include <stdio.h>
@@ -23,7 +23,9 @@
 #define US() ((uint32_t)esp_timer_get_time())
 
 static EXT_RAM_BSS_ATTR p4_runtime_t s_rt;
-static it_plan_t s_plan, s_work;
+/* Los dos planes del IT son grandes (~7 KB cada uno): en PSRAM. En DRAM el enlace del ESP32-S3 se
+ * pasaba 15 KB (dram0_0_seg overflowed by 15032 bytes). */
+static EXT_RAM_BSS_ATTR it_plan_t s_plan, s_work;
 
 /* ------------------------------------------------------------------ escena sintetica para el controlador */
 static float ray_box_exit(float ox, float oz, float dx, float dz, float half)
@@ -201,7 +203,11 @@ static void bench_park_loc(void)
 }
 
 uint32_t wro_prof_now_us(void) { return (uint32_t)esp_timer_get_time(); }
+/* El desglose por secciones solo existe si el controlador se compilo con -DWRO_PROFILE
+ * (en wro_controller.c la tabla se define bajo ese #ifdef). */
+#ifdef WRO_PROFILE
 extern uint32_t wro_prof_acc[16];
+#endif
 
 static void bench_scan(void)
 {
@@ -217,7 +223,9 @@ static void bench_scan(void)
     static uint32_t dts[N];
     int k = 0;
     /* El tiempo de un paso con barrido nuevo (una vuelta del LiDAR cada 100 ms virtuales). */
+#ifdef WRO_PROFILE
     for (int i = 0; i < 16; ++i) wro_prof_acc[i] = 0;
+#endif
     for (int i = 0; i < 400 && k < N; ++i) {
         s_fake.t_us += 5000;                                   /* 200 Hz de giroscopio */
         const uint32_t before = (uint32_t)s_rt.scans;
@@ -226,10 +234,12 @@ static void bench_scan(void)
         const uint32_t dt = US() - t0;
         if ((uint32_t)s_rt.scans != before) { if (k < 6) printf("PERF controlador_escaneo_%d ms=%.1f fase=%d\n", k, dt / 1000.0, (int)s_rt.controller.phase); dts[k++] = dt; }
     }
+#ifdef WRO_PROFILE
     {
         static const char *const names[16] = {"arena_step", "compensar_movimiento", "mapa_local_update", "trace_map", "analyze", "track_signs", "memoria_letreros", "esquinas", "race_step", "it_manage", "recomendar_planificador", "it_override", "plan_campo_distancias", "plan_antes_cortinas", "plan_cortinas", "plan_corredor"};
         for (int i = 0; i < 16; ++i) printf("PERF seccion %-24s ms_por_barrido=%.2f\n", names[i], (double)wro_prof_acc[i] / 1000.0 / (k ? k : 1));
     }
+#endif
     if (k > 0) {
         sort_u32(dts, k);
         printf("PERF controlador_escaneo n=%d p50_ms=%.1f p95_ms=%.1f max_ms=%.1f (presupuesto 100 ms; 400 puntos por vuelta)\n", k, dts[k / 2] / 1000.0,
@@ -261,12 +271,17 @@ static void perf_bench_task(void *arg)
 }
 
 #ifndef PERF_STACK_BYTES
-#define PERF_STACK_BYTES 32768
+/* El banco usa ~6 KB de pila (medido en el P4: 26 KB libres de 32 KB). En el ESP32-S3 la DRAM va
+ * justa y 32 KB no se podian reservar: la tarea no se creaba y no habia ni un mensaje. */
+#define PERF_STACK_BYTES 16384
 #endif
 void perf_bench_run(void)
 {
     /* Tarea propia con pila grande: en la pila de app_main (6 KB) el controlador se estrello con 'Stack protection fault' en su 7.o barrido. */
-    xTaskCreatePinnedToCore(perf_bench_task, "perf", PERF_STACK_BYTES, NULL, 5, NULL, 0);
+    const BaseType_t ok = xTaskCreatePinnedToCore(perf_bench_task, "perf", PERF_STACK_BYTES, NULL, 5, NULL, 0);
+    if (ok != pdPASS)
+        printf("PERF ERROR: sin pila para la tarea del banco (%d bytes, DRAM libre %u KB)\n",
+               PERF_STACK_BYTES, (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
     while (1) vTaskDelay(pdMS_TO_TICKS(1000));
 }
 

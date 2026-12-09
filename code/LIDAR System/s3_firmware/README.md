@@ -53,8 +53,38 @@ quedan libres las tres UART y no se ocupa el puerto serie de la placa.
 - **`esp_wifi_remote` / `esp_hosted`**: el S3 tiene WiFi nativo (el P4 salía por el C6). `remote_link.c`
   incluye `esp_wifi.h` genérico y funciona igual.
 
-## Pendiente de medir en la placa
+## Medido en una placa ESP32-S3 (no era la del equipo, pero el chip es el mismo)
 
-El barrido del controlador: **84,5 ms en el P4 a 360 MHz** con presupuesto de 100 ms (LiDAR a 10 Hz).
-En el LX7 a 240 MHz se espera **105-150 ms**. Si se pasa, las palancas ya probadas son: menos puntos
-de LiDAR por barrido, el IT y el parqueo en el segundo núcleo (como hoy) y el recorte de tablas.
+Con el banco de rendimiento (`sdkconfig.perf`, ver abajo), por el USB-Serial-JTAG:
+
+| Qué | S3 (160 MHz) | P4 (360 MHz) |
+|---|---|---|
+| Barrido del controlador (400 puntos) | **600 ms** (p95 624) | 84,5 ms (presupuesto 100) |
+| Plan del IT | **11,4 s** | 4,2 s |
+| Rebanada de 300 evaluaciones del IT | **231 ms** | 54 ms |
+| A* del parqueo | **2,45 s** por 9.631 nodos (3.933 nodos/s) | 11.000 nodos/s |
+| `park_localize_track` | **221 ms** por barrido | despreciable |
+| `it_track` | 20 us | 8,7 us |
+
+El barrido salió a 160 MHz porque **ese es el defecto de IDF para el ESP32-S3**; el `sdkconfig.defaults`
+ya lo sube a 240 MHz (~400 ms esperados, sin medir todavía). Aun así **no cabe en los 10 Hz** del LiDAR:
+las palancas son menos puntos por barrido (el coste escala con los puntos), sacar el `trace_map` de la
+PSRAM o aceptar 2-3 Hz con el coche más lento.
+
+DRAM muy justa: 104 KB libres (mayor bloque 31 KB). Con una pila de 32 KB para la tarea del banco **no
+se creaba y no salía ni un mensaje**; con 16 KB (usa ~6 KB) va bien.
+
+### Banco de rendimiento
+
+```powershell
+cd "code\LIDAR System\s3_firmware"
+.\build.ps1 -B build_perf --define-cache-entry SDKCONFIG=sdkconfig.perf.s3 --define-cache-entry "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.perf" build
+.\build.ps1 -B build_perf -p COM9 flash
+```
+
+No arranca el control normal: mide con datos sintéticos y manda líneas `PERF ...`. Para volver al
+firmware normal, `.\build.ps1 -p COM9 flash` (usa `build/` y `sdkconfig.s3`).
+
+## Pendiente de medir en la placa definitiva
+
+El barrido a 240 MHz, y que la PSRAM arranque en octal con el módulo N16R8 real.

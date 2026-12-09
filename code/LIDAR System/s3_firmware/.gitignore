@@ -3,4 +3,7 @@ main/Kconfig.projbuild
 # Generado por idf.py (se recrea desde sdkconfig.defaults).
 sdkconfig.s3
 sdkconfig.s3.old
+sdkconfig.perf.s3
+sdkconfig.perf.s3.old
 build/
+build_perf/

@@ -1,0 +1,7 @@
+# Variante del cerebro para MEDIR el rendimiento en la placa (no arranca el control normal).
+#   cd "code\LIDAR System\s3_firmware"
+#   .\build.ps1 -B build_perf --define-cache-entry SDKCONFIG=sdkconfig.perf.s3 --define-cache-entry "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.perf" build
+#   .\build.ps1 -B build_perf -p COM9 flash
+# Al arrancar ejecuta perf_bench_run() y manda lineas "PERF ..." por la consola. No vuelve.
+CONFIG_WRO_PERF_BENCH=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y

@@ -13,6 +13,9 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
 
 # Optimizacion de velocidad: el C del robot es el camino caliente (IT, parqueo, mapa).
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# CPU a 240 MHz: el defecto de IDF para el ESP32-S3 es 160 MHz y el barrido del controlador se mide
+# en el banco: 600 ms a 160 MHz (el P4 hace 84,5 ms a 360). A 240 baja a ~400 ms.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 
 # Los planeadores del parqueo reservan ~3 MB estaticos en PSRAM (park_ackermann + park_planner).
 CONFIG_SPIRAM=y

@@ -10,6 +10,13 @@ configure_file("${WRO_HW_DIR}/Kconfig.projbuild" "${CMAKE_CURRENT_LIST_DIR}/Kcon
 # Logica del robot sin hardware (la misma que corre en el simulador).
 file(GLOB WRO_CORE_SRC "${WRO_CORE_DIR}/*.c")
 
+# Banco de rendimiento (CONFIG_WRO_PERF_BENCH): mide el barrido del controlador, el plan del IT y el
+# A* del parqueo con datos sinteticos, sin sensores. Es la unica forma de medir en la placa sin LiDAR.
+set(WRO_PERF_SRC "")
+if(CONFIG_WRO_PERF_BENCH)
+    list(APPEND WRO_PERF_SRC "${WRO_HW_DIR}/perf_bench.c")
+endif()
+
 # Los mismos drivers que el P4: LEDC (motores y servo), PCNT (encoder), UART (LiDAR, servo y
 # camara), I2C (IMU, ToF) y USB-Serial-JTAG (consola) existen en el ESP32-S3. hw_camera.c
 # compila sin el host USB porque CONFIG_WRO_CAM_USB=n en sdkconfig.defaults.
@@ -25,6 +32,7 @@ idf_component_register(
         "${WRO_HW_DIR}/hw_tof.c"
         "${WRO_HW_DIR}/hw_camera.c"
         "${WRO_HW_DIR}/remote_link.c"
+        ${WRO_PERF_SRC}
         ${WRO_CORE_SRC}
         "${WRO_ORCHESTRATOR_DIR}/p4_runtime.c"
         "${WRO_ORCHESTRATOR_DIR}/wro_controller.c"

@@ -43,6 +43,7 @@
 #include "hw_tof.h"
 #include "lap_mission.h"
 #include "remote_link.h"
+#include "perf_bench.h"
 #include "speed_loop.h"
 #include "wro_config.h"
 #include "steering_cal.h"
@@ -427,6 +428,11 @@ static void mission_stop(const char *why)
 void app_main(void)
 {
     log_reset_reason();
+#if CONFIG_WRO_PERF_BENCH
+    /* Banco de rendimiento: mide el MISMO C con datos sinteticos y NO vuelve (ver perf_bench.c).
+     * Se compila solo con CONFIG_WRO_PERF_BENCH=y, asi que el firmware normal no cambia. */
+    perf_bench_run();
+#endif
     hw_motors_safe_boot();
     init_nvs();
     remote_link_start();

@@ -5,6 +5,12 @@ set(WRO_SHARED_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../shared")
 # Logica del robot sin hardware (la misma que corre en el simulador).
 file(GLOB WRO_CORE_SRC "${WRO_CORE_DIR}/*.c")
 
+# Banco de rendimiento (CONFIG_WRO_PERF_BENCH): mide con datos sinteticos y no arranca el control normal.
+set(WRO_PERF_SRC "")
+if(CONFIG_WRO_PERF_BENCH)
+    list(APPEND WRO_PERF_SRC "perf_bench.c")
+endif()
+
 # Rama Prueba-1: LiDAR, servo SCS0009, DRV8871, encoder, IMU, ToF y telemetria $T/$L
 # para la pagina (radar/mapa, encoder y botones de motor por Web Serial).
 idf_component_register(
@@ -19,6 +25,7 @@ idf_component_register(
         "hw_tof.c"
         "hw_camera.c"
         "remote_link.c"
+        ${WRO_PERF_SRC}
         ${WRO_CORE_SRC}
         "${WRO_ORCHESTRATOR_DIR}/p4_runtime.c"
         "${WRO_ORCHESTRATOR_DIR}/wro_controller.c"
