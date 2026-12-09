@@ -31,6 +31,7 @@
 #include "vision_settings.h"
 #include "vision_table.h"
 #include "web.h"
+#include "wlog.h"
 
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -293,11 +294,12 @@ static bool state_json(char *out, int cap, int *len)
         n += snprintf(out + n, cap - n, "%s[%.0f,%u]", i ? "," : "", s->scan[i].angle_deg, s->scan[i].distance_cm);
     xSemaphoreGive(s_state_lock);
     xSemaphoreTake(s_cam_lock, portMAX_DELAY);
-    n += snprintf(out + n, cap - n, "],\"vis\":{\"age\":%d,\"or\":%u,\"bl\":%u,\"o\":[",
-                  s_vis_us ? (int)((esp_timer_get_time() - s_vis_us) / 1000) : -1, s_vis.line_orange_row, s_vis.line_blue_row);
+    n += snprintf(out + n, cap - n, "],\"vis\":{\"age\":%d,\"or\":%u,\"bl\":%u,\"act\":%u,\"val\":%d,\"seq\":%u,\"o\":[",
+                  s_vis_us ? (int)((esp_timer_get_time() - s_vis_us) / 1000) : -1, s_vis.line_orange_row, s_vis.line_blue_row,
+                  s_vis.action, s_vis.valid ? 1 : 0, s_vis.sequence);
     for (uint8_t i = 0; i < s_vis.object_count && n < cap - 64; ++i)
-        n += snprintf(out + n, cap - n, "%s[%u,%u,%u,%u]", i ? "," : "", s_vis.objects[i].color,
-                      s_vis.objects[i].center_x_px, s_vis.objects[i].width_px, s_vis.objects[i].distance_mm);
+        n += snprintf(out + n, cap - n, "%s[%u,%u,%u,%u,%u]", i ? "," : "", s_vis.objects[i].color,
+                      s_vis.objects[i].center_x_px, s_vis.objects[i].width_px, s_vis.objects[i].distance_mm, s_vis.objects[i].flags);
     xSemaphoreGive(s_cam_lock);
     n += snprintf(out + n, cap - n, "]}}");
     *len = n < cap ? n : cap - 1;
@@ -305,6 +307,32 @@ static bool state_json(char *out, int cap, int *len)
 }
 
 /* ---------- Vision ---------- */
+static volatile int64_t s_table_tx_us;   /* ultima tabla enviada al P4 (por la camara o por el latido) */
+
+/* Latido: el TX hacia el P4 nunca se calla. Si la camara no manda tablas (no arranco, se colgo o no hay cuadros),
+ * se repite cada 100 ms la ultima tabla marcada como no valida, para que el P4 vea el enlace vivo. */
+static void table_keepalive_task(void *arg)
+{
+    (void)arg;
+    uint16_t seq = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+        const int64_t now = esp_timer_get_time();
+        if (now - s_table_tx_us < 100000) continue;
+        wro_sensor_table_t table;
+        xSemaphoreTake(s_cam_lock, portMAX_DELAY);
+        table = s_vis;
+        xSemaphoreGive(s_cam_lock);
+        table.valid = false;
+        table.sequence = (uint16_t)(0x8000u | seq++);
+        table.frame_timestamp_ms = (uint32_t)(now / 1000);
+        uint8_t pkt[WRO_TABLE_MAX_SIZE];
+        const size_t len = wro_sensor_table_encode(&table, pkt, sizeof pkt);
+        if (len) link_write(pkt, len);
+        s_table_tx_us = now;
+    }
+}
+
 static void cam_task(void *arg)
 {
     (void)arg;
@@ -360,7 +388,7 @@ static void cam_task(void *arg)
             }
             uint8_t pkt[WRO_TABLE_MAX_SIZE];
             const size_t len = wro_sensor_table_encode(&table, pkt, sizeof pkt);
-            if (len) link_write(pkt, len);
+            if (len) { link_write(pkt, len); s_table_tx_us = esp_timer_get_time(); }
         }
         esp_camera_fb_return(fb);
         if (!auto_locked && lock_after && ++frames_since_apply >= lock_after) {
@@ -444,6 +472,7 @@ static void wifi_diag_task(void *arg)
 
 void app_main(void)
 {
+    wlog_start();
     esp_log_level_set(TAG, ESP_LOG_INFO);
     ESP_LOGI(TAG, "WRO S3: camara + puente WiFi con el P4 (cable en UART0, %d baudios)", LINK_BAUD);
     esp_err_t err = nvs_flash_init();
@@ -497,6 +526,7 @@ void app_main(void)
     xTaskCreatePinnedToCore(link_rx_task, "link_rx", 4096, NULL, 6, NULL, 0);
     xTaskCreatePinnedToCore(link_cmd_task, "link_cmd", 3072, NULL, 5, NULL, 0);
     xTaskCreatePinnedToCore(cam_task, "vision", 8192, NULL, 5, NULL, 1);
+    xTaskCreate(table_keepalive_task, "tbl_keep", 3072, NULL, 4, NULL);
 
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(3000));

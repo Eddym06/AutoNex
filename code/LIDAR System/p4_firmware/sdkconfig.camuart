@@ -10,12 +10,12 @@
 # (usar otro SDKCONFIG deja intacto sdkconfig.prueba1 de Yeremy). El S3 necesita su fragmento: code/S3 Robot/sdkconfig.linkuart.
 #
 # CABLEADO (3,3 V en los dos lados, GND comun):
-#   S3 GPIO43 (TX) -> P4 GPIO26 (RX)
+#   S3 GPIO43 (TX) -> P4 GPIO4 (RX)     (medido el 9-dic-2026: ~750 B/s, 0 errores; en GPIO26 no llegaba nada)
 #   S3 GPIO44 (RX) <- P4 GPIO53 (TX)
-# Los pines 9 y 10 son una PROPUESTA: estan libres en la configuracion del proyecto, pero no se ha comprobado contra el esquema de la placa
-# (docs/CAMARA_POR_UART.md). Si cambias de pin, cambialos aqui.
+# GPIO4 (RX) esta verificado en la placa. GPIO53 (TX, P4 hacia el S3) NO esta verificado y la placa lo usa para el amplificador de audio.
+# Detalle y medidas: docs/CAMARA_POR_UART.md. Si cambias de pin, cambialos aqui.
 # CONFIG_WRO_CAM_I2C is not set
 # CONFIG_WRO_CAM_USB is not set
 CONFIG_WRO_CAM_BAUD=921600
-CONFIG_WRO_CAM_UART_RX_GPIO=26
+CONFIG_WRO_CAM_UART_RX_GPIO=4
 CONFIG_WRO_CAM_UART_TX_GPIO=53

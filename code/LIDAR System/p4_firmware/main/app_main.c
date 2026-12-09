@@ -26,6 +26,7 @@
 #include "nvs_flash.h"
 
 #include "axle_encoder.h"
+#include "hw_camera.h"
 #include "hw_encoders.h"
 #include "hw_imu.h"
 #include "hw_lidar.h"
@@ -374,6 +375,7 @@ void app_main(void)
     hw_encoders_init();
     hw_imu_init();
     hw_tof_init();
+    hw_camera_init();   /* enlace con el S3: sin esto el P4 no lee la camara */
     start_button_init();
     xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
 
@@ -453,6 +455,9 @@ void app_main(void)
             prev_counts_us = now_us;
             uint32_t pk = 0, chk = 0, rev = 0, lid_pts = 0, drop = 0;
             hw_lidar_stats(&pk, &chk, &rev, &lid_pts, &drop);
+            uint32_t cam_bytes = 0, cam_lost = 0;
+            bool cam_ok = false;
+            hw_camera_stats(&cam_bytes, &cam_lost, &cam_ok);
             uint32_t imu_n = 0, imu_err = 0;
             float imu_dps = 0.0f;
             hw_imu_stats(&imu_n, &imu_dps, &imu_err);
@@ -474,13 +479,15 @@ void app_main(void)
                    "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
                    "\"tof_ok\":%d,\"tof_mm\":%u,\"yaw\":%.1f,\"bias\":%.3f,"
-                   "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu}\n",
+                   "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu,"
+                   "\"cam_ok\":%d,\"cam_bytes\":%lu,\"cam_lost\":%lu}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
                    tof_ok ? 1 : 0, (unsigned)tof_mm, (double)s_yaw_deg, (double)hw_imu_bias_dps(),
-                   (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts);
+                   (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts,
+                   cam_ok ? 1 : 0, (unsigned long)cam_bytes, (unsigned long)cam_lost);
             fputs(tline, stdout);
             if (tn > 0 && tn < (int)sizeof(tline)) remote_link_write(tline, (size_t)tn);
         }

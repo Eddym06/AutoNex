@@ -1,0 +1,4 @@
+# Logs por WiFi (main/wlog.c): permite que los ESP_LOGI de la aplicacion existan (el nivel por defecto sigue en WARN,
+# asi que WiFi y el resto no inundan; solo salen las lineas INFO de la etiqueta wro_s3, que app_main sube a INFO).
+# CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT is not set
+CONFIG_LOG_MAXIMUM_LEVEL_INFO=y

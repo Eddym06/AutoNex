@@ -17,6 +17,7 @@ idf_component_register(
         "hw_encoders.c"
         "hw_imu.c"
         "hw_tof.c"
+        "hw_camera.c"
         "remote_link.c"
         ${WRO_CORE_SRC}
         "${WRO_ORCHESTRATOR_DIR}/p4_runtime.c"

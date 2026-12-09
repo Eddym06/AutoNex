@@ -1,4 +1,5 @@
 #include "web.h"
+#include "wlog.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +46,18 @@ static esp_err_t h_state(httpd_req_t *r)
     httpd_resp_set_type(r, "application/json");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     return httpd_resp_send(r, s_json, len);
+}
+
+static esp_err_t h_log(httpd_req_t *r)
+{
+    char *buf = malloc(8192);
+    if (!buf) return httpd_resp_send_500(r);
+    const size_t n = wlog_snapshot(buf, 8192);
+    httpd_resp_set_type(r, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    const esp_err_t e = httpd_resp_send(r, buf, (ssize_t)n);
+    free(buf);
+    return e;
 }
 
 static esp_err_t h_cam(httpd_req_t *r)
@@ -115,6 +128,7 @@ void web_start(const web_api_t *api)
     const httpd_uri_t uris[] = {
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
         {.uri = "/api/state", .method = HTTP_GET, .handler = h_state},
+        {.uri = "/api/log", .method = HTTP_GET, .handler = h_log},
         {.uri = "/cam.jpg", .method = HTTP_GET, .handler = h_cam},
         {.uri = "/api/start", .method = HTTP_POST, .handler = h_start},
         {.uri = "/api/stop", .method = HTTP_POST, .handler = h_stop},

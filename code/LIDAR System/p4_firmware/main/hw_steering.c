@@ -12,6 +12,14 @@
 #include "scs_protocol.h"
 #include "steering_cal.h"
 
+/* Con la camara por UART no hay CAM_I2C ni CAM_USB: ESP-IDF no define las opciones apagadas. */
+#ifndef CONFIG_WRO_CAM_I2C
+#define CONFIG_WRO_CAM_I2C 0
+#endif
+#ifndef CONFIG_WRO_CAM_USB
+#define CONFIG_WRO_CAM_USB 0
+#endif
+
 /* SCSCL: comandos seriales de FEETECH; el modulo convierte TX/RX en bus TTL. */
 #define SCS_PING 0x01
 #define SCS_READ 0x02

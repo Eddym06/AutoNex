@@ -1,6 +1,8 @@
 # Camara del S3 por UART: pines del P4 y como activarlo
 
-Fecha: 9 de diciembre de 2026. Rama `Prueba-1`. **Nada de esto esta probado en la placa**: son cambios de configuracion y un analisis del codigo.
+Fecha: 9 de diciembre de 2026. Rama `Prueba-1`.
+
+**Estado medido en la placa (9-dic-2026):** el S3 transmite por GPIO43 y el P4 lo recibe en **GPIO4** (RX): `cam_ok=1`, ~750 bytes/s, `cam_lost` solo sube porque `app_main` no consume el buffer. En **GPIO26 no llegaba nada** (un escaneo de todos los GPIO del P4 no vio senal ahi). El sentido P4 a S3 (GPIO53 a GPIO44) **no esta medido**: el P4 aun no manda nada al S3, y la placa usa GPIO53 para el amplificador de audio (`docs/ELECTRONICS.md`).
 
 ## 1. Por que hace falta
 
@@ -48,16 +50,16 @@ Esa lista es solo lo que el proyecto no usa. **No dice que el pin este disponibl
 
 | Enlace | P4 | S3 |
 |---|---|---|
-| Datos S3 a P4 | **GPIO 26** (RX) | GPIO 43 (TX) |
-| Datos P4 a S3 | **GPIO 53** (TX) | GPIO 44 (RX) |
+| Datos S3 a P4 | **GPIO 4** (RX), verificado | GPIO 43 (TX) |
+| Datos P4 a S3 | **GPIO 53** (TX), sin verificar | GPIO 44 (RX) |
 | Referencia | GND | GND |
 
-Los pines 9 y 10 son una propuesta (libres en el proyecto, juntos para cablear). Si no estan en la cabecera de tu placa, elige otros dos de la lista de libres.
+GPIO26 se probo primero y no recibio senal; se paso a GPIO4. Para cambiar de pin: `CONFIG_WRO_CAM_UART_RX_GPIO` / `_TX_GPIO` en `sdkconfig.camuart`.
 Los del S3 (43 y 44) estan fijos en `S3 Robot/main/app_main.c:486` (`uart_set_pin(LINK_UART, 43, 44, ...)`).
 
 ## 4. Como activarlo
 
-1. P4: `p4_firmware/sdkconfig.camuart` (`WRO_CAM_I2C` desactivado, `WRO_CAM_USB` desactivado, UART en GPIO 26 (RX) y 53 (TX) a 921600 baudios). Se suma a los
+1. P4: `p4_firmware/sdkconfig.camuart` (`WRO_CAM_I2C` desactivado, `WRO_CAM_USB` desactivado, UART en GPIO 4 (RX) y 53 (TX) a 921600 baudios). Se suma a los
    defaults y hay que regenerar el sdkconfig; el comando esta en el propio archivo. Con otro `SDKCONFIG` el `sdkconfig.prueba1` de Yeremy queda intacto.
 2. S3: `S3 Robot/sdkconfig.linkuart` (`WRO_LINK_I2C` desactivado y consola al USB-Serial-JTAG).
 3. Si no se desactiva la consola UART0 del S3, los logs se mezclan con los datos de la camara a 921600.
@@ -65,7 +67,7 @@ Los del S3 (43 y 44) estan fijos en `S3 Robot/main/app_main.c:486` (`uart_set_pi
 
 ## 5. Como saber que funciona
 
-En el arranque del P4 debe salir `S3 por UART: RX GPIO26, TX GPIO53, 921600 8N1` y no deben salir `no se pudo iniciar el enlace I2C con el S3` ni errores de bus
+En el arranque del P4 debe salir `S3 por UART: RX GPIO4, TX GPIO53, 921600 8N1` y no deben salir `no se pudo iniciar el enlace I2C con el S3` ni errores de bus
 del ToF. Si algo falla, se vuelve a `sdkconfig.prueba1` sin tocar nada mas.
 
 ## 6. Pendiente
@@ -73,3 +75,11 @@ del ToF. Si algo falla, se vuelve a `sdkconfig.prueba1` sin tocar nada mas.
 - Probar en la placa (no se ha flasheado).
 - Confirmar con el esquema que los pines 9 y 10 estan libres y que salen a una cabecera.
 - Confirmar en la documentacion del chip que son dos los controladores I2C, y que `i2c_new_master_bus` falla con el puerto ocupado.
+
+## 7. S3: latido y logs por WiFi (9-dic-2026)
+
+- **Latido de tablas** (`table_keepalive_task`, `S3 Robot/main/app_main.c`): si la camara pasa 100 ms sin mandar tabla, el S3 repite la ultima marcada `valid=0` (secuencia con el bit 15 en 1). El TX hacia el P4 no se calla.
+- **Logs por WiFi** (`S3 Robot/main/wlog.c`): UDP broadcast al puerto 4444 y `GET /api/log`. Receptor: `python "code/S3 Robot/tools/wlog_rx.py"`. Necesita `main/wifi_secrets.h` (ignorado por git) y el fragmento `sdkconfig.wlog`.
+- **`/api/state`** ahora incluye en `vis`: `act` (accion), `val` (valida), `seq` y, por objeto, `[color, centro_x, ancho, distancia_mm, flags]`.
+- Medidas de bytes: ~680 B/s del S3 (136 tablas de ~20 bytes y 51 tramas de comando cada 5 s).
+
