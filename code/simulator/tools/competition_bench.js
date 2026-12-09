@@ -3,7 +3,7 @@
  * cual es: el modo autonomo tiene que descubrirla.
  *
  *   node simulator/tools/competition_bench.js [escenarios] [semillas] [opciones]
- *     escenarios: open,open60,obst,park,lot,low,ghost (coma; por defecto todos)
+ *     escenarios: open,open60,obst,park,lot,low,ghost,lowpark,lowlot (coma; por defecto todos)
  *     semillas:   1-6 o 3,7,9 (por defecto 1-4)
  *     opciones:   steer=0.9,0.85 (ganancia real del volante izq,der), mode=N (0 autonomo, 1..4 manual), cw|ccw (solo un sentido)
  *
@@ -36,7 +36,16 @@ const SCEN = {
   low:    { run: 'vuelta libre', field: (s, d) => F.randomLayout(s, { direction: d, signs: 0, parking: false }), park: false,
             low: (s) => [{ x: (s % 2 ? 1 : -1) * 100, z: (s % 3 - 1) * 12, w: 5, d: 5, h: 4 }] },
   /* ToF que ve siempre algo a 35 cm (el suelo o el propio carro): el firmware tiene que ignorarlo. */
-  ghost:  { run: 'obstaculos sin parqueo', field: (s, d) => F.randomLayout(s, { direction: d, signs: 3 + (s % 4), parking: false, feasible: true }), park: false, tof: { ghostCm: 35 } }
+  ghost:  { run: 'obstaculos sin parqueo', field: (s, d) => F.randomLayout(s, { direction: d, signs: 3 + (s % 4), parking: false, feasible: true }), park: false, tof: { ghostCm: 35 } },
+  /* Las dos corridas con cajon, con un obstaculo bajo (4 cm) en mitad de la recta: el cajon lo sigue viendo el LiDAR
+   * y sus topes siguen siendo de 10 cm; el obstaculo solo lo ven el ToF y la camara. Comprueba que el obstaculo no
+   * se lleve por delante el parqueo (que era el sintoma reportado). */
+  lowpark: { run: 'obstaculos y aparcar', park: true,
+             field: (s, d) => F.randomLayout(s, { direction: d, signs: 3 + (s % 4), parking: true, feasible: true }),
+             low: (s, d) => [{ x: (d === 'cw' ? -100 : 100), z: 0, w: 5, d: 5, h: 4 }] },
+  lowlot:  { run: 'del cajon al cajon', park: true,
+             field: (s, d) => F.randomLayout(s, { direction: d, signs: 3 + (s % 4), parking: true, startInLot: true, feasible: true }),
+             low: (s, d) => [{ x: (d === 'cw' ? -100 : 100), z: 0, w: 5, d: 5, h: 4 }] }
 };
 
 /* Una salida real deja el carro con sitio para decidir: ningun letrero a su costado ni pegado al morro (el generador aleatorio a
@@ -72,7 +81,7 @@ function clearStart(make, seed, dir) {
       if (opt.floor != null) extra.speedFloor = opt.floor.includes(',') ? (() => { const [a, b] = opt.floor.split(',').map(Number); return ph => (/PARK/.test(ph) ? b : a); })() : +opt.floor;
       if (opt.hold === '0') extra.hold = false;
       if (opt.ctrl) extra.ctrlConfig = opt.ctrl.replace(/;/g, String.fromCharCode(10)).replace(/:/g, ' ');
-      const sim = new W.sim.Simulation(core, Object.assign({ field, seed, robot, competition: mode, tof: S.tof || {}, lowObstacles: S.low ? S.low(seed) : [] }, extra));
+      const sim = new W.sim.Simulation(core, Object.assign({ field, seed, robot, competition: mode, tof: S.tof || {}, lowObstacles: S.low ? S.low(seed, dir) : [] }, extra));
       const t0 = Date.now();
       let vmax = 0, phases = new Set(), autoRun = '';
       while (sim.t < 200 && !sim.finished) {

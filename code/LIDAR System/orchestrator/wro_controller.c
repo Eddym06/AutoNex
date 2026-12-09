@@ -2719,6 +2719,13 @@ uint32_t wro_prof_acc[16];
  *     se confirma nunca (y se marca como fantasma en la telemetria).
  *  4. El rumbo lo da la camara si ve un objeto de color dentro del cono (la camara dice donde, el ToF a que distancia); si no, el
  *     obstaculo ocupa el ancho del cono a esa distancia (hasta tof_half_width_cm a cada lado). */
+/* Cautela mientras el ToF ve algo que el LiDAR no explica (ver tof_caution_cm en el comando final). */
+#ifndef TOF_CAUTION_CM
+#define TOF_CAUTION_CM 70.0f
+#endif
+#ifndef TOF_CAUTION_SPEED_CM_S
+#define TOF_CAUTION_SPEED_CM_S 40.0f
+#endif
 /* Anade al barrido los obstaculos recordados del ToF (dos filas de 5 puntos cada uno, en el marco del LiDAR). */
 static const local_lidar_point_t *tof_emit(wro_controller_t *c, const local_lidar_point_t *points, size_t *count)
 {
@@ -2776,6 +2783,7 @@ static const local_lidar_point_t *tof_augment(wro_controller_t *c, const local_l
 {
     const wro_controller_config_t *cf = &c->cfg;
     c->tof_injected = 0;
+    c->tof_caution_cm = 0.0f;
     if (!cf->tof_enabled) return points;
     tof_bumper(c, dt);
     c->tof_odo_cm += c->scan_ds_cm;
@@ -2820,6 +2828,8 @@ static const local_lidar_point_t *tof_augment(wro_controller_t *c, const local_l
         }
     }
     /* 3. Coherente con un objeto fijo. */
+    /* El LiDAR no lo explica: mientras se confirma, se guarda la distancia para no ir rapido (ver tof_caution_cm). */
+    c->tof_caution_cm = d;
     const float travel = c->tof_odo_cm - c->tof_anchor_odo;
     /* Tolerancia: 3 cm + 35 % del avance (odometria y lectura no son del mismo instante). Con tof_confirm_cm = 6 una lectura fija
      * (diferencia = avance = 6 cm) sigue fuera (tolerancia 5,1 cm). */
@@ -3246,6 +3256,14 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
     }
     PROF(11);
     c->it_points = NULL; c->it_point_count = 0;
+    /* Cautela del ToF: hay una lectura dentro de alcance que el LiDAR no explica y aun no se ha confirmado como
+     * objeto fijo (paso 3 de tof_augment). A la velocidad de la IT (hasta 150 cm/s) no da tiempo a frenar y
+     * rodear un obstaculo bajo que solo ve el ToF: en el banco de competicion, con un obstaculo de 4 cm en la
+     * recta, las rondas con cajon bajaban de 11/16 a 3/16 y aparecian contactos de hasta 243. Por debajo de
+     * TOF_CAUTION_CM se limita la velocidad a TOF_CAUTION_SPEED_CM_S hasta saber que es. No aplica al parqueo
+     * (ahi el ToF no esta activo). */
+    if (c->cfg.tof_enabled && c->tof_caution_cm > 0.0f && c->tof_caution_cm < TOF_CAUTION_CM &&
+        out->speed_cm_s > TOF_CAUTION_SPEED_CM_S) out->speed_cm_s = TOF_CAUTION_SPEED_CM_S;
     /* Rampa de arranque fuera de la IT: el avance sube como mucho cmd_accel_cm_s2 (la frenada no se limita: evita choques). */
     if (!c->it_active && c->cfg.cmd_accel_cm_s2 > 0.0f && out->speed_cm_s > 0.0f && !out->explicit_yaw_rate) {
         const float base = c->last_speed_cm_s > 0.0f ? c->last_speed_cm_s : 0.0f;
