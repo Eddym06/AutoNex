@@ -33,3 +33,12 @@ code/LIDAR System/p4_firmware/sdkconfig.prueba1
 code/LIDAR System/p4_firmware/sdkconfig.prueba1.old
 code/LIDAR System/p4_firmware/remoto/logs/
 code/LIDAR System/p4_firmware/remoto/pendiente/
+
+# Salidas de compilacion lanzadas desde la raiz por error
+/LIDAR System/
+/S3 Robot/
+/Vision System/
+/simulator/.toolchain/
+/simulator/build/
+/it_cmp*.png
+/nul
