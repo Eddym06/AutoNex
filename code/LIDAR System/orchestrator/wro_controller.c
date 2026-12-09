@@ -2592,53 +2592,18 @@ float wro_controller_it_ramp_bench(wro_controller_t *c, float prev, float target
     return it_ramp(c, prev, target, now_us, dt_fallback, false);
 }
 
-/* Un pilar de color (rojo/verde) cerca por delante, en el marco del carro. Lo usa el corte del IT: su linea
- * pasa cada letrero por su lado; la referencia del reactivo es el centro del carril y volver de una a otra
- * cuesta 10 a 20 cm de desplazamiento lateral. Si se suelta el mando con el letrero a menos de
- * IT_PILLAR_HOLD_CM, el reactivo llega sin sitio y lo pasa por el lado equivocado (medido: plano de 5
- * letreros, semilla 1, el verde de (-80,-30) a 98 cm del morro al ceder -> wrong-side; reteniendo el mando
- * hasta pasarlo, 62 puntos). El tope de tiempo y la ultima esquina impiden que el IT se lleve el parqueo. */
-#ifndef IT_PILLAR_HOLD_CM
-#define IT_PILLAR_HOLD_CM 150.0f
-#endif
-#ifndef IT_PILLAR_HOLD_MAX_S
-#define IT_PILLAR_HOLD_MAX_S 5.0f
-#endif
-static bool it_colored_ahead(const wro_controller_t *c, float x, float z, float yaw_deg, float look_cm)
-{
-    const float s = sinf(yaw_deg * DEG_TO_RAD), co = cosf(yaw_deg * DEG_TO_RAD);
-    for (int i = 0; i < c->it_plan.obstacles; ++i) {
-        const it_obstacle_t *o = &c->it_plan.obs[i];
-        if (o->color != 1 && o->color != 2) continue;
-        const float dx = o->x_cm - x, dz = o->z_cm - z;
-        const float along = dx * s + dz * co, lat = dx * co - dz * s;
-        if (along > 0.0f && along < look_cm && fabsf(lat) < 60.0f) return true;
-    }
-    return false;
-}
-
 static void it_override(wro_controller_t *c, const local_planner_config_t *pc, float dt, wro_command_t *out)
 {
     c->it_active = false;
     if (!c->cfg.it_enabled) return;
     if (c->it_hold_left_s > 0.0f) c->it_hold_left_s -= dt;
     if (c->phase != WRO_PHASE_RUN || !c->it_plan.valid) { it_drop(c, 0); return; }
+    if (c->corners_done >= (int)c->cfg.laps * 4 - (int)c->cfg.it_stop_before_end) { it_drop(c, 0); return; }
     if (!c->arena.valid || c->arena.rms_cm > 3.5f) { it_drop(c, 2); return; }
     const float v_now = c->odom_in_use ? c->odom.v_cm_s : c->last_speed_cm_s;
     const float th = c->arena.pose.theta_deg * DEG_TO_RAD;
     const float x = c->arena.pose.x_cm + c->map_lead_cm * sinf(th), z = c->arena.pose.z_cm + c->map_lead_cm * cosf(th);
     const float yaw = imu_wrap_deg(c->arena.pose.theta_deg + c->map_lead_deg);
-    /* Corte por esquinas (it_stop_before_end): el IT lleva casi todo y el reactivo la ultima parte. Se suelta
-     * en un sitio donde el reactivo pueda tomar el relevo de verdad (ver it_colored_ahead), nunca despues de la
-     * ultima esquina (el parqueo se busca y se hace con el reactivo) y con tope de tiempo por si acaso. */
-    if (c->corners_done >= (int)c->cfg.laps * 4 - (int)c->cfg.it_stop_before_end) {
-        const bool hold = c->corners_done < (int)c->cfg.laps * 4 && c->it_cut_hold_s < IT_PILLAR_HOLD_MAX_S &&
-                          it_colored_ahead(c, x, z, yaw, IT_PILLAR_HOLD_CM);
-        if (!hold) { it_drop(c, 0); return; }
-        c->it_cut_hold_s += dt;
-    } else {
-        c->it_cut_hold_s = 0.0f;
-    }
     float steer = 0.0f, speed = 0.0f, it_surprise_cap = 0.0f;
     if (!it_track(&c->it_tr, &c->it_plan, x, z, yaw, v_now, &steer, &speed)) { it_drop(c, 1); return; }
     /* Junto a un pilar de color desconocido manda el reactivo (ve el letrero con la camara y respeta su lado). */
