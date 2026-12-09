@@ -2720,8 +2720,8 @@ uint32_t wro_prof_acc[16];
  *  4. El rumbo lo da la camara si ve un objeto de color dentro del cono (la camara dice donde, el ToF a que distancia); si no, el
  *     obstaculo ocupa el ancho del cono a esa distancia (hasta tof_half_width_cm a cada lado). */
 /* Cautela mientras el ToF ve algo que el LiDAR no explica (ver tof_caution_cm en el comando final). */
-#ifndef TOF_CAUTION_CM
-#define TOF_CAUTION_CM 70.0f
+#ifndef TOF_CAUTION_MARGIN_CM
+#define TOF_CAUTION_MARGIN_CM 25.0f
 #endif
 #ifndef TOF_CAUTION_SPEED_CM_S
 #define TOF_CAUTION_SPEED_CM_S 40.0f
@@ -3257,13 +3257,15 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
     PROF(11);
     c->it_points = NULL; c->it_point_count = 0;
     /* Cautela del ToF: hay una lectura dentro de alcance que el LiDAR no explica y aun no se ha confirmado como
-     * objeto fijo (paso 3 de tof_augment). A la velocidad de la IT (hasta 150 cm/s) no da tiempo a frenar y
-     * rodear un obstaculo bajo que solo ve el ToF: en el banco de competicion, con un obstaculo de 4 cm en la
-     * recta, las rondas con cajon bajaban de 11/16 a 3/16 y aparecian contactos de hasta 243. Por debajo de
-     * TOF_CAUTION_CM se limita la velocidad a TOF_CAUTION_SPEED_CM_S hasta saber que es. No aplica al parqueo
-     * (ahi el ToF no esta activo). */
-    if (c->cfg.tof_enabled && c->tof_caution_cm > 0.0f && c->tof_caution_cm < TOF_CAUTION_CM &&
-        out->speed_cm_s > TOF_CAUTION_SPEED_CM_S) out->speed_cm_s = TOF_CAUTION_SPEED_CM_S;
+     * objeto fijo (paso 3 de tof_augment). Solo se limita la velocidad si esa lectura esta MAS CERCA de lo que
+     * cuesta frenar (v^2/2a) mas TOF_CAUTION_MARGIN_CM: un muro visto en una esquina a 60 cm no obliga a nada,
+     * un obstaculo que aparece a 35 cm yendo a 110 cm/s si. Con un umbral fijo de 70 cm el coche perdia 16 s
+     * por ronda (media 30 -> 23 cm/s) y hasta fallaba semillas que antes aparcaban. No aplica al parqueo. */
+    if (c->cfg.tof_enabled && c->tof_caution_cm > 0.0f && out->speed_cm_s > TOF_CAUTION_SPEED_CM_S) {
+        const float a = c->cfg.it_decel_cm_s2 > 50.0f ? c->cfg.it_decel_cm_s2 : 415.0f;
+        const float stop_cm = out->speed_cm_s * out->speed_cm_s / (2.0f * a) + TOF_CAUTION_MARGIN_CM;
+        if (c->tof_caution_cm < stop_cm) out->speed_cm_s = TOF_CAUTION_SPEED_CM_S;
+    }
     /* Rampa de arranque fuera de la IT: el avance sube como mucho cmd_accel_cm_s2 (la frenada no se limita: evita choques). */
     if (!c->it_active && c->cfg.cmd_accel_cm_s2 > 0.0f && out->speed_cm_s > 0.0f && !out->explicit_yaw_rate) {
         const float base = c->last_speed_cm_s > 0.0f ? c->last_speed_cm_s : 0.0f;
