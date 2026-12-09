@@ -1,0 +1,21 @@
+# Camara del S3 por UART en vez de I2C (deja el I2C_NUM_1 libre para el ToF).
+#
+# POR QUE: el P4 solo tiene dos controladores I2C de uso general (I2C_NUM_0 e I2C_NUM_1). Con la configuracion de Prueba-1 el IMU usa el 0
+# (GPIO46/47) y tanto el enlace con el S3 (GPIO7/8, hw_camera.c) como el ToF (GPIO5/6, hw_tof.c) piden el 1: el segundo en arrancar falla.
+# Con la camara por UART (UART_NUM_2 en hw_camera.c) los tres enlaces son independientes: IMU en I2C 0, ToF en I2C 1, camara en UART 2.
+#
+# COMO USARLO (no esta probado en la placa): este fragmento se suma a los de CMakeLists.txt y hay que regenerar sdkconfig.prueba1,
+# porque ESP-IDF solo aplica los defaults al crear el sdkconfig:
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.test;sdkconfig.remote;sdkconfig.camuart" -D SDKCONFIG=sdkconfig.camuart.gen reconfigure
+# (usar otro SDKCONFIG deja intacto sdkconfig.prueba1 de Yeremy). El S3 necesita su fragmento: code/S3 Robot/sdkconfig.linkuart.
+#
+# CABLEADO (3,3 V en los dos lados, GND comun):
+#   S3 GPIO43 (TX) -> P4 GPIO26 (RX)
+#   S3 GPIO44 (RX) <- P4 GPIO53 (TX)
+# Los pines 9 y 10 son una PROPUESTA: estan libres en la configuracion del proyecto, pero no se ha comprobado contra el esquema de la placa
+# (docs/CAMARA_POR_UART.md). Si cambias de pin, cambialos aqui.
+# CONFIG_WRO_CAM_I2C is not set
+# CONFIG_WRO_CAM_USB is not set
+CONFIG_WRO_CAM_BAUD=921600
+CONFIG_WRO_CAM_UART_RX_GPIO=26
+CONFIG_WRO_CAM_UART_TX_GPIO=53

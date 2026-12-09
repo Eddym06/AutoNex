@@ -1,0 +1,10 @@
+# Enlace con el P4 por UART en vez de I2C (pareja de code/LIDAR System/p4_firmware/sdkconfig.camuart).
+#
+# app_main.c ya usa LINK_UART = UART_NUM_0 a 921600 baudios en GPIO43 (TX) y GPIO44 (RX) cuando WRO_LINK_I2C no esta activo.
+# PROBLEMA QUE ESTO EVITA: por defecto la consola del S3 tambien esta en UART0 (CONFIG_ESP_CONSOLE_UART_NUM=0, 115200). Con el enlace por UART
+# los mensajes de log se mezclarian con los datos de la camara. Se pasa la consola al USB-Serial-JTAG nativo del S3.
+# OJO: depende de la placa. Si tu S3 solo tiene el puente USB-UART de la placa (no el USB nativo), pierdes la consola; y en las DevKitC
+# GPIO43/44 tambien van a ese puente: desconectalo o comprueba que no empuja las lineas mientras esta cableado el P4.
+# Sin probar en la placa.
+# CONFIG_WRO_LINK_I2C is not set
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
