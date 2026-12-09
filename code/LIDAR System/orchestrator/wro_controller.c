@@ -2459,6 +2459,12 @@ static float it_ramp(wro_controller_t *c, float prev, float target, uint64_t now
     return v;
 }
 
+/* Banco: pasa una orden de velocidad por la MISMA rampa que usa la IT (it_ramp con it_accel_cm_s2 / it_decel_cm_s2 de la configuracion). */
+float wro_controller_it_ramp_bench(wro_controller_t *c, float prev, float target, uint64_t now_us, float dt_fallback)
+{
+    return it_ramp(c, prev, target, now_us, dt_fallback, false);
+}
+
 static void it_override(wro_controller_t *c, const local_planner_config_t *pc, float dt, wro_command_t *out)
 {
     c->it_active = false;

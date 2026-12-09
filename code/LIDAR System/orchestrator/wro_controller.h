@@ -409,4 +409,7 @@ bool wro_controller_park_worker_step(wro_controller_t *c);
 /* Perro guardian: si no llegan escaneos, la orden pasa a parar (devuelve true). */
 bool wro_controller_watchdog(wro_controller_t *c, uint64_t now_us, wro_command_t *out);
 
+/* Banco (9-dic-2026): la rampa de velocidad de la IT aplicada a una orden cualquiera. */
+float wro_controller_it_ramp_bench(wro_controller_t *c, float prev, float target, uint64_t now_us, float dt_fallback);
+
 #endif
