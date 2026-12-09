@@ -1,0 +1,7 @@
+dependencies:
+  idf: ">=5.3.0"
+  # Sin esp_wifi_remote ni esp_hosted: el ESP32-S3 tiene WiFi nativo (en el P4 hacian falta
+  # porque el P4 no tiene radio y salia por el C6). remote_link.c incluye "esp_wifi.h", que
+  # aqui es el driver nativo.
+  # Sin usb_host_cdc_acm ni usb_host_ch34x_vcp: la camara va por UART y el USB del S3 es la
+  # consola (un solo PHY); hw_camera.c deja ese codigo fuera con CONFIG_WRO_CAM_USB=n.

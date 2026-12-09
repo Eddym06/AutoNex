@@ -293,15 +293,26 @@ static void report_last_crash(void)
 {
     ESP_LOGW(TAG, "arranque: reset_reason=%d, particion %s", (int)esp_reset_reason(),
              esp_ota_get_running_partition()->label);
+    /* El resumen del volcado solo existe si el coredump a flash esta compilado, y sus campos extra
+     * son de la arquitectura (P4/RISC-V: ra/mcause/mtval; ESP32-S3/Xtensa: exc_cause/exc_vaddr).
+     * Sin esta guarda no compila en un target con coredump apagado. */
+#if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH && CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF
     if (esp_core_dump_image_check() != ESP_OK) return;
     esp_core_dump_summary_t *s = malloc(sizeof(*s));
     if (s && esp_core_dump_get_summary(s) == ESP_OK) {
+#if CONFIG_IDF_TARGET_ARCH_XTENSA
+        ESP_LOGE(TAG, "CUELGUE anterior: tarea=%s pc=0x%08lx causa=0x%lx vaddr=0x%08lx",
+                 s->exc_task, (unsigned long)s->exc_pc, (unsigned long)s->ex_info.exc_cause,
+                 (unsigned long)s->ex_info.exc_vaddr);
+#else
         ESP_LOGE(TAG, "CUELGUE anterior: tarea=%s pc=0x%08lx ra=0x%08lx mcause=0x%lx mtval=0x%08lx",
                  s->exc_task, (unsigned long)s->exc_pc, (unsigned long)s->ex_info.ra,
                  (unsigned long)s->ex_info.mcause, (unsigned long)s->ex_info.mtval);
+#endif
         esp_core_dump_image_erase();
     }
     free(s);
+#endif
 }
 
 static void remote_task(void *arg)

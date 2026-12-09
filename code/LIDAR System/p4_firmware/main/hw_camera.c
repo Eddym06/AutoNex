@@ -12,9 +12,14 @@
 #include "freertos/ringbuf.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+/* El host USB solo existe en el P4 (dos controladores: consola + host). En el ESP32-S3 hay un
+ * unico PHY, el mismo de la consola y del flasheo: con CONFIG_WRO_CAM_USB=n no se compila nada
+ * de USB y el S3 se lee por UART (o I2C). */
+#if CONFIG_WRO_CAM_USB
 #include "usb/cdc_acm_host.h"
 #include "usb/usb_host.h"
 #include "usb/vcp_ch34x.h"
+#endif
 #include "wro_config.h"
 
 static const char *TAG = "camera";
@@ -25,7 +30,9 @@ static const char *TAG = "camera";
 #define TX_TIMEOUT_MS   100
 
 static RingbufHandle_t s_ring;
+#if CONFIG_WRO_CAM_USB
 static cdc_acm_dev_hdl_t s_dev;          /* NULL si no hay S3 conectado */
+#endif
 static volatile uint32_t s_bytes, s_lost;
 
 /* Llega dentro de la tarea del driver USB: solo copia al buffer, sin esperar. */
@@ -37,6 +44,7 @@ static bool on_data(const uint8_t *data, size_t len, void *user_arg)
     return true;
 }
 
+#if CONFIG_WRO_CAM_USB
 static void on_event(const cdc_acm_host_dev_event_data_t *event, void *user_ctx)
 {
     (void)user_ctx;
@@ -110,7 +118,9 @@ static void open_task(void *arg)
     }
 }
 
-#define CAM_UART UART_NUM_2
+#endif   /* CONFIG_WRO_CAM_USB */
+
+#define CAM_UART CONFIG_WRO_CAM_UART_NUM
 
 static volatile bool s_uart_on;
 static volatile bool s_i2c_on;
@@ -208,6 +218,7 @@ void hw_camera_init(void)
                  CONFIG_WRO_CAM_UART_TX_GPIO, CONFIG_WRO_CAM_BAUD);
         return;
     }
+#if CONFIG_WRO_CAM_USB
     const usb_host_config_t host_cfg = {
         .skip_phy_setup = false,
         .intr_flags = ESP_INTR_FLAG_LEVEL1,
@@ -228,6 +239,7 @@ void hw_camera_init(void)
     ESP_ERROR_CHECK(cdc_acm_host_install(&drv_cfg));
     xTaskCreate(open_task, "cam_open", 4096, NULL, 3, NULL);
     ESP_LOGI(TAG, "host USB listo; esperando al S3");
+#endif
 }
 
 size_t hw_camera_read(void *ctx, uint8_t *buffer, size_t capacity)
@@ -252,14 +264,22 @@ bool hw_camera_write(const uint8_t *data, size_t len)
         return ok;
     }
     if (s_uart_on) return len && uart_write_bytes(CAM_UART, data, len) == (int)len;
+#if CONFIG_WRO_CAM_USB
     cdc_acm_dev_hdl_t dev = s_dev;
     if (!dev || !len) return false;
     return cdc_acm_host_data_tx_blocking(dev, data, len, TX_TIMEOUT_MS) == ESP_OK;
+#else
+    return false;
+#endif
 }
 
 void hw_camera_stats(uint32_t *bytes, uint32_t *lost, bool *connected)
 {
     *bytes = s_bytes;
     *lost = s_lost;
+#if CONFIG_WRO_CAM_USB
     *connected = (s_uart_on || s_i2c_on) ? s_bytes > 0 : s_dev != NULL;
+#else
+    *connected = (s_uart_on || s_i2c_on) && s_bytes > 0;
+#endif
 }

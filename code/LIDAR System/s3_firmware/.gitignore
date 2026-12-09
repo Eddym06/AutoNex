@@ -1,0 +1,6 @@
+# main/CMakeLists.txt copia aqui el Kconfig del P4 al configurar (una sola lista de pines).
+main/Kconfig.projbuild
+# Generado por idf.py (se recrea desde sdkconfig.defaults).
+sdkconfig.s3
+sdkconfig.s3.old
+build/
