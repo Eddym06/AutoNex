@@ -1,0 +1,9 @@
+# Camara en modo estandar (probado el 9-dic-2026 con el S3 conectado por USB): sin X_TOTAL_SIZE y a 20 MHz.
+# POR QUE: con el driver esp32-camera SIN parchear, los 16 MHz y X_TOTAL_SIZE=1500 (que son del PLL parcheado, tools/patch_ov3660_pll.py)
+# desalinean los bytes del RGB565: franjas cortadas y colores cambiados (una camiseta azul salia verde, la pared salia morada).
+# Con este fragmento el cuadro sale limpio y con el color real. Cuesta fps (~17 en vez de 71). Para volver a 71 fps: aplicar el parche
+# del PLL y quitar este fragmento.
+CONFIG_WRO_CAM_LINE_TOTAL=0
+# El S3 congelaba exposicion y balance de blancos a los 90 cuadros (~5 s a 17 fps), antes de que el balance de blancos automatico se asiente:
+# quedaba fijo un tinte (morado/verde). 450 cuadros (~26 s) le dan tiempo de converger con una escena neutra delante.
+CONFIG_WRO_LOCK_AUTO_AFTER_FRAMES=0

@@ -22,7 +22,7 @@ void vision_config_default(vision_config_t *c)
     c->pass_side_red = 1;
     c->pass_side_green = -1;
     c->enforce_color_side = true;
-    c->focal_px = 118.6f;
+    c->focal_px = 192.0f;   /* medido el 9-dic-2026: bloque de 5 cm de ancho a 30 cm exactos = 32 px en QQVGA (antes 118,6) */
     c->camera_height_cm = 5.0f;
     c->horizon_row = 30.0f;
     c->pillar_width_cm = 5.0f;

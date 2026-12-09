@@ -7,6 +7,7 @@
 typedef struct {
     bool (*get_state_json)(char *out, int cap, int *len);   /* escribe el JSON del estado */
     int (*get_cam_jpeg)(uint8_t *out, int cap);             /* ultimo cuadro JPEG; devuelve su largo (0 = aun no hay) */
+    int (*get_raw_rgb565)(uint8_t *out, int cap, int *w, int *h); /* ultimo cuadro RGB565 (ya volteado, como lo ve la vision); devuelve bytes (0 = aun no hay) */
     void (*request_start)(void);
     void (*request_stop)(void);
     void (*request_cal)(int kind);                            /* 0 = frente, 1 = derecha, 2 = fijar norte, 3 = calibrar inclinacion */

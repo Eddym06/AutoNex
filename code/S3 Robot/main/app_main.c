@@ -47,7 +47,7 @@ static const char *TAG = "wro_s3";
 /* Giro de la imagen de la camara: X = espejo izquierda-derecha, Y = arriba-abajo; los dos juntos = 180 grados.
  * Constantes de codigo (no de Kconfig) para que siempre se compilen. Un espejo suelto cambiaria el lado de los letreros. */
 #define CAM_FLIP_X 0
-#define CAM_FLIP_Y 1
+#define CAM_FLIP_Y 0   /* probado el 9-dic-2026: la camara ya entrega la imagen derecha; con 1 salia al reves (reflejo arriba del bloque) */
 
 static SemaphoreHandle_t s_tx_lock, s_state_lock;
 static EXT_RAM_BSS_ATTR link_state_t s_state;
@@ -333,6 +333,18 @@ static void table_keepalive_task(void *arg)
     }
 }
 
+static uint8_t s_raw[160 * 120 * 2];   /* ultimo cuadro RGB565 ya volteado */
+static int s_raw_len, s_raw_w, s_raw_h;
+
+static int raw_get(uint8_t *out, int cap, int *w, int *h)
+{
+    int n = 0;
+    xSemaphoreTake(s_cam_lock, portMAX_DELAY);
+    if (s_raw_len > 0 && s_raw_len <= cap) { memcpy(out, s_raw, s_raw_len); n = s_raw_len; *w = s_raw_w; *h = s_raw_h; }
+    xSemaphoreGive(s_cam_lock);
+    return n;
+}
+
 static void cam_task(void *arg)
 {
     (void)arg;
@@ -362,6 +374,12 @@ static void cam_task(void *arg)
             flip_rgb565(fb->buf, fb->width, fb->height, CAM_FLIP_X, CAM_FLIP_Y);
             vision_result_t r = {.action = V_STOP};
             const int64_t t_v0 = esp_timer_get_time();
+            if (fb->len <= sizeof s_raw) {
+                xSemaphoreTake(s_cam_lock, portMAX_DELAY);
+                memcpy(s_raw, fb->buf, fb->len);
+                s_raw_len = (int)fb->len; s_raw_w = fb->width; s_raw_h = fb->height;
+                xSemaphoreGive(s_cam_lock);
+            }
             vision_process_cfg(fb->buf, fb->len, fb->width, fb->height, false, &config, &workspace, &r);
             win_vis += (double)(esp_timer_get_time() - t_v0) / 1000.0;
             wro_sensor_table_t table;
@@ -520,7 +538,7 @@ void app_main(void)
 
     vision_settings_init();
     wifi_start();
-    static const web_api_t api = {.get_state_json = state_json, .get_cam_jpeg = cam_get_jpeg, .request_start = api_start, .request_cal = api_cal, .request_stop = api_stop, .request_motor = api_motor};
+    static const web_api_t api = {.get_state_json = state_json, .get_cam_jpeg = cam_get_jpeg, .get_raw_rgb565 = raw_get, .request_start = api_start, .request_cal = api_cal, .request_stop = api_stop, .request_motor = api_motor};
     web_start(&api);
     xTaskCreate(wifi_diag_task, "wifi_diag", 4096, NULL, 3, NULL);
     xTaskCreatePinnedToCore(link_rx_task, "link_rx", 4096, NULL, 6, NULL, 0);

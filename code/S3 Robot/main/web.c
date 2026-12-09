@@ -60,6 +60,38 @@ static esp_err_t h_log(httpd_req_t *r)
     return e;
 }
 
+/* GET /frame.bmp: el cuadro sin compresion tal como lo ve la vision (RGB565 con el byte alto primero), para juzgar colores. */
+static esp_err_t h_frame(httpd_req_t *r)
+{
+    uint8_t *raw = malloc(160 * 120 * 2);
+    int w = 0, h = 0;
+    const int n = raw && s_api.get_raw_rgb565 ? s_api.get_raw_rgb565(raw, 160 * 120 * 2, &w, &h) : 0;
+    if (n <= 0 || w <= 0 || h <= 0 || n < w * h * 2) { free(raw); return httpd_resp_send_err(r, HTTPD_404_NOT_FOUND, "sin cuadro todavia"); }
+    const int row = (w * 3 + 3) & ~3, size = 54 + row * h;
+    uint8_t *bmp = calloc(1, size);
+    if (!bmp) { free(raw); return httpd_resp_send_500(r); }
+    bmp[0] = 'B'; bmp[1] = 'M';
+    bmp[2] = size; bmp[3] = size >> 8; bmp[4] = size >> 16; bmp[5] = size >> 24;
+    bmp[10] = 54; bmp[14] = 40;
+    bmp[18] = w; bmp[19] = w >> 8; bmp[22] = h; bmp[23] = h >> 8;
+    bmp[26] = 1; bmp[28] = 24;
+    for (int y = 0; y < h; ++y) {
+        uint8_t *dst = bmp + 54 + (h - 1 - y) * row;
+        for (int x = 0; x < w; ++x) {
+            const uint16_t p = (uint16_t)((raw[(y * w + x) * 2] << 8) | raw[(y * w + x) * 2 + 1]);
+            dst[x * 3 + 0] = (uint8_t)(((p & 0x1F) * 255) / 31);
+            dst[x * 3 + 1] = (uint8_t)((((p >> 5) & 0x3F) * 255) / 63);
+            dst[x * 3 + 2] = (uint8_t)((((p >> 11) & 0x1F) * 255) / 31);
+        }
+    }
+    httpd_resp_set_type(r, "image/bmp");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    const esp_err_t e = httpd_resp_send(r, (const char *)bmp, size);
+    free(bmp);
+    free(raw);
+    return e;
+}
+
 static esp_err_t h_cam(httpd_req_t *r)
 {
     const int n = s_api.get_cam_jpeg(s_img, IMG_CAP);
@@ -129,6 +161,7 @@ void web_start(const web_api_t *api)
         {.uri = "/", .method = HTTP_GET, .handler = h_root},
         {.uri = "/api/state", .method = HTTP_GET, .handler = h_state},
         {.uri = "/api/log", .method = HTTP_GET, .handler = h_log},
+        {.uri = "/frame.bmp", .method = HTTP_GET, .handler = h_frame},
         {.uri = "/cam.jpg", .method = HTTP_GET, .handler = h_cam},
         {.uri = "/api/start", .method = HTTP_POST, .handler = h_start},
         {.uri = "/api/stop", .method = HTTP_POST, .handler = h_stop},

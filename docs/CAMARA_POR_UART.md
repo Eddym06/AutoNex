@@ -83,3 +83,13 @@ del ToF. Si algo falla, se vuelve a `sdkconfig.prueba1` sin tocar nada mas.
 - **`/api/state`** ahora incluye en `vis`: `act` (accion), `val` (valida), `seq` y, por objeto, `[color, centro_x, ancho, distancia_mm, flags]`.
 - Medidas de bytes: ~680 B/s del S3 (136 tablas de ~20 bytes y 51 tramas de comando cada 5 s).
 
+## 8. Camara del S3: color, orientacion y calibracion (9-dic-2026)
+
+Probado con el S3 por USB y un bloque rojo de 10x5 cm a 30 cm exactos.
+
+- **Color malo (tinte morado/verde, franjas, camiseta azul en verde):** venia de forzar `X_TOTAL_SIZE=1500` y 16 MHz con el driver esp32-camera SIN el parche del PLL (`tools/patch_ov3660_pll.py`). Se desalinean los bytes del RGB565. Solucion: `S3 Robot/sdkconfig.camstd` (`WRO_CAM_LINE_TOTAL=0`, 20 MHz estandar, balance de blancos sin congelar). Cuesta fps: ~22 tablas/s en vez de 71.
+- **Balance de blancos:** el S3 congelaba exposicion y balance de blancos a los 90 cuadros (~5 s), antes de que se asentaran. En `sdkconfig.camstd` queda sin congelar.
+- **JPEG del sensor:** sale corrupto (bandas) a 20 MHz en todos los tamanos probados; solo RGB565 QQVGA/QVGA sale limpio.
+- **Orientacion:** la camara ya entrega la imagen derecha; `CAM_FLIP_Y` pasa a 0 (con 1 salia al reves).
+- **Distancia:** `focal_px = 192` (antes 118,6). Con el bloque de 5 cm de ancho a 30 cm midio 32 px; la tabla da 300 mm, color 1 (rojo), accion 2 (derecha).
+- `/frame.bmp` (S3): cuadro RGB565 sin compresion tal como lo ve la vision, para juzgar colores. `/api/state` trae `act`, `val`, `seq` y flags.
