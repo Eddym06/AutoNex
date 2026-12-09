@@ -151,7 +151,8 @@ static volatile int64_t s_manual_us;
 static volatile float s_bench_deg;
 static volatile bool s_bench_deg_new;
 static volatile float s_ramp_v, s_ramp_dist;
-static volatile bool s_ramp_req, s_ramp_abort;
+static volatile bool s_ramp_req, s_ramp_abort, s_ramp_air;   /* s_ramp_air: carro levantado, sin la guarda del ToF */
+static volatile bool s_pos_req;
 
 static void manual_rx_task(void *arg)
 {
@@ -195,9 +196,13 @@ static void manual_rx_task(void *arg)
                 s_bench_deg_new = true;
             } else if (line[0] == 'R' || line[0] == 'r') {
                 float v = 0.0f, dist = 0.0f;
-                if (sscanf(line + 1, "%f %f", &v, &dist) == 2 && v > 5.0f && v <= 100.0f && dist >= 20.0f && dist <= 300.0f) {
-                    s_ramp_v = v; s_ramp_dist = dist; s_ramp_req = true;
-                } else ESP_LOGW(TAG, "R <5..100 cm/s> <20..300 cm>: orden ignorada");
+                char air = 0;
+                const int nr = sscanf(line + 1, "%f %f %c", &v, &dist, &air);
+                if (nr >= 2 && v > 5.0f && v <= 130.0f && dist >= 20.0f && dist <= 400.0f) {
+                    s_ramp_v = v; s_ramp_dist = dist; s_ramp_air = (nr == 3 && (air == 'a' || air == 'A')); s_ramp_req = true;
+                } else ESP_LOGW(TAG, "R <5..130 cm/s> <20..400 cm> [a]: orden ignorada");
+            } else if (line[0] == 'P' || line[0] == 'p') {
+                s_pos_req = true;
             } else if (line[0] == 'X' || line[0] == 'x') {
                 s_ramp_abort = true;
                 s_manual_pct = 0.0f;
@@ -426,6 +431,7 @@ void app_main(void)
     uint32_t step_max_us = 0;
     bool was_manual = false;
     bool ramp_on = false;
+    uint64_t pos_read_at = 0;
     float ramp_tgt = 0.0f, ramp_travel = 0.0f, ramp_peak = 0.0f;
     uint64_t ramp_t0 = 0;
     uint64_t last_t_us = 0;
@@ -599,7 +605,7 @@ void app_main(void)
                 uint16_t tof0 = 0;
                 const bool tok = hw_tof_distance_mm(&tof0);
                 const float need_cm = s_ramp_dist + (s_ramp_v <= 60.0f ? 12.0f : 25.0f);   /* a baja velocidad frena en <12 cm */
-                if (!tok || (float)tof0 / 10.0f < need_cm) {
+                if (!s_ramp_air && (!tok || (float)tof0 / 10.0f < need_cm)) {
                     ESP_LOGE(TAG, "RAMPA NO ARRANCA: libre adelante %s%.0f cm, se piden %.0f", tok ? "" : "(sin ToF) ", tok ? (double)tof0 / 10.0 : 0.0, (double)need_cm);
                 } else {
                     ramp_on = true; ramp_tgt = 0.0f; ramp_travel = 0.0f; ramp_peak = 0.0f; ramp_t0 = now_us;
@@ -617,9 +623,9 @@ void app_main(void)
                 const char *why = NULL;
                 if (s_ramp_abort) why = "orden S/X";
                 else if (speed.stalled) why = "motor trabado";
-                else if (tof_ok2 && tofm < 200 && !braking) why = "obstaculo a menos de 20 cm (ToF)";
-                else if (lc->front_cm < 30.0f && !braking) why = "obstaculo a menos de 30 cm (LiDAR)";
-                else if ((now_us - ramp_t0) > 8000000ULL) why = "mas de 8 s";
+                else if (!s_ramp_air && tof_ok2 && tofm < 200 && !braking) why = "obstaculo a menos de 20 cm (ToF)";
+                else if (!s_ramp_air && lc->front_cm < 30.0f && !braking) why = "obstaculo a menos de 30 cm (LiDAR)";
+                else if ((now_us - ramp_t0) > 12000000ULL) why = "mas de 12 s";
                 if (why) {
                     ESP_LOGW(TAG, "RAMPA ABORTADA: %s", why);
                     ramp_on = false; ramp_tgt = 0.0f; hw_motors_stop();
@@ -655,7 +661,15 @@ void app_main(void)
         if (s_bench_deg_new && !s_running) {
             s_bench_deg_new = false;
             hw_steering_set(s_bench_deg);
+            pos_read_at = now_us + 600000ULL;      /* se lee la posicion real 600 ms despues, cuando ya llego */
             printf("$A {\"t\":%llu,\"deg\":%.1f,\"ready\":%d}\n", (unsigned long long)(now_us / 1000), (double)s_bench_deg, hw_steering_ready() ? 1 : 0);
+        }
+        if (s_pos_req) { s_pos_req = false; pos_read_at = now_us; }
+        if (pos_read_at && now_us >= pos_read_at) {
+            pos_read_at = 0;
+            uint16_t pos = 0; float pdeg = 0.0f;
+            const bool pok = hw_steering_read(&pos, &pdeg);
+            printf("$P {\"t\":%llu,\"goal\":%.1f,\"ok\":%d,\"pos\":%u,\"deg\":%.1f}\n", (unsigned long long)(now_us / 1000), (double)s_bench_deg, pok ? 1 : 0, (unsigned)pos, (double)pdeg);
         }
         static float sent_deg = 1000.0f;       /* solo se escribe al servo cuando cambia */
         if (!s_running && !start_at_us) s_dry = false;

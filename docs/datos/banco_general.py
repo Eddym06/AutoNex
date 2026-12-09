@@ -36,5 +36,10 @@ if __name__ == '__main__':
         buf = leer(s, float(sys.argv[2]) if len(sys.argv) > 3 else 12.0, out, buf)
     elif fase == 'rampa':
         v, d = sys.argv[2], sys.argv[3]
-        s.write(f'R {v} {d}\n'.encode()); buf = leer(s, 8.0, out, buf); s.write(b'S\n'); buf = leer(s, 1.0, out, buf)
+        aire = ' a' if len(sys.argv) > 4 and sys.argv[4] == 'a' else ''   # 'a': carro levantado, sin la guarda del ToF
+        for intento in range(6):   # el ToF a veces da 0 (lectura invalida): se reintenta
+            n0 = len(out)
+            s.write(f'R {v} {d}{aire}\n'.encode()); buf = leer(s, 1.5, out, buf)
+            if not any('NO ARRANCA' in t for _, t in out[n0:]): break
+        buf = leer(s, 10.0, out, buf); s.write(b'S\n'); buf = leer(s, 1.0, out, buf)
     guardar(out, fn); print(fase, 'lineas', len(out), '->', fn)

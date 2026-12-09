@@ -156,6 +156,21 @@ bool hw_steering_init(void)
 
 bool hw_steering_ready(void) { return ready; }
 
+bool hw_steering_read(uint16_t *pos_out, float *degrees)
+{
+    if (!ready) return false;
+    uint16_t pos = 0;
+    if (!read_present_pos(&pos)) return false;
+    const float c = (float)CONFIG_WRO_SERVO_CENTER_POS;
+    const float r = (float)CONFIG_WRO_SERVO_RIGHT_POS, l = (float)CONFIG_WRO_SERVO_LEFT_POS;
+    float deg;
+    if ((r > c) == ((float)pos >= c)) deg = ((float)pos - c) / (r - c) * (float)CONFIG_WRO_SERVO_RIGHT_DEG;   /* lado derecho */
+    else deg = -((float)pos - c) / (l - c) * (float)CONFIG_WRO_SERVO_LEFT_DEG;                                  /* lado izquierdo */
+    if (pos_out) *pos_out = pos;
+    if (degrees) *degrees = deg;
+    return true;
+}
+
 void hw_steering_set(float degrees)
 {
     if (!ready) return;

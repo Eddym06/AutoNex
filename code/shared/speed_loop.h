@@ -16,12 +16,14 @@
 #define SPEED_KP           0.008f    /* ciclo por cm/s de error */
 #define SPEED_KI           0.016f    /* ciclo por cm de error acumulado */
 #define SPEED_KICK_S       0.25f
+#define SPEED_KICK_DUTY    0.70f     /* arranque: justo sobre el 58 % donde el motor despega (medido 8-dic: a 100 % llegaba a 77 cm/s en 120 ms) */
+#define SPEED_COAST_MARGIN 4.0f      /* cm/s por encima de lo pedido a partir de los que se suelta el motor para dejar que la rampa de frenada lo alcance */
 #define SPEED_STALL_S      1.5f
 
 typedef struct {
     float integ, kick_s, stall_s;
     int dir;
-    bool stalled;
+    bool stalled, coast;
 } speed_loop_t;
 
 static inline float speed_loop_update(speed_loop_t *s, float target_cm_s, float measured_cm_s, float dt)
@@ -32,11 +34,17 @@ static inline float speed_loop_update(speed_loop_t *s, float target_cm_s, float 
     const float target = fmaxf(fabsf(target_cm_s), SPEED_MIN_TARGET);
     const float meas = fabsf(measured_cm_s);
     if (s->kick_s > 0.0f) {
-        s->kick_s = meas > 0.7f * target ? 0.0f : s->kick_s - dt;
-        if (s->kick_s > 0.0f) return 1.0f;
+        s->kick_s = meas > 0.5f * target ? 0.0f : s->kick_s - dt;
+        if (s->kick_s > 0.0f) return SPEED_KICK_DUTY;
     }
     const float err = target - meas;
-    if (meas > 1.25f * target + 8.0f) { s->stall_s = 0.0f; return 0.0f; }   /* demasiado rapido: sin empuje */
+    /* Demasiado rapido: sin empuje hasta volver a la orden (histeresis para no oscilar). Asi la velocidad baja con la rampa de frenada. */
+    if (err < -SPEED_COAST_MARGIN) s->coast = true; else if (err > -1.0f) s->coast = false;
+    if (s->coast) {
+        s->integ = fminf(0.40f, fmaxf(-0.27f, s->integ + SPEED_KI * err * dt));   /* sigue aprendiendo hacia abajo: sin esto vuelve a empujar de mas */
+        s->stall_s = 0.0f;
+        return 0.0f;
+    }
     s->integ = fminf(0.40f, fmaxf(-0.27f, s->integ + SPEED_KI * err * dt));
     const float ff = SPEED_BASE_DUTY + SPEED_FF_DUTY * fminf(1.0f, target / SPEED_FULL_CM_S);
     const float duty = fminf(1.0f, fmaxf(SPEED_MIN_DUTY, ff + SPEED_KP * err + s->integ));
