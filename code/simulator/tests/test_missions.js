@@ -11,7 +11,11 @@ async function run(name, options, seconds, check) {
   const core = await WRO.core.load(bytes);
   /* Casos históricos del chasis diferencial; Ackermann requiere sus propios escenarios. */
   const legacyRobot = { drive: 'differential', wheelbase: 6, bodyWidth: 13, bodyLength: 17, rearOverhang: 7, trackWidth: 11.5, wheelDiameterL: 5.5, wheelDiameterR: 5.5 };
-  const sim = new WRO.sim.Simulation(core, Object.assign({}, options, { robot: Object.assign(legacyRobot, options.robot || {}) }));
+  /* Estas rondas se escribieron con la camara supuesta de 118,6 px (68 grados). La medida el 9-dic es de 192 px (45 grados) y la cubre
+   * tools/competition_bench.js con el chasis real; aqui se conserva la historica para que sigan midiendo lo mismo. */
+  const legacyCam = { camera: Object.assign({ focal: 118.6 }, options.camera || {}),
+                      visionConfig: (options.visionConfig || WRO.sim.DEFAULT_VISION_TEXT).replace(/focal_px \S+/, 'focal_px 118.6') };
+  const sim = new WRO.sim.Simulation(core, Object.assign({}, options, legacyCam, { robot: Object.assign(legacyRobot, options.robot || {}) }));
   const t0 = Date.now();
   const r = sim.run(seconds);
   try { check(r, sim); } catch (e) {

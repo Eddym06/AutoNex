@@ -3213,6 +3213,12 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
                 const float base = out->speed_cm_s * tanf(out->steer_deg * DEG_TO_RAD) / c->cfg.planner.wheelbase_cm * RAD_TO_DEG;
                 out->yaw_rate_dps = base + (bearing > 0.0f ? c->cfg.peek_rate_dps : -c->cfg.peek_rate_dps);
                 out->explicit_yaw_rate = true;
+                /* Ackermann: el giro se pide con el volante (el P4 no usa yaw_rate_dps). Mismo giro, convertido a angulo. */
+                const float k = out->yaw_rate_dps * DEG_TO_RAD * c->cfg.planner.wheelbase_cm / out->speed_cm_s;
+                float sd = atanf(k) * RAD_TO_DEG;
+                if (sd > c->cfg.planner.steer_hard_deg) sd = c->cfg.planner.steer_hard_deg;
+                if (sd < -c->cfg.planner.steer_hard_deg) sd = -c->cfg.planner.steer_hard_deg;
+                out->steer_deg = sd;
             }
         }
     }

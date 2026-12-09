@@ -167,7 +167,7 @@
       /* Despues de la configuracion del usuario: el cuadro de texto de la interfaz guarda el volcado
        * de los valores por defecto (`start_in_lot false`) y taparia lo que la pista dice. */
       /* El parqueo y el pivote del controlador se basan en girar en el sitio. */
-      const ackermann = this.robot.cfg.drive === 'bicycle'
+      const ackermann = this.robot.cfg.drive === 'bicycle' && !this.competition
         ? '\npivot_enabled 0\nsidestep_enabled 0\npeek_enabled 0\npark_ackermann 1\npark_margin_cm 1\n' : '';
       const rb = this.robot.cfg;
       const geometry = [

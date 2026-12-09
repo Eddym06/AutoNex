@@ -81,14 +81,23 @@ termina como pide (parada en la salida o aparcado del todo) y sin ningun contact
 |---|---|---|
 | Vuelta libre (pasillos de 100 cm) | 16/16 | |
 | Vuelta libre con pasillos de 60 cm | 12/16 | las 4 restantes terminan con todos los puntos; solo roces breves de pared en esquinas de la vuelta 1 |
-| Obstaculos sin parqueo | 14/16 | 2 pasan un letrero por el lado equivocado en la vuelta 1 |
+| Obstaculos sin parqueo | 15/16 | 1 letrero mal pasado |
 | ToF que ve siempre el suelo (fantasma) | 15/16 | igual que sin el: el filtro funciona |
-| Obstaculos y aparcar (arranca en el carril) | 9/16 | fallos: letrero mal pasado en la vuelta 1 (5), parqueo con toque de tope (1), atasco (1) |
-| Del cajon al cajon | 9/16 | fallos: letrero mal pasado en la vuelta 1 (3), toque de tope al aparcar (2), roces (2) |
+| Obstaculos y aparcar (arranca en el carril) | 8/16 | fallos: letrero fuera del campo de la camara en la vuelta 1 (5), toque de tope al aparcar (3) |
+| Del cajon al cajon | 8/16 (11/16 con los 62 puntos) | 3 terminan con 62 puntos y roces de pared; resto: letrero mal pasado (3), toque de tope (2) |
 | Obstaculo bajo (4 cm) en una recta | 3/16 | casi todas terminan las 3 vueltas, pero con roces: el ToF solo ve un cono de 25 grados |
 
 En todas las rondas el modo autonomo eligio bien la corrida (cajon o carril al arrancar, cajon visto o no en marcha).
 El reglamento real no pone obstaculos bajos; esa prueba es para lo que el LiDAR no ve.
 
+**Arreglado esta noche (asociacion camara-LiDAR, `local_obstacle_map.c`):** un letrero cortado por el borde de la imagen tenia el
+rumbo desplazado hacia dentro y, con la ventana de alcance de +-50 %, se anclaba al pilar de DETRAS y le daba su color (un rojo
+marcado verde se pasaba por el lado contrario). Ahora: ventana de +-25 % cuando la distancia viene del pie del pilar, mas tolerancia
+hacia fuera para cajas cortadas, y un solo color por pilar. Prueba: `tests/test_camera_association.c` (el codigo viejo la falla).
+
+**"Mirar antes de pasar" (`peek_enabled`) ya funciona con el volante (Ackermann), pero queda APAGADO:** en el banco empeoro
+(obstaculos 13/16 frente a 15/16; cajon a cajon 4/13 frente a 7/14).
+
 **Lo que mas pesa en los fallos con letreros es la camara real (45 grados de campo):** con la camara de 68 grados que suponia el
-simulador antes, las mismas pistas daban mas aciertos. Un letrero que queda fuera del campo de la camara se pasa sin saber su color.
+simulador antes, las mismas pistas daban mas aciertos. Un letrero que queda fuera del campo de la camara se pasa sin saber su color. Mitigacion fisica si hay tiempo: montar la camara
+mas atras en el chasis (ahora se supone a 13 cm del eje): un pilar al costado queda dentro de su campo durante mas recorrido.

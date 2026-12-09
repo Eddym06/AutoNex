@@ -642,6 +642,10 @@ static scan_sample_t add_lidar_point(local_obstacle_map_t *map, const local_lida
  * un centimetro: la camara dice QUE es, el LiDAR dice DONDE esta. El primer
  * retorno dentro de la ventana angular y de alcance es el pilar (el LiDAR ve la
  * cara frontal). Sin retorno, la deteccion queda como "no confirmada". */
+/* Calidad de cada asociacion de este barrido (indice = entrada de map->colored): error de rumbo y de alcance normalizados, y la
+ * posicion que estimaba la camara. Sirve para deshacer el conflicto de dos colores sobre el mismo pilar. */
+static float s_assoc_err[LOCAL_MAP_MAX_CAMERA_OBJECTS], s_assoc_est[LOCAL_MAP_MAX_CAMERA_OBJECTS][2];
+
 static void associate_camera(local_obstacle_map_t *map, const local_camera_object_t *object)
 {
     if (!object->valid || object->color == 0 || !isfinite(object->bearing_deg) ||
@@ -651,11 +655,19 @@ static void associate_camera(local_obstacle_map_t *map, const local_camera_objec
     const float est_x = sinf(a) * object->distance_cm;
     const float est_f = g->camera_forward_cm + cosf(a) * object->distance_cm;
     const float r = object->distance_cm;
-    const float lo = r * (1.0f - g->assoc_range_rel) - g->assoc_range_abs_cm;
-    const float hi = r * (1.0f + g->assoc_range_rel) + g->assoc_range_abs_cm;
+    /* Marcas de la tabla (shared/sensor_table_protocol.h): 0x01 tocando el borde de la imagen, 0x02 distancia por la fila del pie. */
+    const bool clipped = (object->flags & 0x01u) != 0, ground = (object->flags & 0x02u) != 0;
+    /* La distancia por el pie es buena (unos pocos %): su ventana se estrecha. La del ancho de la caja (sin pie visible) sigue ancha.
+     * Con +-50 % un letrero cortado en el borde de la imagen se anclaba al pilar de DETRAS y le daba su color (simulado, camara de 45
+     * grados: aparcar 3 ccw, el rojo lejano marcado verde y rebasado por el lado contrario). */
+    const float rel = ground ? fminf(g->assoc_range_rel, 0.25f) : g->assoc_range_rel;
+    const float lo = r * (1.0f - rel) - g->assoc_range_abs_cm;
+    const float hi = r * (1.0f + rel) + g->assoc_range_abs_cm;
     /* Un pilar de 5 cm subtiende mas angulo cuanto mas cerca esta. */
     const float half_width_deg = atanf(3.5f / fmaxf(r, 5.0f)) / LOCAL_DEG_TO_RAD;
     const float tol = g->assoc_bearing_tol_deg + half_width_deg;
+    /* Cortado por el borde: el centro de la caja queda hacia dentro del pilar real; se admite mas desvio hacia fuera. */
+    const float tol_out = clipped ? tol + 10.0f : tol;
     size_t best = (size_t)-1;
     float best_range = 1.0e9f;
     for (size_t i = 0; i < hit_count; ++i) {
@@ -663,7 +675,8 @@ static void associate_camera(local_obstacle_map_t *map, const local_camera_objec
         const float range = hypotf(hx, hf);
         if (range < lo || range > hi || hf <= 0.0f) continue;
         const float bearing = atan2f(hx, hf) / LOCAL_DEG_TO_RAD;
-        if (fabsf(bearing - object->bearing_deg) > tol) continue;
+        const float outward = object->bearing_deg >= 0.0f ? bearing - object->bearing_deg : object->bearing_deg - bearing;
+        if (outward > tol_out || outward < -tol) continue;
         if (range >= best_range) continue;
         /* Un pilar es COMPACTO: a su alrededor (12 cm) los retornos no se alejan mas de 7,5 cm de el. Una
          * pared o su esquina se prolonga: sin esta prueba una deteccion lejana de la camara se anclaba a la
@@ -676,8 +689,16 @@ static void associate_camera(local_obstacle_map_t *map, const local_camera_objec
         if (!compact) continue;
         best_range = range; best = i;
     }
+    const size_t slot = map->colored_count;
     local_colored_object_t *entry = &map->colored[map->colored_count++];
     entry->color = object->color;
+    s_assoc_est[slot][0] = est_x; s_assoc_est[slot][1] = est_f;
+    s_assoc_err[slot] = 1.0e9f;
+    if (best != (size_t)-1) {
+        const float hx = hits[best].x_cm, hf = hits[best].forward_cm - g->camera_forward_cm;
+        s_assoc_err[slot] = fabsf(atan2f(hx, hf) / LOCAL_DEG_TO_RAD - object->bearing_deg) / tol +
+                            fabsf(hypotf(hx, hf) - r) / fmaxf(hi - lo, 1.0f);
+    }
     if (best == (size_t)-1) {
         entry->x_cm = est_x;
         entry->forward_cm = est_f;
@@ -749,6 +770,23 @@ void local_obstacle_map_update_cfg(local_obstacle_map_t *map, const local_planne
         const size_t n = object_count < LOCAL_MAP_MAX_CAMERA_OBJECTS
             ? object_count : LOCAL_MAP_MAX_CAMERA_OBJECTS;
         for (size_t i = 0; i < n; ++i) associate_camera(map, &objects[i]);
+        /* Un pilar tiene un solo color: si dos detecciones de colores distintos se anclaron al mismo pilar (la ventana de asociacion
+         * es ancha y en una esquina, con el carro girando, un letrero vecino cae dentro), se queda la que mejor casa en rumbo y alcance
+         * y la otra vuelve a "no confirmada". Sin esto la memoria de letreros heredaba el color equivocado y el robot pasaba el letrero
+         * por el lado contrario (simulado: aparcar 3 ccw, rojo marcado tambien verde). */
+        for (size_t i = 0; i < map->colored_count; ++i)
+            for (size_t j = i + 1; j < map->colored_count; ++j) {
+                local_colored_object_t *a = &map->colored[i], *b = &map->colored[j];
+                if (!a->confirmed || !b->confirmed || a->color == b->color) continue;
+                if (hypotf(a->x_cm - b->x_cm, a->forward_cm - b->forward_cm) > 6.0f) continue;
+                const size_t lose = s_assoc_err[i] <= s_assoc_err[j] ? j : i;
+                local_colored_object_t *l = &map->colored[lose];
+                l->confirmed = false;
+                l->x_cm = s_assoc_est[lose][0];
+                l->forward_cm = s_assoc_est[lose][1];
+                if (map->camera_hits) --map->camera_hits;
+                ++map->camera_unmatched;
+            }
     }
 }
 
