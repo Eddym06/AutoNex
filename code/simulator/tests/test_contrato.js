@@ -64,20 +64,20 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg || ''} ${
   assert.equal(F.toJSON(F.parse(F.toJSON(empty))), F.toJSON(empty));
   assert.equal(F.parse(F.toJSON(pinned)).lot.length, 45);
 
-  /* --- Perfil medido del chasis (largo26): 260 x 130, batalla 163, voladizo 38, rueda 65 --- */
+  /* --- Perfil medido del chasis (largo26): 285 x 130 (bateria detras), batalla 163, voladizo 63, rueda 65 --- */
   {
     const p = WRO.robot.PROFILES.largo26;
     assert(p, 'existe el perfil largo26');
-    near(p.bodyLength, 26, 1e-9); near(p.bodyWidth, 13, 1e-9);
-    near(p.wheelbase, 16.3, 1e-9); near(p.rearOverhang, 3.8, 1e-9);
+    near(p.bodyLength, 28.5, 1e-9); near(p.bodyWidth, 13, 1e-9);
+    near(p.wheelbase, 16.3, 1e-9); near(p.rearOverhang, 6.3, 1e-9);
     near(p.wheelDiameterL, 6.5, 1e-9); near(p.maxSteerDeg, 32, 1e-9);
     const core2 = await WRO.core.load(bytes);
     const field2 = F.randomLayout(1, { direction: 'ccw', signs: 0, parking: true, startInLot: true });
     const sim5 = new WRO.sim.Simulation(core2, { field: field2, seed: 1, robot: p });
-    near(sim5.robot.cfg.bodyLength, 26, 1e-9, 'corre con el largo del perfil');
-    near(sim5.field.lot.length, 39, 1e-9, 'cajon = 1,5 x 26 cm');
+    near(sim5.robot.cfg.bodyLength, 28.5, 1e-9, 'corre con el largo del perfil');
+    near(sim5.field.lot.length, 42.75, 1e-9, 'cajon = 1,5 x 28,5 cm');
     const lot2 = sim5.field.lot, sp2 = sim5.start;
-    near(sp2.x, (lot2.a0 + lot2.a1) / 2 - (26 / 2 - 3.8), 1e-6, 'cuerpo centrado entre los topes');
+    near(sp2.x, (lot2.a0 + lot2.a1) / 2 - (28.5 / 2 - 6.3), 1e-6, 'cuerpo centrado entre los topes');
     assert.equal(sim5.judge.startSectionResult(sim5.robot.body()), true, 'arranca dentro del cajon de 39 cm');
     /* El cajon tambien se declara a la pista: el plano puede fijar el perfil. */
     const plan = F.parse(F.toJSON(Object.assign({}, field2, { robotProfile: 'largo26' })));

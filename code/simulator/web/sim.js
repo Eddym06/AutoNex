@@ -18,7 +18,7 @@
   /* Lo que el equipo sabe del carrito por defecto en el simulador: una camara
    * calibrada (altura y horizonte medidos) para que la distancia salga del suelo. */
   const DEFAULT_VISION_TEXT = [
-    'use_ground_distance on', 'camera_height_cm 5', 'horizon_row 30', 'focal_px 118.6'
+    'use_ground_distance on', 'camera_height_cm 5', 'horizon_row 30', 'focal_px 192'
   ].join('\n');
 
   /* Costes medidos en el ESP32-P4 real (MEDIDAS_HARDWARE_P4.md, banco perf_bench): el simulador los aplica por defecto (opcion `p4: false` = ideal, sin costes).
@@ -56,6 +56,10 @@
         throw new Error('frecuencia de camara invalida (camera.fps): ' + this.camCfg.fps);
       this.lidar = new S.Lidar(o.lidar, this.rng);
       this.gyro = new S.Gyro(o.imu, this.rng);
+      /* ToF frontal (propio generador: no altera las secuencias del LiDAR ni de la camara). */
+      this.tof = new S.Tof(o.tof, WRO.rng(o.seed * 3301 + 17));
+      /* Obstaculos bajos: por debajo del plano del LiDAR (6 cm); los ven la camara y el ToF. {x, z, w, d, h, color}. */
+      this.low = (o.lowObstacles || []).map(b => ({ x: b.x, z: b.z, w: b.w || 4, d: b.d || 4, rot: b.rot || 0, h: b.h || 4, kind: 'low', color: b.color || null }));
       /* Un plano puede declarar para que chasis se dibujo (`robot`): el perfil manda y las
        * opciones solo retocan parametros. Reproducir un plano de otro robot da un cajon que
        * no le corresponde y maniobras sin solucion. */
@@ -144,11 +148,22 @@
       core.visionDefaults();
       let r = core.visionConfig(o.visionConfig);
       if (!r.ok) throw new Error('configuracion de vision: ' + r.error);
-      core.ctrlDefaults();
+      /* `competition`: la configuracion que se flashea (lap_mission.c), con su modo (0 = autonomo). Sin ella, la de siempre. */
+      this.competition = o.competition != null;
+      if (this.competition) {
+        if (!core.hasCompetition()) throw new Error('WASM sin la configuracion de competicion: recompilalo');
+        core.ctrlCompetitionDefaults(Number(o.competition) || 0, o.steerLeftDeg || 32, o.steerRightDeg || 34);
+      } else core.ctrlDefaults();
       /* Lo que el equipo sabe de la sede: si hay cajon de parqueo y si el robot arranca dentro. */
-      const venue = 'parking_enabled ' + (this.field.lot && o.parking !== false ? 1 : 0) + '\n' +
-                    'start_in_lot ' + (this.field.lot && this.field.startInLot ? 1 : 0) + '\n' +
-                    'park_demo_dir ' + (this.field.lot && this.field.startOnTrack ? (this.field.direction === 'cw' ? 1 : -1) : 0) + '\n';
+      /* Modo autonomo (`auto`): el robot NO recibe nada de la sede; decide solo si arranca en el cajon y si hay que aparcar. */
+      const venue = this.competition ? '' : o.auto
+        ? 'auto_mode 1\nparking_enabled 0\nstart_in_lot 0\npark_demo_dir 0\n'
+        : (core.hasTof() ? 'auto_mode 0\n' : '') + 'parking_enabled ' + (this.field.lot && o.parking !== false ? 1 : 0) + '\n' +
+          'start_in_lot ' + (this.field.lot && this.field.startInLot ? 1 : 0) + '\n' +
+          'park_demo_dir ' + (this.field.lot && this.field.startOnTrack ? (this.field.direction === 'cw' ? 1 : -1) : 0) + '\n';
+      const tc = this.tof.cfg, tofOn = tc.enabled && core.hasTof();
+      const tofText = core.hasTof() ? ['tof_enabled ' + (tofOn ? 1 : 0), 'tof_forward_cm ' + tc.mountForward, 'tof_lateral_cm ' + tc.mountLateral, 'tof_fov_deg ' + tc.fovDeg] : [];
+      this.nextTof = 0;
       /* Despues de la configuracion del usuario: el cuadro de texto de la interfaz guarda el volcado
        * de los valores por defecto (`start_in_lot false`) y taparia lo que la pista dice. */
       /* El parqueo y el pivote del controlador se basan en girar en el sitio. */
@@ -167,12 +182,16 @@
          * dibujado para otro robot, una sede distinta), el controlador tiene que saberlo. Con
          * el valor por defecto (0) supondria 1,5 x su propio largo, localizaria el cajon con
          * un sesgo de centimetros y la maniobra de salida se quedaria sin camino. */
-        'park_lot_length_cm ' + (this.field.lot ? this.field.lot.length : 0)
+        'park_lot_length_cm ' + (this.field.lot ? this.field.lot.length : 0),
+        ...tofText
       ].join('\n');
       /* El diferencial historico pierde holgura con la latencia medida del P4 a 34 cm/s.
        * Arranca a 30 cm/s en ese perfil; una configuracion explicita puede sustituirlo. */
       const diffP4 = this.p4 && rb.drive === 'differential' ? 'planner.speed_cm_s 30\n' : '';
-      r = core.ctrlConfig(this.motorConfig + (this.p4 ? P4.config : '') + diffP4 + (o.ctrlConfig || '') + '\n' + venue + ackermann + '\n' + geometry);
+      /* En competicion manda el firmware: sin los topes del modelo de MIC (el P4 no lo usa). El giroscopio simulado tiene sesgo y el
+       * controlador lo mide en reposo (en el P4 lo quita el driver del IMU antes de START). */
+      const pre = this.competition ? 'gyro_min_samples 50\n' : this.motorConfig;
+      r = core.ctrlConfig(pre + (this.p4 ? P4.config : '') + diffP4 + (o.ctrlConfig || '') + '\n' + venue + ackermann + '\n' + geometry);
       if (!r.ok) throw new Error('configuracion del controlador: ' + r.error);
       core.ctrlInit();
       core.itWorkerBudget(this.p4 ? P4.itBudget : 250);
@@ -183,11 +202,16 @@
 
     solids() {
       const f = this.field;
-      return f.walls.concat(f.lot ? f.lot.limiters : []);
+      return f.walls.concat(f.lot ? f.lot.limiters : [], this.low);
     }
     renderBoxes() {
       const f = this.field, lim = (f.lot ? f.lot.limiters : []).map(b => Object.assign({}, b, { kind: 'magenta' }));
-      return f.walls.concat(f.signs, lim);
+      return f.walls.concat(f.signs, lim, this.low.map(b => Object.assign({}, b, { kind: b.color || 'low' })));
+    }
+    /* Lo que puede ver el ToF: todo lo que tiene altura. */
+    tofBoxes() {
+      const f = this.field;
+      return f.walls.concat(f.signs, f.lot ? f.lot.limiters : [], this.low);
     }
 
     schedule(time, type, payload) {
@@ -212,6 +236,8 @@
         /* El perro guardian se aplica una sola vez por paso, en tick(); aqui solo se
          * entrega el barrido al firmware. */
         const cmd = this.core.scan(e.payload.points, e.payload.tEnd * 1e6);
+        /* Firmware: quieto mientras busca la pose del campo al arrancar (lap_mission_holding). */
+        if (this.competition && core.holding()) cmd.speed = 0;
         this.stats.scans++;
         this.lastCommandTime = this.t;
         this.lastScanEnd = e.payload.tEnd;     // instante al que corresponde la pose estimada (para dibujarla adelantada)
@@ -226,7 +252,13 @@
         const compute = this.p4 && P4.scanMs > 0 ? (parkScan ? P4.scanParkMs + this.rng.gauss() * P4.scanParkSigmaMs : Math.max(40, P4.scanMs + this.rng.gauss() * P4.scanSigmaMs)) : 0;   // lo que tarda el P4 en calcular este barrido
         this.schedule(this.t + (this.options.cmdDelayMs + compute) / 1000, 'cmd', { steer: cmd.steer, speed: cmd.speed, yawRate: cmd.yawRate, moveCm: cmd.moveCm, moveId: cmd.moveId });
       } else if (e.type === 'cmd') {
-        this.robot.cmd = { steer: e.payload.steer, speed: e.payload.speed, yawRate: e.payload.yawRate };
+        /* Lazo de velocidad del P4 (shared/speed_loop.h): una orden entre 0,5 cm/s y su minimo se ejecuta AL minimo (el motor no
+         * despega por debajo). `speedFloor` (cm/s; por defecto en competicion SPEED_MIN_TARGET = 28) lo reproduce; 0 = sin suelo. */
+        let v = e.payload.speed;
+        const floor = this.options.speedFloor != null ? this.options.speedFloor : (this.competition ? 28 : 0);
+        const fl = typeof floor === 'function' ? floor(this.cmd ? this.cmd.phase : '') : floor;
+        if (fl > 0 && Math.abs(v) > 0.5 && Math.abs(v) < fl) v = Math.sign(v) * fl;
+        this.robot.cmd = { steer: e.payload.steer, speed: v, yawRate: e.payload.yawRate };
         if (this.mic) {
           /* Avance exacto nuevo (move_id distinto): MIC lo ejecuta y queda parado; si no, solo velocidad. */
           if (e.payload.moveCm && e.payload.moveId !== this.lastMoveId) {
@@ -239,6 +271,8 @@
       } else if (e.type === 'enc') {
         if (this.robot.cfg.drive === 'bicycle') core.axleEncoder(e.payload.t * 1e6, e.payload.axle);
         else core.encoders(e.payload.t * 1e6, e.payload.left, e.payload.right);
+      } else if (e.type === 'tof') {
+        core.tof(e.payload.t * 1e6, e.payload.cm, e.payload.valid);
       } else if (e.type === 'frame') {
         const ok = core.cameraFeed(e.payload.wire, this.t * 1e6);
         if (ok) this.stats.frames++; else this.stats.framesRejected++;
@@ -295,6 +329,13 @@
           const s = this.robot.cfg.drive === 'bicycle'
             ? { axle: this.encoders.sampleAxle(this.robot) } : this.encoders.sample(this.robot);
           this.schedule(t1 + this.encoders.cfg.latencyMs / 1000, 'enc', Object.assign({ t: t1 }, s));
+        }
+      }
+      if (this.tof.cfg.enabled && core.hasTof()) {
+        while (this.nextTof <= t1) {
+          this.nextTof += 1 / this.tof.cfg.hz;
+          const m = this.tof.measure(now, this.tofBoxes());
+          this.schedule(t1 + this.tof.cfg.latencyMs / 1000, 'tof', { t: t1, cm: m.cm, valid: m.valid });
         }
       }
       const rev = this.lidar.advance(t1, poseAt, this.renderLidarBoxes());

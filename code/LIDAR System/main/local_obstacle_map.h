@@ -23,8 +23,10 @@
  * local_planner_config_t: hay que medirlos en el carrito real y ajustarlos en la
  * configuracion (un solo sitio), no recompilar. */
 #define LOCAL_CHASSIS_WIDTH_CM 13.0f
-#define LOCAL_CHASSIS_LENGTH_CM 26.0f
-#define LOCAL_CHASSIS_REAR_CM 3.8f
+/* Largo oficial: 28,5 cm. La bateria va detras y alargo la cola 2,5 cm (voladizo trasero 3,8 -> 6,3 cm); el eje, el LiDAR y el
+ * morro no se movieron (morro a 22,2 cm del eje). */
+#define LOCAL_CHASSIS_LENGTH_CM 28.5f
+#define LOCAL_CHASSIS_REAR_CM 6.3f
 /* Ackermann: curvatura = tan(ángulo efectivo) / batalla (entre ejes del carro real). */
 #define LOCAL_WHEELBASE_CM 16.3f
 #define LOCAL_STEER_NUDGE_DEG 4.0f

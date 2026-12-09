@@ -42,3 +42,6 @@ code/LIDAR System/p4_firmware/remoto/pendiente/
 /simulator/build/
 /it_cmp*.png
 /nul
+code/LIDAR System/p4_firmware/build_comp/
+code/LIDAR System/p4_firmware/sdkconfig.comp
+code/LIDAR System/p4_firmware/sdkconfig.comp.old

@@ -22,7 +22,7 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_LIDAR_ANGLE_OFFSET_DEG
         int "Desfase del angulo del LiDAR (grados, 0 = el frente del D6 mira al frente del robot)"
-        default -90
+        default -4
 
     config WRO_MOTOR_EN_GPIO
         int "L298N pin de habilitacion (ENA/ENB) que el P4 pone a nivel alto; -1 = puenteado o DRV8871"
@@ -128,13 +128,13 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_MOTORS_ENABLED
         bool "Mover los motores (desactivado: el P4 calcula pero los motores quedan parados)"
-        default n
+        default y
         help
             Los motores solo se mueven despues de pulsar el boton de inicio.
 
     config WRO_ACKERMANN_HW_CONFIGURED
         bool "Habilitar pines del nuevo chasis Ackermann tras verificar cableado y calibracion"
-        default n
+        default y
         help
             Bloqueo independiente de sdkconfig antiguo. Dejar desactivado hasta verificar los
             pines, la direccion y el encoder del nuevo vehiculo.
@@ -149,7 +149,7 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_AXLE_ENCODER_A_GPIO
         int "GPIO canal A del encoder del motor (-1 = sin configurar)"
-        default 27
+        default -1
 
     config WRO_AXLE_ENCODER_B_GPIO
         int "GPIO canal B del encoder del motor (-1 = sin configurar)"
@@ -180,7 +180,7 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_AXLE_ENCODER_CALIBRATED
         bool "Usar odometria del encoder tras confirmar escala, signo y diametro"
-        default n
+        default y
 
     config WRO_SERVO_UART_NUM
         int "UART del modulo TTL del servo (0-5)"
@@ -191,11 +191,11 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_SERVO_TX_GPIO
         int "GPIO TX del P4 hacia la entrada UART del modulo TTL (-1 = sin configurar)"
-        default 21
+        default 20
 
     config WRO_SERVO_RX_GPIO
         int "GPIO RX del P4 desde la salida UART del modulo TTL (-1 = sin configurar)"
-        default 20
+        default 21
 
     config WRO_SERVO_BAUD
         int "Velocidad UART del SCS0009"
@@ -210,25 +210,25 @@ menu "WRO - pines y hardware del P4"
     config WRO_SERVO_LEFT_POS
         int "Posicion SCS limite izquierdo medido (-1 = sin calibrar)"
         range -1 1023
-        default 349
+        default 330
 
     config WRO_SERVO_CENTER_POS
         int "Posicion SCS con ruedas rectas (-1 = sin calibrar)"
         range -1 1023
-        default 380
+        default 384
 
     config WRO_SERVO_RIGHT_POS
         int "Posicion SCS limite derecho medido (-1 = sin calibrar)"
         range -1 1023
-        default 408
+        default 432
 
     config WRO_SERVO_LEFT_DEG
         int "Angulo efectivo maximo a la izquierda (grados, 0 = sin medir)"
-        default 0
+        default 32
 
     config WRO_SERVO_RIGHT_DEG
         int "Angulo efectivo maximo a la derecha (grados, 0 = sin medir)"
-        default 0
+        default 34
 
     config WRO_WHEEL_DIAMETER_MM
         int "Diametro de la rueda (mm) para convertir el encoder en distancia"
@@ -237,9 +237,18 @@ menu "WRO - pines y hardware del P4"
         help
             Rueda medida de 65 mm de diametro.
 
+    config WRO_MISSION_MODE
+        int "Corrida: 0 AUTONOMO, 1 vuelta libre, 2 obstaculos sin parqueo, 3 obstaculos y aparcar, 4 del cajon al cajon"
+        range 0 4
+        default 0
+        help
+            Por defecto (0) el robot decide solo que corrida es: dentro del cajon al pulsar START -> sale, da las vueltas y
+            vuelve a aparcar; en el carril -> da las vueltas y, si vio el cajon, aparca; si no, para en la seccion de salida.
+            Se puede cambiar sin recompilar con la orden "O <0..4>" por la consola USB (se guarda en NVS).
+
     config WRO_START_GPIO
-        int "GPIO del boton de arranque (-1 = sin boton; 5 = boton fisico)"
-        default 5
+        int "GPIO del boton de arranque (-1 = sin boton; 48 = boton fisico)"
+        default 48
 
     config WRO_IMU_SDA_GPIO
         int "MPU-6050: SDA (I2C)"
@@ -322,7 +331,7 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_CAM_I2C
         bool "Camara del S3 por I2C (P4 master en I2C_NUM_1, S3 slave)"
-        default y
+        default n
         help
             Enlace bidireccional por I2C entre P4 (master) y S3 (slave).
 
@@ -340,10 +349,10 @@ menu "WRO - pines y hardware del P4"
 
     config WRO_CAM_UART_RX_GPIO
         int "GPIO del P4 donde llega el TX del S3 (-1 = sin usar)"
-        default -1
+        default 4
 
     config WRO_CAM_UART_TX_GPIO
         int "GPIO del P4 que va al RX del S3 (-1 = sin usar)"
-        default -1
+        default 53
 
 endmenu

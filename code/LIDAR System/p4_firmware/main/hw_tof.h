@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* ToF de la placa VL53L0/1XV2 en el mismo bus I2C que el IMU (hw_imu_i2c_bus(), SDA46/SCL47).
+/* ToF de la placa VL53L0/1XV2 en su propio bus I2C (CONFIG_WRO_TOF_SDA_GPIO=5 / SCL=6; con -1 comparte el del IMU, SDA46/SCL47).
  * Detecta solo si el chip es VL53L0X o VL53L1X. Direccion: CONFIG_WRO_TOF_ADDR; si no es 0x29
  * (la de fabrica, que el chip recupera al quitarle la alimentacion) se reasigna en cada arranque.
  * Llamar despues de hw_imu_init(). */
@@ -17,5 +17,9 @@ void hw_tof_poll(void);
 /* Ultima distancia en mm. false si no hay una lectura valida de los ultimos 300 ms
  * (sensor ausente, objeto fuera de alcance o medida rechazada). */
 bool hw_tof_distance_mm(uint16_t *mm);
+
+/* Muestra nueva desde la ultima llamada (cada una se entrega una vez): distancia en mm, si tenia eco y su instante. Para el
+ * controlador (wro_controller_tof). false si no hay muestra nueva. */
+bool hw_tof_take(uint16_t *mm, bool *valid, uint64_t *t_us);
 
 #endif

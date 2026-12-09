@@ -36,7 +36,7 @@
       this.signState = new Map();
       this.passes = [];
       this.lastSignLap2 = null; this.finalDirection = this.field.direction; this.flipped = false;
-      this.violations = []; this.contacts = { wall: 0, limiter: 0, sign: 0 };
+      this.violations = []; this.contacts = { wall: 0, limiter: 0, sign: 0, low: 0 };
       this.stall = 0; this.stoppedSince = null; this.maxTravelNow = 0;
       this.lastUpdate = null;
       this.signMoved = false;
@@ -63,6 +63,7 @@
         else if (e.kind === 'limiter') { this.contacts.limiter++; this.parkingTouched = true;
           this.violations.push({ t, kind: 'limiter', text: 'toco un tope del parqueo' }); this.end(t, 'limiter'); }
         else if (e.kind === 'sign') this.contacts.sign++;
+        else if (e.kind === 'low') this.contacts.low++;
       }
       if (this.ended) return;
       if (this.elapsed(t) >= this.opt.roundSeconds) { this.end(t, 'time'); return; }

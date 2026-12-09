@@ -1,12 +1,19 @@
-/* Prueba-1: vuelta libre de una sola vuelta con el controlador de la mision.
+/* Firmware de competicion del P4 (WRO Future Engineers 2026).
  *
- * START (GPIO48): a 1 s arranca, da LAP_MISSION_LAPS vueltas (la primera hace el mapa, despues manda
- * la trayectoria inteligente IT), se detiene en la recta de salida y queda a la espera. Pulsar START en marcha detiene el carro.
- * La logica esta en orchestrator/lap_mission.c + wro_controller.c (la misma del simulador);
- * aqui solo se conectan los sensores y actuadores de este chasis:
+ * START (GPIO48): a 1 s arranca la corrida. Por defecto en MODO AUTONOMO (CONFIG_WRO_MISSION_MODE = 0): el robot decide solo
+ * que corrida es (ver orchestrator/lap_mission.h):
+ *   - dentro del cajon al pulsar START  -> sale, da 3 vueltas y vuelve a aparcar;
+ *   - en el carril                      -> 3 vueltas (la primera hace el mapa, despues manda la trayectoria inteligente IT);
+ *                                          si vio el cajon lo busca y aparca, si no para en la seccion de salida.
+ * Los modos manuales (1..4) se eligen sin recompilar con "O <n>" por la consola USB (queda guardado en NVS).
+ * Pulsar START en marcha detiene el carro.
+ * La logica esta en orchestrator/lap_mission.c + wro_controller.c (la misma del simulador); aqui solo se conectan los sensores
+ * y actuadores de este chasis:
  *   - LiDAR: se descartan los rebotes del propio carro.
+ *   - Camara del S3 (UART2, RX GPIO4): tablas de objetos de color para el controlador.
+ *   - ToF frontal (I2C propio, GPIO5/6): obstaculos por debajo del plano del LiDAR.
  *   - Motor: velocidad en lazo cerrado con el encoder (shared/speed_loop.h).
- *   - Paradas: sin LiDAR, sin servo, motor trabado o 150 s sin terminar. */
+ *   - Paradas: sin LiDAR, sin servo, motor trabado o 178 s sin terminar (el reglamento da 180). */
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -23,6 +30,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "nvs.h"
 #include "nvs_flash.h"
 
 #include "axle_encoder.h"
@@ -49,13 +57,13 @@ static const char *TAG = "prueba1";
 #define LIDAR_TO_FRONT_CM  22.8f
 #define LIDAR_TO_RIGHT_CM   5.2f
 #define LIDAR_TO_LEFT_CM    6.6f
-#define LIDAR_TO_REAR_CM    3.0f
+#define LIDAR_TO_REAR_CM    5.5f    /* 3,0 + 2,5 cm de la bateria, que ahora va detras */
 #define BODY_MARGIN_CM      1.0f    /* pegado al borde = piezas del propio carro */
 
 #define START_DELAY_US      1000000ULL   /* de START a la marcha: para quitar la mano */
 #define LIDAR_WATCHDOG_US    450000ULL
 #define SPEED_PERIOD_US       40000ULL   /* lazo de velocidad a 25 Hz */
-#define LAP_TIMEOUT_US    150000000ULL
+#define LAP_TIMEOUT_US    178000000ULL   /* el reglamento da 3 minutos */
 
 static void init_nvs(void)
 {
@@ -153,6 +161,29 @@ static volatile bool s_bench_deg_new;
 static volatile float s_ramp_v, s_ramp_dist;
 static volatile bool s_ramp_req, s_ramp_abort, s_ramp_air;   /* s_ramp_air: carro levantado, sin la guarda del ToF */
 static volatile bool s_pos_req;
+/* Corrida (mission_mode_t): por defecto CONFIG_WRO_MISSION_MODE (0 = autonomo); "O <n>" la cambia y la guarda en NVS. */
+static volatile int s_mode = CONFIG_WRO_MISSION_MODE;
+static volatile int s_mode_req = -1;
+
+static void mode_load(void)
+{
+    nvs_handle_t h;
+    uint8_t v = 0;
+    if (nvs_open("wro", NVS_READONLY, &h) == ESP_OK) {
+        if (nvs_get_u8(h, "mode", &v) == ESP_OK && v <= 4) s_mode = v;
+        nvs_close(h);
+    }
+}
+
+static void mode_save(int mode)
+{
+    nvs_handle_t h;
+    if (nvs_open("wro", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u8(h, "mode", (uint8_t)mode);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
 
 static void manual_rx_task(void *arg)
 {
@@ -201,6 +232,10 @@ static void manual_rx_task(void *arg)
                 if (nr >= 2 && v > 5.0f && v <= 130.0f && dist >= 20.0f && dist <= 400.0f) {
                     s_ramp_v = v; s_ramp_dist = dist; s_ramp_air = (nr == 3 && (air == 'a' || air == 'A')); s_ramp_req = true;
                 } else ESP_LOGW(TAG, "R <5..130 cm/s> <20..400 cm> [a]: orden ignorada");
+            } else if (line[0] == 'O' || line[0] == 'o') {
+                const long m = strtol(line + 1, NULL, 10);
+                if (m >= 0 && m <= 4) s_mode_req = (int)m;
+                else ESP_LOGW(TAG, "O <0..4>: 0 AUTONOMO, 1 libre, 2 obstaculos, 3 obstaculos y aparcar, 4 cajon a cajon");
             } else if (line[0] == 'P' || line[0] == 'p') {
                 s_pos_req = true;
             } else if (line[0] == 'X' || line[0] == 'x') {
@@ -368,9 +403,9 @@ static void it_worker_task(void *arg)
 static void mission_reset(void)
 {
     const p4_hal_t hal = {.now_us = hal_now, .start_pressed = hal_start, .poll_scan = hal_scan,
-                          .poll_gyro = hal_gyro, .drive = hal_drive};
+                          .poll_gyro = hal_gyro, .read_camera = hw_camera_read, .drive = hal_drive};
     static wro_controller_config_t cfg;
-    lap_mission_config(&cfg, (float)CONFIG_WRO_SERVO_LEFT_DEG, (float)CONFIG_WRO_SERVO_RIGHT_DEG);
+    lap_mission_config_mode(&cfg, (float)CONFIG_WRO_SERVO_LEFT_DEG, (float)CONFIG_WRO_SERVO_RIGHT_DEG, (mission_mode_t)s_mode);
     s_running = false;
     s_start_edge = false;
     xSemaphoreTake(s_it_lock, portMAX_DELAY);
@@ -395,6 +430,7 @@ void app_main(void)
     hw_motors_safe_boot();
     init_nvs();
     remote_link_start();
+    mode_load();
 
     hw_motors_init();
     const bool steer_ok = hw_steering_init();
@@ -412,7 +448,8 @@ void app_main(void)
              CONFIG_WRO_SERVO_LEFT_POS, CONFIG_WRO_SERVO_CENTER_POS, CONFIG_WRO_SERVO_RIGHT_POS,
              CONFIG_WRO_LIDAR_RX_GPIO, CONFIG_WRO_START_GPIO,
              CONFIG_WRO_MOTORS_ENABLED ? "ON" : "OFF");
-    ESP_LOGI(TAG, "Parado: pulsa START (GPIO%d) para dar %d vueltas", CONFIG_WRO_START_GPIO, LAP_MISSION_LAPS);
+    ESP_LOGI(TAG, "Parado: pulsa START (GPIO%d) para dar %d vueltas. Corrida: %s (O <0..4> la cambia)", CONFIG_WRO_START_GPIO, LAP_MISSION_LAPS,
+             mission_mode_name((mission_mode_t)s_mode));
 
     hw_steering_set(0.0f);
     hw_motors_stop();
@@ -465,6 +502,20 @@ void app_main(void)
         still_counts = counts_now;
 
         hw_tof_poll();
+        {   /* ToF -> controlador (obstaculos por debajo del LiDAR). */
+            uint16_t tof_mm = 0;
+            bool tof_valid = false;
+            uint64_t tof_t = 0;
+            if (hw_tof_take(&tof_mm, &tof_valid, &tof_t))
+                wro_controller_tof(&s_mission.rt.controller, tof_t, (float)tof_mm * 0.1f, tof_valid);
+        }
+        if (s_mode_req >= 0 && !s_running && !start_at_us) {
+            s_mode = s_mode_req;
+            s_mode_req = -1;
+            mode_save(s_mode);
+            mission_reset();
+            ESP_LOGW(TAG, "corrida: %s (guardada)", mission_mode_name((mission_mode_t)s_mode));
+        }
 
         /* Mientras llega un firmware nuevo, todo parado. */
         if (remote_link_ota_busy()) {
@@ -541,7 +592,7 @@ void app_main(void)
             } else {
                 mission_reset();
                 start_at_us = now_us + START_DELAY_US;
-                ESP_LOGI(TAG, "START: arranca en 1 s");
+                ESP_LOGI(TAG, "START: arranca en 1 s (%s)", mission_mode_name((mission_mode_t)s_mode));
             }
         }
         if (s_dry_request) {                       /* banco: la mision corre, nada se mueve */
@@ -573,7 +624,8 @@ void app_main(void)
 
         if (s_running) {
             if (lap_mission_done(&s_mission)) {
-                ESP_LOGI(TAG, "VUELTAS TERMINADAS en %.1f s", (double)(now_us - run_start_us) * 1e-6);
+                ESP_LOGI(TAG, "CORRIDA TERMINADA en %.1f s (%s)", (double)(now_us - run_start_us) * 1e-6,
+                         wro_run_name(s_mission.rt.controller.auto_run));
                 mission_stop("vueltas completas");
             } else if (s_mission.rt.controller.phase == WRO_PHASE_FAULT) {
                 mission_stop("fallo del controlador");
@@ -686,8 +738,13 @@ void app_main(void)
                      (double)s_steer_deg, (double)speed_meas, (double)s_target_cm_s, (double)(100.0f * duty), (double)m->yaw_deg);
             const wro_controller_t *c = &s_mission.rt.controller;
             if (s_running)
-                ESP_LOGI(TAG, "IT: pose=%d plan=%d manda=%d cedio=%d motivo_fallo=%d", c->arena.valid, c->it_plan.valid,
-                         c->it_engaged, c->it_drops, c->it_fail_why);
+                ESP_LOGI(TAG, "IT: pose=%d plan=%d manda=%d cedio=%d motivo_fallo=%d | corrida: %s (cajon visto=%d, letreros=%d) | ToF: %.0f cm puntos=%d fantasma=%d camara=%u tablas",
+                         c->arena.valid, c->it_plan.valid, c->it_engaged, c->it_drops, c->it_fail_why,
+                         c->cfg.auto_mode ? wro_run_name(c->auto_run) : mission_mode_name((mission_mode_t)s_mode), c->auto_lot_seen, c->auto_signs_seen,
+                         (double)c->tof_cm, c->tof_injected, c->tof_ghost, (unsigned)s_mission.rt.tables_ok);
+            else if (c->cfg.auto_mode)
+                ESP_LOGI(TAG, "reposo: %s (votos=%d; pared %.0f, tope delante %.0f, detras %.0f cm)", c->auto_lot_votes > 0 ? "DENTRO DEL CAJON" : "en el carril",
+                         c->auto_lot_votes, (double)c->auto_lot_dbg[0], (double)c->auto_lot_dbg[1], (double)c->auto_lot_dbg[2]);
         }
 
         vTaskDelay(pdMS_TO_TICKS(5));

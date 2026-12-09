@@ -46,6 +46,15 @@ typedef enum {
     WRO_PHASE_PARK_EXIT       /* arranco dentro del cajon: salir al carril (reglamento 2026: 7 puntos) */
 } wro_phase_t;
 
+/* Tipo de corrida que el modo autonomo cree estar haciendo. */
+typedef enum {
+    WRO_RUN_UNKNOWN = 0,            /* en el carril, sin letreros ni cajon vistos todavia */
+    WRO_RUN_OPEN = 1,               /* vueltas terminadas sin ver letreros ni cajon: reto abierto */
+    WRO_RUN_OBSTACLES = 2,          /* letreros vistos, sin cajon */
+    WRO_RUN_OBSTACLES_PARK = 3,     /* arranco en el carril y vio el cajon: aparca al final */
+    WRO_RUN_LOT_TO_LOT = 4          /* arranco dentro del cajon: sale y vuelve a aparcar */
+} wro_run_t;
+
 #define PARK_TRACE_MAX 160
 typedef struct {
     local_planner_config_t planner;
@@ -170,6 +179,33 @@ typedef struct {
      * -1 = sentido antihorario, +1 = horario, 0 = ronda normal. Hace falta parking_enabled. */
     int8_t park_demo_dir;
     float start_lot_w_cm;           /* donde arranca el eje motriz respecto a la pared (cerca del lado del carril) */
+    /* MODO AUTONOMO (por defecto en el P4): el robot decide solo que corrida es.
+     *  - Al pulsar START mira el barrido: si esta dentro del cajon (tope delante, tope detras y pared exterior pegada a un lado)
+     *    la corrida es "del cajon al cajon": sale, da las vueltas y vuelve a aparcar.
+     *  - Si arranca en el carril, va recorriendo: si ve el cajon (los dos topes con el LiDAR, o el magenta con la camara) al
+     *    terminar las vueltas lo busca y aparca; si no lo vio, para en la seccion de salida como en el reto abierto.
+     *  - Los letreros (con o sin cajon) los trata siempre el planificador; ver letreros solo cambia el tipo informado.
+     * Con auto_mode = 0 mandan parking_enabled y start_in_lot tal cual (modos manuales). */
+    bool auto_mode;
+    float auto_lot_side_cm;         /* en el cajon, la pared exterior esta a menos de esto del LiDAR (de lado) */
+    float auto_lot_front_cm;        /* y hay tope a menos de esto por delante del LiDAR */
+    float auto_lot_rear_cm;         /* y por detras */
+    uint8_t auto_spot_refreshes;    /* refrescos del mapa con la plaza confirmada para dar el cajon por visto */
+    /* ToF frontal (VL53L0X/L1X): ve lo que queda por debajo del plano del LiDAR. Su lectura se convierte en puntos de
+     * obstaculo delante del morro (con el rumbo del objeto de la camara si lo hay, si no el ancho del cono) y entra en
+     * el mapa local como si fuera del LiDAR. Solo cuenta lo que el LiDAR no explica y se acerca lo que avanza el carro (un objeto
+     * fijo): el suelo, el propio carro o una pared rozando el borde del cono se descartan solos. */
+    bool tof_enabled;
+    float tof_forward_cm;           /* montaje: delante del eje motriz */
+    float tof_lateral_cm;           /* montaje: a la derecha del centro */
+    float tof_fov_deg;              /* cono completo del sensor */
+    float tof_max_cm;               /* lecturas mas lejanas que esto no se usan */
+    float tof_half_width_cm;        /* tope del medio ancho del obstaculo (el ancho del cono) si la camara no da su rumbo */
+    float tof_confirm_cm;           /* avance con la lectura bajando lo mismo (objeto fijo) para darla por buena */
+    uint32_t tof_stale_us;          /* lectura mas vieja que esto no cuenta */
+    /* Rampa de la orden de avance fuera de la IT: sube como mucho esto por segundo (0 = sin rampa). La frenada del
+     * reactivo no se limita: es la que evita los choques. La IT tiene la suya (it_accel_cm_s2 / it_decel_cm_s2). */
+    float cmd_accel_cm_s2;
     uint32_t sensor_timeout_us;     /* sin escaneo mas reciente que esto: parar */
     uint32_t gyro_min_samples;      /* muestras para el sesgo antes de arrancar */
 } wro_controller_config_t;
@@ -369,6 +405,32 @@ typedef struct {
     float net_cm, progress_best_cm, stuck_s, relax_from_cm;   /* avance neto (velocidad ordenada x tiempo) */
     bool relaxed;
 
+    /* Modo autonomo. */
+    uint8_t auto_run;               /* wro_run_t */
+    int auto_lot_votes;             /* barridos en reposo (IDLE) que parecen el cajon: + si, - no */
+    bool auto_in_lot;               /* decidido al arrancar */
+    bool auto_lot_seen, auto_signs_seen;
+    int auto_spot_hits;
+    float auto_lot_dbg[4];          /* ultimo barrido en reposo: lado, delante, detras, voto */
+    /* ToF. */
+    float tof_cm;                   /* ultima lectura (desde el sensor) */
+    bool tof_valid;
+    uint64_t tof_us;
+    float tof_odo_cm;               /* avance acumulado (para ver si la lectura acompana al movimiento) */
+    float tof_anchor_cm, tof_anchor_odo;   /* lectura y avance al empezar la ventana de coherencia */
+    bool tof_confirmed;             /* la lectura se comporta como un objeto fijo */
+    float tof_ghost_cm;             /* lectura que no cambia al avanzar: se ignora alrededor de este valor */
+    bool tof_ghost;
+    int tof_injected;               /* puntos que el ToF metio en el ultimo barrido */
+    /* Obstaculos que confirmo el ToF, recordados en el marco del carro (se mueven con la odometria y el giroscopio): al esquivar,
+     * el objeto sale del cono del ToF y sin memoria el planificador volveria al centro del carril y lo golpearia. */
+    struct { float x_cm, f_cm, half_cm, left_cm; bool valid; } tof_mem[4];
+    float tof_mem_yaw;
+    bool tof_mem_yaw_valid;
+    float bump_s;                   /* tiempo ordenando avanzar sin moverse (parachoques) */
+    int bumps;
+    uint32_t tof_hits;              /* barridos en que el ToF puso un obstaculo */
+
     /* Media vuelta (K-turn). */
     float uturn_target_deg;
     int uturn_dir;
@@ -390,6 +452,15 @@ void wro_controller_encoders(wro_controller_t *c, uint64_t t_us, float left_deg,
 void wro_controller_axle_encoder(wro_controller_t *c, uint64_t t_us, float axle_deg);
 /* Ultima tabla del S3; se copia. */
 void wro_controller_camera(wro_controller_t *c, const camera_table_t *table);
+/* Lectura del ToF frontal (cm desde el sensor). valid = false si no hay eco o el sensor fallo. */
+void wro_controller_tof(wro_controller_t *c, uint64_t t_us, float distance_cm, bool valid);
+/* Nombre corto del tipo de corrida (para el registro). */
+const char *wro_run_name(uint8_t run);
+/* true mientras el carro debe seguir quieto al arrancar buscando su posicion en el campo (arena_acquire tarda cientos de ms por
+ * barrido en el P4 y no se puede hacer rodando). Tras WRO_HOLD_TRIES intentos deja de buscar y el carro sale sin IT. La usan el
+ * firmware (lap_mission_holding) y el simulador. */
+#define WRO_HOLD_TRIES 5
+bool wro_controller_holding(wro_controller_t *c);
 /* Boton de arranque. Cierra la calibracion del giroscopio. Devuelve false si no
  * hubo suficientes muestras de giroscopio quieto (el sesgo queda en 0). */
 bool wro_controller_start(wro_controller_t *c, uint64_t t_us);

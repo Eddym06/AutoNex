@@ -82,10 +82,46 @@
     }
   }
 
+  /* ---------------------------------------------------------------- ToF frontal */
+  /* VL53L0X en el morro: un cono de ~25 grados que devuelve la distancia al objeto mas cercano. Va BAJO (ve lo que queda por
+   * debajo del plano del LiDAR). Medido en el banco el 9-dic-2026: sd 0,34 cm; 0 % de lecturas invalidas cerca (37 cm) y
+   * 20-25 % lejos (~41 cm). `ghostCm` > 0 simula un sensor que ve siempre algo a esa distancia (el suelo o una pieza del carro):
+   * el firmware debe descartarlo solo. */
+  const DEFAULT_TOF = {
+    enabled: true, mountForward: 22.2, mountLateral: 0, height: 3, fovDeg: 25, rays: 9, maxCm: 120,
+    sigmaCm: 0.34, farCm: 40, dropoutFar: 0.22, dropoutNear: 0.0, hz: 30, latencyMs: 20, ghostCm: 0
+  };
+  class Tof {
+    constructor(config, rng) {
+      this.cfg = Object.assign({}, DEFAULT_TOF, config || {});
+      this.rng = rng;
+    }
+    /* Devuelve {valid, cm} desde el sensor. `boxes`: todo lo que tiene altura (paredes, letreros, topes, obstaculos bajos). */
+    measure(pose, boxes) {
+      const c = this.cfg, rng = this.rng;
+      const s = Math.sin(pose.yaw), co = Math.cos(pose.yaw);
+      const ox = pose.x + s * c.mountForward + co * c.mountLateral, oz = pose.z + co * c.mountForward - s * c.mountLateral;
+      let best = Infinity;
+      for (let i = 0; i < c.rays; i++) {
+        const a = pose.yaw + (c.rays > 1 ? (i / (c.rays - 1) - 0.5) * c.fovDeg * DEG : 0);
+        const dx = Math.sin(a), dz = Math.cos(a);
+        for (const b of boxes) {
+          if (b.h < c.height) continue;
+          const hit = G.rayBox(ox, oz, dx, dz, b);
+          if (hit && hit.t > 0.3 && hit.t < best) best = hit.t;
+        }
+      }
+      if (c.ghostCm > 0 && best > c.ghostCm) best = c.ghostCm;
+      if (!isFinite(best) || best > c.maxCm) return { valid: false, cm: 0 };
+      if (rng() < (best > c.farCm ? c.dropoutFar : c.dropoutNear)) return { valid: false, cm: 0 };
+      return { valid: true, cm: Math.max(0.5, best + rng.gauss() * c.sigmaCm) };
+    }
+  }
+
   /* ------------------------------------------------------------------ camara */
   /* `fps` es la unica frecuencia de la camara: la simulacion la lee de aqui. */
   const DEFAULT_CAMERA = {
-    width: 160, height: 120, focal: 118.6, mountForward: 13, mountLateral: 0, camHeight: 5, horizonRow: 30,
+    width: 160, height: 120, focal: 192, mountForward: 13, mountLateral: 0, camHeight: 5, horizonRow: 30,
     gain: 1.0, tint: [1, 1, 1], noiseSigma: 3.5, vignette: 0.12, exposureSeconds: 0.008,
     background: [88, 92, 104], fps: 71.4, latencyMs: 45, latencyJitterMs: 8, bitErrorRate: 0
   };
@@ -275,6 +311,6 @@
     }
   }
 
-  WRO.sensors = { Lidar, Gyro, Encoders, DEFAULT_ENCODER, renderCamera, DEFAULT_LIDAR, DEFAULT_CAMERA, DEFAULT_IMU, projectRow, camState };
+  WRO.sensors = { Lidar, Gyro, Encoders, Tof, DEFAULT_TOF, DEFAULT_ENCODER, renderCamera, DEFAULT_LIDAR, DEFAULT_CAMERA, DEFAULT_IMU, projectRow, camState };
   if (typeof module !== 'undefined') module.exports = WRO;
 })(typeof window !== 'undefined' ? window : globalThis);

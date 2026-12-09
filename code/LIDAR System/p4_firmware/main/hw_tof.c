@@ -81,6 +81,8 @@ static tof_chip_t s_chip;
 static bool s_running;
 static uint16_t s_mm;
 static uint64_t s_mm_us, s_sample_us, s_next_poll_us, s_next_retry_us;
+static uint32_t s_seq;          /* muestras leidas (con eco o sin el) */
+static bool s_last_valid;       /* la ultima muestra tenia eco */
 
 static uint16_t s_fast_osc, s_osc_cal;
 static bool s_calibrated;
@@ -435,6 +437,8 @@ void hw_tof_poll(void)
     const esp_err_t err = s_chip == TOF_L0X ? l0_sample(&mm, &valid) : l1_sample(&mm, &valid);
     if (err == ESP_OK) {
         s_sample_us = now;
+        ++s_seq;
+        s_last_valid = valid;
         if (valid) {
             s_mm = mm;
             s_mm_us = now;
@@ -448,6 +452,18 @@ void hw_tof_poll(void)
         s_running = false;
         s_next_retry_us = now;
     }
+}
+
+bool hw_tof_take(uint16_t *mm, bool *valid, uint64_t *t_us)
+{
+    static uint32_t taken;
+    if (!s_running || s_seq == taken) return false;
+    taken = s_seq;
+    const int corr = (int)s_mm + CONFIG_WRO_TOF_OFFSET_MM;
+    *mm = (uint16_t)(corr > 0 ? corr : 0);
+    *valid = s_last_valid;
+    *t_us = s_sample_us;
+    return true;
 }
 
 bool hw_tof_distance_mm(uint16_t *mm)

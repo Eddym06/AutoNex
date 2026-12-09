@@ -35,9 +35,9 @@ int main(void)
     assert(table.objects[0].color == 1 && fabsf(table.objects[0].bearing_deg) < 0.3f);
     assert(fabsf(table.objects[0].distance_cm - 30.0f) < 0.01f);
     assert(table.objects[1].color == 2 && table.objects[1].bearing_deg > 0.0f);
-    /* Pinhole: tan(bearing) = 40 px / 118.6 px, and the table carries optical
+    /* Pinhole: tan(bearing) = 40 px / 192 px (focal medido), and the table carries optical
      * depth, so the range along the ray is depth / cos(bearing). */
-    assert(fabsf(table.objects[1].bearing_deg - 18.64f) < 0.05f);
+    assert(fabsf(table.objects[1].bearing_deg - 11.77f) < 0.05f);
     assert(fabsf(table.objects[1].distance_cm - 45.0f / cosf(table.objects[1].bearing_deg * 0.0174533f)) < 0.05f);
     assert(table.objects[1].flags == (WRO_OBJ_GROUND | WRO_OBJ_CLIPPED));
     assert(table.line_orange_row == 88 && table.line_blue_row == 0);

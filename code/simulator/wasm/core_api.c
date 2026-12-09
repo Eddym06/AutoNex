@@ -17,6 +17,7 @@
 #include "vision_table.h"
 #include "wro_controller.h"
 #include "p4_runtime.h"
+#include "lap_mission.h"
 #include "mic.h"
 #include "it_plan.h"
 
@@ -273,6 +274,14 @@ EXPORT("core_ctrl_defaults") void core_ctrl_defaults(void)
 {
     wro_controller_config_default(&g_ctrl_cfg);
 }
+/* Configuracion de competicion del firmware (orchestrator/lap_mission.c): la MISMA que se flashea. mode: mission_mode_t
+ * (0 autonomo, 1 abierto, 2 obstaculos, 3 obstaculos y aparcar, 4 del cajon al cajon). */
+EXPORT("core_ctrl_competition_defaults") void core_ctrl_competition_defaults(int mode, float steer_left_deg, float steer_right_deg)
+{
+    lap_mission_config_mode(&g_ctrl_cfg, steer_left_deg, steer_right_deg, (mission_mode_t)mode);
+}
+/* El firmware deja el carro quieto mientras busca la pose del campo al arrancar (lap_mission_holding). */
+EXPORT("core_ctrl_holding") int core_ctrl_holding(void) { return wro_controller_holding(&g_ctrl) ? 1 : 0; }
 EXPORT("core_ctrl_config_apply") int core_ctrl_config_apply(void)
 {
     g_error[0] = '\0';
@@ -302,6 +311,26 @@ EXPORT("core_ctrl_encoders") void core_ctrl_encoders(double t_us, float left_deg
 EXPORT("core_ctrl_axle_encoder") void core_ctrl_axle_encoder(double t_us, float axle_deg)
 {
     wro_controller_axle_encoder(&g_ctrl, (uint64_t)t_us, axle_deg);
+}
+
+/* ToF frontal (cm desde el sensor; valid = 0 sin eco). */
+EXPORT("core_ctrl_tof") void core_ctrl_tof(double t_us, float distance_cm, int valid)
+{
+    if (!isfinite(t_us) || t_us <= 0) return;
+    wro_controller_tof(&g_ctrl, (uint64_t)t_us, distance_cm, valid != 0);
+}
+/* Modo autonomo y ToF: [tipo de corrida, dentro del cajon, cajon visto, letreros vistos, votos, plazas confirmadas,
+ * lado, delante, detras (ultimo barrido en reposo), puntos del ToF en el ultimo barrido, barridos con ToF, fantasma, distancia del fantasma]. */
+static float g_auto_out[13];
+EXPORT("core_auto_ptr") float *core_auto_ptr(void)
+{
+    g_auto_out[0] = (float)g_ctrl.auto_run; g_auto_out[1] = g_ctrl.auto_in_lot ? 1.0f : 0.0f;
+    g_auto_out[2] = g_ctrl.auto_lot_seen ? 1.0f : 0.0f; g_auto_out[3] = g_ctrl.auto_signs_seen ? 1.0f : 0.0f;
+    g_auto_out[4] = (float)g_ctrl.auto_lot_votes; g_auto_out[5] = (float)g_ctrl.auto_spot_hits;
+    g_auto_out[6] = g_ctrl.auto_lot_dbg[0]; g_auto_out[7] = g_ctrl.auto_lot_dbg[1]; g_auto_out[8] = g_ctrl.auto_lot_dbg[2];
+    g_auto_out[9] = (float)g_ctrl.tof_injected; g_auto_out[10] = (float)g_ctrl.tof_hits;
+    g_auto_out[11] = g_ctrl.tof_ghost ? 1.0f : 0.0f; g_auto_out[12] = g_ctrl.tof_ghost_cm;
+    return g_auto_out;
 }
 
 EXPORT("core_ctrl_imu") void core_ctrl_imu(double t_us, float gyro_dps, float mag_deg)

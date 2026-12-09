@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-#define DEFAULT_FOCAL_PX 118.6f
+#define DEFAULT_FOCAL_PX 192.0f   /* igual que vision.c (medido el 9-dic-2026: 5 cm a 30 cm = 32 px). Con 118,6 el rumbo de cada objeto salia ~60 % mayor */
 #define QQVGA_WIDTH 160.0f
 #define RAD_TO_DEG 57.29577951308232f
 

@@ -147,14 +147,14 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg || ''} ${
   const rng = WRO.rng(3), cam = Object.assign({}, S.DEFAULT_CAMERA, { noiseSigma: 0, vignette: 0 });
   const img = S.renderCamera(field, field.walls.concat(field.signs), { x: 0, z: -100, yaw: Math.PI / 2 * 0 }, cam, rng, {});
   assert.equal(img.rgb565.length, 160 * 120 * 2);
-  /* El pilar rojo esta a 40 cm del eje, 34 de la lente: ancho = 118,6 * 5 / (34 cos(pitch)). */
+  /* El pilar rojo esta a 40 cm del eje; su cara frontal, a 37,5 - 13 = 24,5 cm de la lente: ancho = foco * 5 / (24,5 cos(pitch)). */
   const px = (x, y) => { const o = (y * 160 + x) * 2, v = (img.rgb565[o] << 8) | img.rgb565[o + 1]; return [((v >> 11) & 31) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31]; };
   const isRed = c => c[0] > 180 && c[1] < 90 && c[2] < 110;
   let minX = 999, maxX = -1;
   for (let x = 0; x < 160; x++) if (isRed(px(x, 46))) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
   assert(maxX > minX, 'el pilar rojo debe verse');
-  const width = maxX - minX + 1, depth = 40 - cam.mountForward, pitch = Math.atan((60 - 30) / 118.6);
-  near(width, 118.6 * 5 / (depth * Math.cos(pitch) + 0), 3, 'ancho aparente del pilar');
+  const width = maxX - minX + 1, depth = 40 - 2.5 - cam.mountForward, pitch = Math.atan((60 - 30) / cam.focal);
+  near(width, cam.focal * 5 / (depth * Math.cos(pitch) + 0), 3, 'ancho aparente del pilar');
   assert(isRed(px(80, 46)) || isRed(px(79, 46)), 'el pilar esta centrado');
   /* El suelo es blanco y las paredes negras; el cielo sobre el horizonte es el fondo. */
   const floor = px(20, 110), bg = px(20, 3);

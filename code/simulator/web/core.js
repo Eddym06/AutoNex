@@ -115,6 +115,10 @@
       },
       /* --- controlador --- */
       ctrlDefaults() { x.core_ctrl_defaults(); },
+      /* Configuracion de competicion del firmware (lap_mission.c). mode: 0 autonomo, 1 abierto, 2 obstaculos, 3 obstaculos y aparcar, 4 cajon a cajon. */
+      ctrlCompetitionDefaults(mode, leftDeg, rightDeg) { x.core_ctrl_competition_defaults(mode, leftDeg, rightDeg); },
+      hasCompetition() { return typeof x.core_ctrl_competition_defaults === 'function'; },
+      holding() { return x.core_ctrl_holding ? x.core_ctrl_holding() === 1 : false; },
       ctrlConfig(textValue) {
         text.set(textValue);
         const ok = x.core_ctrl_config_apply() === 1;
@@ -130,6 +134,17 @@
         x.core_ctrl_axle_encoder(tUs, axleDeg);
       },
       hasAxleEncoder() { return typeof x.core_ctrl_axle_encoder === 'function'; },
+      /* ToF frontal: distancia en cm desde el sensor; valid = false sin eco. */
+      tof(tUs, cm, valid) { if (x.core_ctrl_tof) x.core_ctrl_tof(tUs, cm, valid ? 1 : 0); },
+      hasTof() { return typeof x.core_ctrl_tof === 'function'; },
+      /* Modo autonomo: tipo de corrida que decidio el robot y lo que vio el ToF. */
+      autoStatus() {
+        if (!x.core_auto_ptr) return null;
+        const a = new Float32Array(x.memory.buffer, x.core_auto_ptr(), 13);
+        const RUN = ['por decidir', 'vuelta libre', 'obstaculos sin parqueo', 'obstaculos y aparcar', 'del cajon al cajon'];
+        return { run: a[0], runName: RUN[a[0]] || '?', inLot: a[1] > 0, lotSeen: a[2] > 0, signsSeen: a[3] > 0, votes: a[4], spotHits: a[5],
+                 side: a[6], front: a[7], rear: a[8], tofPoints: a[9], tofHits: a[10], tofGhost: a[11] > 0, tofGhostCm: a[12] };
+      },
       start(tUs) { return x.core_ctrl_start(tUs) === 1; },
       cameraFocal(f) { x.core_camera_focal(f); },
       cameraPitch(deg) { x.core_camera_pitch(deg); },

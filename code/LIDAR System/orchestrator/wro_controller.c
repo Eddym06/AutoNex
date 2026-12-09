@@ -120,6 +120,20 @@ void wro_controller_config_default(wro_controller_config_t *c)
     c->park_search_max_cm = 330.0f;
     c->start_lot_w_cm = 12.5f;
     c->park_demo_dir = 0;
+    c->auto_mode = false;            /* el P4 lo enciende en su configuracion de competicion (lap_mission.c) */
+    c->auto_lot_side_cm = 25.0f;
+    c->auto_lot_front_cm = 48.0f;
+    c->auto_lot_rear_cm = 30.0f;
+    c->auto_spot_refreshes = 3u;
+    c->tof_enabled = false;
+    c->tof_forward_cm = 22.2f;       /* en el frente del chasis (medir el montaje real) */
+    c->tof_lateral_cm = 0.0f;
+    c->tof_fov_deg = 25.0f;          /* VL53L0X: ~25 grados */
+    c->tof_max_cm = 80.0f;
+    c->tof_half_width_cm = 12.0f;
+    c->tof_confirm_cm = 4.0f;
+    c->tof_stale_us = 200000u;
+    c->cmd_accel_cm_s2 = 0.0f;
     c->sensor_timeout_us = 300000u;
     c->gyro_min_samples = 50u;
 }
@@ -173,6 +187,26 @@ static void sanitize(wro_controller_config_t *c)
     if (!(c->start_lot_w_cm >= 8.0f)) c->start_lot_w_cm = 8.0f;
     if (c->start_lot_w_cm > 16.0f) c->start_lot_w_cm = 16.0f;
     if (c->sensor_timeout_us < 50000u) c->sensor_timeout_us = 50000u;
+    if (!(c->auto_lot_side_cm >= 10.0f)) c->auto_lot_side_cm = 10.0f;
+    if (c->auto_lot_side_cm > 40.0f) c->auto_lot_side_cm = 40.0f;
+    if (!(c->auto_lot_front_cm >= 25.0f)) c->auto_lot_front_cm = 25.0f;
+    if (c->auto_lot_front_cm > 80.0f) c->auto_lot_front_cm = 80.0f;
+    if (!(c->auto_lot_rear_cm >= 8.0f)) c->auto_lot_rear_cm = 8.0f;
+    if (c->auto_lot_rear_cm > 60.0f) c->auto_lot_rear_cm = 60.0f;
+    if (c->auto_spot_refreshes < 1u) c->auto_spot_refreshes = 1u;
+    if (!isfinite(c->tof_forward_cm)) c->tof_forward_cm = 22.2f;
+    if (!isfinite(c->tof_lateral_cm)) c->tof_lateral_cm = 0.0f;
+    if (!(c->tof_fov_deg >= 2.0f)) c->tof_fov_deg = 2.0f;
+    if (c->tof_fov_deg > 60.0f) c->tof_fov_deg = 60.0f;
+    if (!(c->tof_max_cm >= 10.0f)) c->tof_max_cm = 10.0f;
+    if (c->tof_max_cm > 300.0f) c->tof_max_cm = 300.0f;
+    if (!(c->tof_half_width_cm >= 1.0f)) c->tof_half_width_cm = 1.0f;
+    if (c->tof_half_width_cm > 20.0f) c->tof_half_width_cm = 20.0f;
+    if (!(c->tof_confirm_cm >= 1.0f)) c->tof_confirm_cm = 1.0f;
+    if (c->tof_confirm_cm > 30.0f) c->tof_confirm_cm = 30.0f;
+    if (c->tof_stale_us < 20000u) c->tof_stale_us = 20000u;
+    if (!(c->cmd_accel_cm_s2 >= 0.0f)) c->cmd_accel_cm_s2 = 0.0f;
+    if (c->cmd_accel_cm_s2 > 0.0f && c->cmd_accel_cm_s2 < 20.0f) c->cmd_accel_cm_s2 = 20.0f;
     odom_config_sanitize(&c->odom);
     arena_config_sanitize(&c->arena);
     if (!(c->arena_sign_bias_cm >= 0.0f)) c->arena_sign_bias_cm = 0.0f;
@@ -345,6 +379,12 @@ static const cf_field_t FIELDS[] = {
     CF("turnaround_enabled", CF_BOOL, turnaround_enabled), CF("finish_extra_cm", CF_F32, finish_extra_cm),
     CF("uturn_extra_cm", CF_F32, uturn_extra_cm),
     CF("sensor_timeout_us", CF_U32, sensor_timeout_us), CF("gyro_min_samples", CF_U32, gyro_min_samples),
+    CF("auto_mode", CF_BOOL, auto_mode), CF("auto_lot_side_cm", CF_F32, auto_lot_side_cm), CF("auto_lot_front_cm", CF_F32, auto_lot_front_cm),
+    CF("auto_lot_rear_cm", CF_F32, auto_lot_rear_cm), CF("auto_spot_refreshes", CF_U8, auto_spot_refreshes),
+    CF("tof_enabled", CF_BOOL, tof_enabled), CF("tof_forward_cm", CF_F32, tof_forward_cm), CF("tof_lateral_cm", CF_F32, tof_lateral_cm),
+    CF("tof_fov_deg", CF_F32, tof_fov_deg), CF("tof_max_cm", CF_F32, tof_max_cm), CF("tof_half_width_cm", CF_F32, tof_half_width_cm),
+    CF("tof_confirm_cm", CF_F32, tof_confirm_cm), CF("tof_stale_us", CF_U32, tof_stale_us),
+    CF("cmd_accel_cm_s2", CF_F32, cmd_accel_cm_s2),
 };
 #define FIELD_COUNT (sizeof(FIELDS) / sizeof(FIELDS[0]))
 
@@ -428,9 +468,96 @@ void wro_controller_camera(wro_controller_t *c, const camera_table_t *table)
     c->camera_seen = true;
 }
 
+void wro_controller_tof(wro_controller_t *c, uint64_t t_us, float distance_cm, bool valid)
+{
+    if (!c) return;
+    c->tof_us = t_us;
+    c->tof_valid = valid && isfinite(distance_cm) && distance_cm > 0.5f;
+    c->tof_cm = c->tof_valid ? distance_cm : 0.0f;
+}
+
+bool wro_controller_holding(wro_controller_t *c)
+{
+    if (!c || c->phase != WRO_PHASE_RUN || !c->cfg.arena_enabled || c->arena.valid || c->corners_done > 0) return false;
+    if (c->arena_tries < WRO_HOLD_TRIES) return true;
+    c->arena_tries = 40;      /* tope de intentos del propio controlador (arena_step): deja de buscar */
+    return false;
+}
+
+const char *wro_run_name(uint8_t run)
+{
+    switch (run) {
+    case WRO_RUN_OPEN: return "vuelta libre";
+    case WRO_RUN_OBSTACLES: return "obstaculos sin parqueo";
+    case WRO_RUN_OBSTACLES_PARK: return "obstaculos y aparcar";
+    case WRO_RUN_LOT_TO_LOT: return "del cajon al cajon";
+    default: return "por decidir";
+    }
+}
+
+/* Un barrido en reposo: el robot esta dentro del cajon si tiene la pared exterior pegada a un lado (a lo largo de todo el chasis) y
+ * un tope en linea con el chasis delante o detras (el cajon mide 1,5 veces el carro: los topes quedan a pocos cm). Basta un tope:
+ * si el carro esta pegado al otro, el firmware borra ese retorno como si fuera de la carroceria. En el carril (reto abierto o con
+ * obstaculos) no hay nada justo delante o detras con una pared rozando el costado. Los limites se miden desde el LiDAR. */
+static bool auto_scan_in_lot(wro_controller_t *c, const local_lidar_point_t *p, size_t n)
+{
+    const local_planner_config_t *pl = &c->cfg.planner;
+    const float to_front = pl->chassis_length_cm - pl->chassis_rear_cm - pl->lidar_forward_cm;   /* LiDAR -> morro */
+    const float to_rear = pl->chassis_rear_cm + pl->lidar_forward_cm;                            /* LiDAR -> cola */
+    const float half_w = 0.5f * pl->chassis_width_cm + 2.0f;
+    int front = 0, rear = 0, left = 0, right = 0;
+    float side_l = FAR_CM, side_r = FAR_CM, fmin = FAR_CM, rmin = FAR_CM;
+    for (size_t i = 0; i < n; ++i) {
+        if (!p[i].valid || !(p[i].distance_cm > 0.0f)) continue;
+        const float a = p[i].angle_deg * DEG_TO_RAD, x = p[i].distance_cm * sinf(a), f = p[i].distance_cm * cosf(a);
+        if (fabsf(x) <= half_w) {
+            if (f > to_front - 1.0f && f <= c->cfg.auto_lot_front_cm) { ++front; if (f < fmin) fmin = f; }
+            if (f < -(to_rear - 1.0f) && f >= -c->cfg.auto_lot_rear_cm) { ++rear; if (-f < rmin) rmin = -f; }
+        }
+        /* Pared lateral: puntos de costado (a lo largo del chasis) a poca distancia. */
+        if (f > -to_rear && f < to_front && fabsf(x) <= c->cfg.auto_lot_side_cm) {
+            if (x > 0.0f) { ++right; if (x < side_r) side_r = x; }
+            else { ++left; if (-x < side_l) side_l = -x; }
+        }
+    }
+    const bool side = right >= 4 || left >= 4;
+    const bool yes = side && (front >= 2 || rear >= 2);
+    c->auto_lot_dbg[0] = fminf(side_l, side_r);
+    c->auto_lot_dbg[1] = fmin;
+    c->auto_lot_dbg[2] = rmin;
+    c->auto_lot_dbg[3] = yes ? 1.0f : 0.0f;
+    return yes;
+}
+
+/* En marcha: el cajon cuenta como visto si el mapa del campo confirma la plaza (los dos topes, solo con el LiDAR) en varios
+ * refrescos, o si la camara vio el magenta y el mapa le encontro una pareja de topes coherente. */
+static void auto_observe(wro_controller_t *c, bool refreshed)
+{
+    if (!c->cfg.auto_mode || c->auto_in_lot) return;
+    if (c->live_colored > 0 && c->auto_run == WRO_RUN_UNKNOWN) c->auto_signs_seen = true;
+    if (refreshed && c->corners_done < (int)c->cfg.laps * 4) {
+        const trace_spot_t *s = trace_map_spot(&c->trace_map);
+        if (s && s->status == TRACE_SPOT_CONFIRMED) ++c->auto_spot_hits;
+    }
+    if (!c->auto_lot_seen && (c->auto_spot_hits >= (int)c->cfg.auto_spot_refreshes || c->trace_park_has_memory)) {
+        c->auto_lot_seen = true;
+        c->cfg.parking_enabled = true;      /* al terminar las vueltas: buscar el cajon y aparcar */
+    }
+    if (c->auto_lot_seen) c->auto_run = WRO_RUN_OBSTACLES_PARK;
+    else if (c->auto_signs_seen) c->auto_run = WRO_RUN_OBSTACLES;
+}
+
 bool wro_controller_start(wro_controller_t *c, uint64_t t_us)
 {
     if (!c || c->phase != WRO_PHASE_IDLE) return false;
+    if (c->cfg.auto_mode) {
+        /* Modo autonomo: lo que se decide al arrancar es si estamos dentro del cajon. El resto se descubre recorriendo. */
+        c->auto_in_lot = c->auto_lot_votes > 0;
+        c->cfg.start_in_lot = c->auto_in_lot;
+        c->cfg.parking_enabled = c->auto_in_lot;
+        c->cfg.park_demo_dir = 0;
+        c->auto_run = c->auto_in_lot ? WRO_RUN_LOT_TO_LOT : WRO_RUN_UNKNOWN;
+    }
     const bool calibrated = imu_yaw_end_calibration(&c->yaw, c->cfg.gyro_min_samples);
     c->phase = c->cfg.start_in_lot ? WRO_PHASE_PARK_EXIT : WRO_PHASE_RUN;
     if (!c->cfg.start_in_lot && c->cfg.parking_enabled && c->cfg.park_demo_dir != 0) {
@@ -2582,6 +2709,158 @@ uint32_t wro_prof_acc[16];
 #define PROF_BEGIN ((void)0)
 #define PROF(i) ((void)0)
 #endif
+/* ToF frontal -> puntos de obstaculo en el marco del LiDAR. El ToF da la distancia al objeto MAS CERCANO de su cono (~25 grados), sin
+ * decir donde dentro del cono. Para no inventar obstaculos:
+ *  1. Lectura fresca y dentro de alcance (tof_max_cm).
+ *  2. Si algun retorno del LiDAR cae dentro del cono a esa distancia (pared lateral rozando el borde del cono, pared de enfrente,
+ *     un pilar, un tope), la lectura esta explicada: el LiDAR ya lo tiene en el mapa.
+ *  3. Lo que el LiDAR no explica tiene que comportarse como un objeto FIJO: su distancia baja lo mismo que avanza el carro. Se
+ *     confirma tras tof_confirm_cm de avance coherente. Una lectura que no cambia al avanzar (el suelo, una pieza del propio carro) no
+ *     se confirma nunca (y se marca como fantasma en la telemetria).
+ *  4. El rumbo lo da la camara si ve un objeto de color dentro del cono (la camara dice donde, el ToF a que distancia); si no, el
+ *     obstaculo ocupa el ancho del cono a esa distancia (hasta tof_half_width_cm a cada lado). */
+/* Anade al barrido los obstaculos recordados del ToF (dos filas de 5 puntos cada uno, en el marco del LiDAR). */
+static const local_lidar_point_t *tof_emit(wro_controller_t *c, const local_lidar_point_t *points, size_t *count)
+{
+    static local_lidar_point_t out[LOCAL_MAP_MAX_POINTS];
+    const local_planner_config_t *pl = &c->cfg.planner;
+    const bool active = c->phase == WRO_PHASE_RUN || c->phase == WRO_PHASE_FINISH || c->phase == WRO_PHASE_PARK_SEARCH;
+    int live = 0;
+    for (int k = 0; k < 4; ++k) live += c->tof_mem[k].valid ? 1 : 0;
+    if (!active || live == 0) return points;
+    size_t n = *count;
+    if (n > LOCAL_MAP_MAX_POINTS - 40) n = LOCAL_MAP_MAX_POINTS - 40;
+    memcpy(out, points, n * sizeof(out[0]));
+    for (int m = 0; m < 4; ++m) {
+        if (!c->tof_mem[m].valid) continue;
+        for (int row = 0; row < 2; ++row)
+            for (int k = -2; k <= 2; ++k) {
+                const float x = c->tof_mem[m].x_cm + c->tof_mem[m].half_cm * (float)k * 0.5f;
+                const float f = c->tof_mem[m].f_cm + 2.0f * (float)row - pl->lidar_forward_cm;
+                if (f < 1.0f && f > -1.0f && x < 1.0f && x > -1.0f) continue;
+                local_lidar_point_t q;
+                memset(&q, 0, sizeof(q));
+                q.angle_deg = atan2f(x, f) * RAD_TO_DEG;
+                q.distance_cm = hypotf(x, f);
+                q.intensity = 100.0f;
+                q.valid = true;
+                out[n++] = q;
+                ++c->tof_injected;
+            }
+    }
+    *count = n;
+    return out;
+}
+
+/* Parachoques: se ordena avanzar y el carro no se mueve (lo frena algo que ningun sensor ve: un objeto bajo pegado al morro, fuera del
+ * cono del ToF). Se recuerda un obstaculo justo delante del morro para que el planificador retroceda y lo rodee. */
+static void tof_bumper(wro_controller_t *c, float dt)
+{
+    const bool run = c->phase == WRO_PHASE_RUN || c->phase == WRO_PHASE_FINISH || c->phase == WRO_PHASE_PARK_SEARCH;
+    const float v_now = c->odom_in_use ? c->odom.v_cm_s : c->last_speed_cm_s;
+    if (run && c->odom_in_use && c->last_speed_cm_s > 8.0f && fabsf(v_now) < 1.5f) c->bump_s += dt; else c->bump_s = 0.0f;
+    if (c->bump_s < 0.6f) return;
+    c->bump_s = 0.0f;
+    ++c->bumps;
+    const local_planner_config_t *pl = &c->cfg.planner;
+    int slot = 0;
+    for (int k = 0; k < 4; ++k) if (!c->tof_mem[k].valid) { slot = k; break; }
+    c->tof_mem[slot].x_cm = 0.0f;
+    c->tof_mem[slot].f_cm = pl->chassis_length_cm - pl->chassis_rear_cm + 3.0f;
+    c->tof_mem[slot].half_cm = 0.5f * pl->chassis_width_cm;
+    c->tof_mem[slot].left_cm = 60.0f;
+    c->tof_mem[slot].valid = true;
+}
+
+static const local_lidar_point_t *tof_augment(wro_controller_t *c, const local_lidar_point_t *points, size_t *count, uint64_t t_us, float dt)
+{
+    const wro_controller_config_t *cf = &c->cfg;
+    c->tof_injected = 0;
+    if (!cf->tof_enabled) return points;
+    tof_bumper(c, dt);
+    c->tof_odo_cm += c->scan_ds_cm;
+    /* Memoria: los obstaculos recordados se mueven con el carro (avance de este barrido y giro del giroscopio). */
+    {
+        const float dpsi = c->tof_mem_yaw_valid ? imu_wrap_deg(c->yaw.yaw_deg - c->tof_mem_yaw) * DEG_TO_RAD : 0.0f;
+        c->tof_mem_yaw = c->yaw.yaw_deg; c->tof_mem_yaw_valid = true;
+        const float cs = cosf(dpsi), sn = sinf(dpsi), ds = c->scan_ds_cm;
+        for (int k = 0; k < 4; ++k) {
+            if (!c->tof_mem[k].valid) continue;
+            const float x = c->tof_mem[k].x_cm, f = c->tof_mem[k].f_cm - ds;
+            c->tof_mem[k].x_cm = x * cs - f * sn;      /* el carro gira a la derecha: lo fijo se ve girar a la izquierda */
+            c->tof_mem[k].f_cm = x * sn + f * cs;
+            c->tof_mem[k].left_cm -= fabsf(ds);
+            if (c->tof_mem[k].f_cm < -(cf->planner.chassis_rear_cm + 15.0f) || c->tof_mem[k].left_cm <= 0.0f ||
+                fabsf(c->tof_mem[k].x_cm) > 120.0f || c->phase == WRO_PHASE_PARK_EXIT || c->phase == WRO_PHASE_PARKING)
+                c->tof_mem[k].valid = false;
+        }
+    }
+    const bool active = c->phase == WRO_PHASE_RUN || c->phase == WRO_PHASE_FINISH || c->phase == WRO_PHASE_PARK_SEARCH;
+    const bool fresh = c->tof_valid && (t_us >= c->tof_us ? t_us - c->tof_us <= cf->tof_stale_us : c->tof_us - t_us <= cf->tof_stale_us);
+    if (!fresh || c->tof_cm > cf->tof_max_cm) { c->tof_confirmed = false; c->tof_anchor_cm = 0.0f; return tof_emit(c, points, count); }
+    /* La lectura es de hace (t_us - tof_us): a 110 cm/s, 50 ms son 5,5 cm. Se lleva a la hora del barrido con la velocidad medida. */
+    const float v_now = c->odom_in_use ? c->odom.v_cm_s : c->last_speed_cm_s;
+    const float age_s = t_us > c->tof_us ? (float)(t_us - c->tof_us) * 1.0e-6f : 0.0f;
+    const float d = c->tof_cm - v_now * age_s;
+    if (d < 0.5f) return tof_emit(c, points, count);
+    const local_planner_config_t *pl = &cf->planner;
+    const float half_cone = 0.5f * cf->tof_fov_deg * DEG_TO_RAD;
+    /* 2. Explicada por el LiDAR. */
+    for (size_t i = 0; i < *count; ++i) {
+        if (!points[i].valid || !(points[i].distance_cm > 0.0f)) continue;
+        const float a = points[i].angle_deg * DEG_TO_RAD;
+        const float x = points[i].distance_cm * sinf(a) - cf->tof_lateral_cm;
+        const float f = points[i].distance_cm * cosf(a) + pl->lidar_forward_cm - cf->tof_forward_cm;
+        if (f <= -2.0f) continue;
+        const float r = hypotf(x, f);
+        /* Dentro del cono (con 3 cm de margen lateral: de cerca el cono es estrecho y un pilar lo desborda) y a esa distancia. */
+        if (fabsf(x) <= fmaxf(f, 0.0f) * tanf(half_cone) + 3.0f && fabsf(r - d) < 5.0f) {
+            c->tof_confirmed = false; c->tof_anchor_cm = 0.0f;
+            return tof_emit(c, points, count);
+        }
+    }
+    /* 3. Coherente con un objeto fijo. */
+    const float travel = c->tof_odo_cm - c->tof_anchor_odo;
+    if (c->tof_anchor_cm <= 0.0f || fabsf(d - (c->tof_anchor_cm - travel)) > 2.5f + 0.2f * fabsf(travel)) {
+        if (c->tof_anchor_cm > 0.0f && fabsf(travel) >= cf->tof_confirm_cm && fabsf(d - c->tof_anchor_cm) < 1.5f) {
+            c->tof_ghost = true; c->tof_ghost_cm = d;       /* no cambia aunque el carro avanza: no es un obstaculo fijo */
+        }
+        c->tof_anchor_cm = d; c->tof_anchor_odo = c->tof_odo_cm; c->tof_confirmed = false;
+    } else if (fabsf(travel) >= cf->tof_confirm_cm) {
+        c->tof_confirmed = true;
+        c->tof_anchor_cm = d; c->tof_anchor_odo = c->tof_odo_cm;   /* ventana deslizante: sigue exigiendo coherencia */
+    }
+    if (!c->tof_confirmed || !active) return tof_emit(c, points, count);
+    /* 4. Donde ponerlo. */
+    const float f0 = cf->tof_forward_cm + d;               /* adelante del eje motriz */
+    float x0 = cf->tof_lateral_cm, half = fminf(cf->tof_half_width_cm, d * tanf(half_cone) + 1.0f);
+    if (c->camera_seen && c->camera.valid && t_us >= c->camera.received_timestamp_us &&
+        t_us - c->camera.received_timestamp_us < 250000u) {
+        float best = FAR_CM;
+        for (size_t i = 0; i < c->camera.object_count && i < LOCAL_MAP_MAX_CAMERA_OBJECTS; ++i) {
+            const local_camera_object_t *o = &c->camera.objects[i];
+            if (!o->valid || (o->color != 1 && o->color != 2) || !isfinite(o->bearing_deg)) continue;
+            const float xc = (f0 - pl->camera_forward_cm) * tanf(o->bearing_deg * DEG_TO_RAD);
+            const float off = fabsf(xc - cf->tof_lateral_cm);
+            if (off <= d * tanf(half_cone) + 3.0f && off < best) { best = off; x0 = xc; half = 2.5f; }
+        }
+    }
+    /* A la memoria: se funde con uno recordado cerca o ocupa un hueco (o el mas viejo). */
+    ++c->tof_hits;
+    int slot = -1;
+    for (int k = 0; k < 4 && slot < 0; ++k)
+        if (c->tof_mem[k].valid && hypotf(c->tof_mem[k].x_cm - x0, c->tof_mem[k].f_cm - f0) < 10.0f) slot = k;
+    for (int k = 0; k < 4 && slot < 0; ++k) if (!c->tof_mem[k].valid) slot = k;
+    if (slot < 0) {
+        slot = 0;
+        for (int k = 1; k < 4; ++k) if (c->tof_mem[k].left_cm < c->tof_mem[slot].left_cm) slot = k;
+    }
+    c->tof_mem[slot].x_cm = x0; c->tof_mem[slot].f_cm = f0; c->tof_mem[slot].half_cm = half;
+    c->tof_mem[slot].left_cm = 200.0f;          /* se olvida tras 2 m de recorrido sin volver a verlo */
+    c->tof_mem[slot].valid = true;
+    return tof_emit(c, points, count);
+}
+
 static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t *points, size_t count,
                                  uint64_t t_us, wro_command_t *out)
 {
@@ -2606,6 +2885,16 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
 
     arena_step(c, points, count);
     PROF(0);
+
+    /* Modo autonomo, en reposo: cada barrido vota si el robot esta dentro del cajon. */
+    if (c->phase == WRO_PHASE_IDLE && c->cfg.auto_mode) {
+        const bool lot = auto_scan_in_lot(c, points, count);
+        c->auto_lot_votes += lot ? 1 : -1;
+        if (c->auto_lot_votes > 10) c->auto_lot_votes = 10;
+        if (c->auto_lot_votes < -10) c->auto_lot_votes = -10;
+    }
+    /* ToF: lo que el LiDAR no ve por estar por debajo de su plano entra como puntos del barrido (no para la pose del campo). */
+    points = tof_augment(c, points, &count, t_us, dt);
 
     local_camera_object_t objects[LOCAL_MAP_MAX_CAMERA_OBJECTS];
     size_t object_count = 0;
@@ -2633,6 +2922,7 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
         c->camera_seen ? objects : NULL, object_count,
         c->camera.received_timestamp_us, &imu);
     c->live_colored = c->map.colored_count;
+    bool map_refreshed = false;
     PROF(2);
     /* Solo se proyecta en campo cuando existe pose; el mapa se reinicia al inicializar la mision. Se congela al
      * terminar (DONE/FAULT) para que el firmware pueda guardarlo sin que cambie mientras se copia. */
@@ -2650,6 +2940,7 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
         if (c->trace_map.scans % 10u == 0u) {
             c->trace_map.spot_spacing_cm = (c->cfg.park_lot_length_cm > 0.0f ? c->cfg.park_lot_length_cm : 1.5f * pc->chassis_length_cm) + 2.0f;
             trace_map_refresh(&c->trace_map);
+            map_refreshed = true;
         }
         /* Diagnóstico experimental: una sola detección magenta inicia la búsqueda.
          * Se usa la pose disponible al recibirla (no la pose exacta de captura).
@@ -2691,6 +2982,7 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
         }
     }
 
+    if (c->phase == WRO_PHASE_RUN) auto_observe(c, map_refreshed);
     PROF(3);
     perception_t per;
     /* Rumbo del carril respecto al morro, segun el controlador. Durante una esquina
@@ -2790,6 +3082,7 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
                     }
                 }
                 if (c->corners_done >= (int)c->cfg.laps * 4) {
+                    if (c->cfg.auto_mode && c->auto_run == WRO_RUN_UNKNOWN) c->auto_run = WRO_RUN_OPEN;
                     c->phase = c->cfg.parking_enabled ? WRO_PHASE_PARK_SEARCH : WRO_PHASE_FINISH;
                     c->park_search_cm = 0.0f;
                     c->finish_travel_cm = 0.0f;
@@ -2945,6 +3238,12 @@ static void controller_scan_impl(wro_controller_t *c, const local_lidar_point_t 
     }
     PROF(11);
     c->it_points = NULL; c->it_point_count = 0;
+    /* Rampa de arranque fuera de la IT: el avance sube como mucho cmd_accel_cm_s2 (la frenada no se limita: evita choques). */
+    if (!c->it_active && c->cfg.cmd_accel_cm_s2 > 0.0f && out->speed_cm_s > 0.0f && !out->explicit_yaw_rate) {
+        const float base = c->last_speed_cm_s > 0.0f ? c->last_speed_cm_s : 0.0f;
+        const float up = base + c->cfg.cmd_accel_cm_s2 * (dt > 0.2f ? 0.2f : dt);
+        if (out->speed_cm_s > up) out->speed_cm_s = up;
+    }
     c->last_speed_cm_s = out->speed_cm_s;
     fill_status(c, &per, out);
 }
