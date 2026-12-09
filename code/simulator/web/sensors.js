@@ -14,7 +14,9 @@
    * resolucion, rango 5 a 1200 cm. El barrido es CONTINUO: cada rayo se mide en su
    * instante, con el robot ya movido, asi que un giro deforma las paredes. */
   const DEFAULT_LIDAR = {
-    mountForward: 10, mountLateral: 0, minCm: 5, maxCm: 1200, hz: 10, rays: 400, height: 6,
+    /* Medido en el carro (docs/FALLO_LOCALIZACION_Y_DATOS.md, 8 dic 2026): el LiDAR esta 0,6 cm POR DETRAS del eje (22,8 cm detras del frente, frente a 22,2 cm del
+     * eje) y a 0,1 cm del centro. Antes 10 cm delante del eje (suposicion). El desfase de montaje de -4 grados lo corrige el firmware y no se modela. */
+    mountForward: -0.6, mountLateral: 0, minCm: 5, maxCm: 1200, hz: 10, rays: 400, height: 6,
     sigmaNearCm: 0.5, sigmaFarCm: 2.0, dropout: 0.015, grazeDropout: 0.5, angleJitterDeg: 0.15,
     selfMask: [[162, 180], [-180, -162]], flagBlind: true
   };
@@ -222,8 +224,9 @@
   }
 
   /* ------------------------------------------------------------ giroscopio */
+  /* biasSigma 0,03 grados/s = 1,8 grados/min: deriva estatica medida en el carro tras el autoanalisis de arranque (antes 0,6 grados/s = 36 grados/min, 20 veces peor). */
   const DEFAULT_IMU = {
-    hz: 100, biasDps: null, biasSigma: 0.6, biasWalkDpsPerSqrtS: 0.02, noiseDps: 0.3,
+    hz: 100, biasDps: null, biasSigma: 0.03, biasWalkDpsPerSqrtS: 0.02, noiseDps: 0.3,
     scaleError: 0.004, saturateDps: 2000
   };
   class Gyro {
@@ -245,7 +248,10 @@
   /* Encoders de las ruedas, como los entrega el encoder de cada rueda: angulo acumulado de cada motor en grados
    * enteros (resolucion configurable), a una frecuencia y con un retardo. El diametro real de cada rueda lo pone
    * el robot; aqui solo se anade lo que hace el sensor: cuantizar, ruido y perdida de muestras. */
-  const DEFAULT_ENCODER = { enabled: true, resolutionDeg: 1, motorOutputCountsPerRev: 440, motorGearTeeth: 1, diffGearTeeth: 1, noiseDeg: 0.15, hz: 50, latencyMs: 15, dropRate: 0.01,
+  /* motorOutputCountsPerRev: 412, calibrado empujando el carro 1 m (1964 cuentas/m, pasadas de 1941, 1955 y 1996; el nominal era 440). Aqui solo fija la
+   * resolucion de la cuantizacion (360/412 grados del eje); el diametro de rueda se calibra aparte (diameterErrorPct 1,5 cubre la dispersion de esas pasadas).
+   * El encoder real es de un solo canal (el sentido sale de la orden del motor): eso no se modela. */
+  const DEFAULT_ENCODER = { enabled: true, resolutionDeg: 1, motorOutputCountsPerRev: 412, motorGearTeeth: 1, diffGearTeeth: 1, noiseDeg: 0.15, hz: 50, latencyMs: 15, dropRate: 0.01,
                             diameterErrorPct: 1.5 };
   class Encoders {
     constructor(config, rng) {

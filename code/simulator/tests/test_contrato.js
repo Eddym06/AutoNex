@@ -70,7 +70,7 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg || ''} ${
     assert(p, 'existe el perfil largo26');
     near(p.bodyLength, 26, 1e-9); near(p.bodyWidth, 13, 1e-9);
     near(p.wheelbase, 16.3, 1e-9); near(p.rearOverhang, 3.8, 1e-9);
-    near(p.wheelDiameterL, 6.5, 1e-9); near(p.maxSteerDeg, 40, 1e-9);
+    near(p.wheelDiameterL, 6.5, 1e-9); near(p.maxSteerDeg, 32, 1e-9);
     const core2 = await WRO.core.load(bytes);
     const field2 = F.randomLayout(1, { direction: 'ccw', signs: 0, parking: true, startInLot: true });
     const sim5 = new WRO.sim.Simulation(core2, { field: field2, seed: 1, robot: p });

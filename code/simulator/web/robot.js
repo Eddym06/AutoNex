@@ -260,7 +260,9 @@
     largo26: {
       motorModel: true,   /* velocidad y aceleracion salen del modelo del motor (MOTOR_RPM), ver sim.js */
       drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.8,
-      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40
+      /* Volante: calibracion oficial de Yeremy (5aa3f80), medida en el carro: 32 grados izquierda, 34 derecha. El planificador del P4
+       * limita su giro simetrico al menor (32), y esos 32 son los que se simulan. */
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 32
     },
     /* Chasis anterior de 17 x 13 cm con traccion diferencial: los planos y las cifras
      * historicas se dibujaron para el. */
@@ -270,7 +272,7 @@
     largo26d: {
       motorModel: true,
       drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 26, rearOverhang: 3.8,
-      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 40,
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 32,
       steerRateDegS: 420, steerDelayS: 0.02, steerDeadbandDeg: 0.5,
       tire: { mu: 0.8, wr: 0.62, kc: 8, h: 4, kz: 0.38, vMin: 6 }
     },

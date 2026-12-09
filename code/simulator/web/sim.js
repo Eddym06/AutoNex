@@ -160,6 +160,8 @@
         'planner.chassis_length_cm ' + rb.bodyLength, 'planner.chassis_rear_cm ' + rb.rearOverhang,
         'planner.lidar_forward_cm ' + this.lidar.cfg.mountForward,
         'planner.camera_forward_cm ' + this.camCfg.mountForward,
+        /* El volante del robot es el limite del planificador (el firmware lo recibe de CONFIG_WRO_SERVO_*_DEG): sin esto el controlador planea con 40 grados. */
+        ...(rb.drive === 'bicycle' && rb.maxSteerDeg < 40 ? ['planner.steer_hard_deg ' + rb.maxSteerDeg, 'planner.steer_soft_deg ' + Math.min(14, rb.maxSteerDeg), 'planner.steer_nudge_deg ' + Math.min(4, rb.maxSteerDeg)] : []),
         'odom.wheel_diameter_cm ' + this.nominalWheelDiameter,
         /* El cajon de la sede es el que es: si la pista no mide 1,5 x este chasis (un plano
          * dibujado para otro robot, una sede distinta), el controlador tiene que saberlo. Con
