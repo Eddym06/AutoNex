@@ -260,9 +260,24 @@
   }
 
   /* ------------------------------------------------------------ giroscopio */
-  /* biasSigma 0,03 grados/s = 1,8 grados/min: deriva estatica medida en el carro tras el autoanalisis de arranque (antes 0,6 grados/s = 36 grados/min, 20 veces peor). */
+  /* Lo UNICO medido en el carro es la deriva en reposo: 0,8 grados/min (docs/FALLO_LOCALIZACION_Y_DATOS.md,
+   * seccion 8). Ese dato se reparte en los dos terminos del modelo:
+   *   - sesgo fijo: sigma 0,8/60 grados/s. El controlador lo mide en reposo al arrancar (gyro_min_samples),
+   *     asi que en marcha no se nota; antes valia 0,03 grados/s = 1,8 grados/min, mas del doble de lo medido.
+   *   - deriva lenta (caminata): sigma 0,8/60/sqrt(90) por raiz de segundo, para que el sesgo no se salga de
+   *     esos 0,8 grados/min a lo largo de una ronda de 90 s. Antes 0,02: eso solo ya metia ~9 grados de error
+   *     de rumbo por ronda (medido con la pose del LiDAR como referencia), sin ninguna medida que lo respalde,
+   *     y era la causa de que el carro se saliera de la trayectoria de la nada.
+   * scaleError: error de escala del giroscopio. Sigue en 0,4 % (valor tipico de un MEMS). La prueba del carro
+   * "giro de 90 grados leyo 95,6" (6,2 %) NO se puede usar como calibracion de escala: girar a mano 95 grados
+   * da la misma lectura. Con ese 6,2 % el rumbo se iria ~90 grados por ronda. Para medirlo bien: girar el carro
+   * 360 grados exactos (o contra el LiDAR) y comparar; entonces se pone aqui. */
+  const IMU_STATIC_DRIFT_DPS = 0.8 / 60;                     /* deriva medida en reposo, en grados/s */
   const DEFAULT_IMU = {
-    hz: 100, biasDps: null, biasSigma: 0.03, biasWalkDpsPerSqrtS: 0.02, noiseDps: 0.3,
+    hz: 100, biasDps: null,
+    biasSigma: IMU_STATIC_DRIFT_DPS,
+    biasWalkDpsPerSqrtS: IMU_STATIC_DRIFT_DPS / Math.sqrt(90),
+    noiseDps: 0.3,
     scaleError: 0.004, saturateDps: 2000
   };
   class Gyro {

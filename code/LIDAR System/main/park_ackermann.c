@@ -47,6 +47,16 @@
 #ifndef PARK_SCORE_CLEAR_WEIGHT
 #define PARK_SCORE_CLEAR_WEIGHT 10.0f     /* cm de coste por cada cm de holgura que falta */
 #endif
+/* Girar DENTRO del cajon se paga aparte. La boca tiene 20 cm de fondo y el chasis 28,5: pasado
+ * PARK_IN_LOT_TH_DEG el morro ya sale por la boca y cada correccion se paga con una repasada.
+ * Medido (semilla 2 antihoraria): el A*, que solo miraba colisiones y distancia, entraba a 64-75
+ * grados y acababa gastando 4 cambios de sentido de mas y tocando el tope del extremo. */
+#ifndef PARK_IN_LOT_TH_DEG
+#define PARK_IN_LOT_TH_DEG 40.0f
+#endif
+#ifndef PARK_IN_LOT_TH_PEN
+#define PARK_IN_LOT_TH_PEN 0.5f           /* cm de coste por grado de mas y paso */
+#endif
 
 typedef struct { float u, w, theta, cost; int32_t parent; int8_t dir, steer; float c, s; } node_t;   /* c, s = cos y sen del rumbo, arrastrados sin libm */
 typedef struct { float score; int32_t id; } heap_item_t;
@@ -171,7 +181,7 @@ bool park_ackermann_arc_free(const park_params_t *p, const park_ackermann_config
     return travel(p, cfg, start, direction, steering, &end);
 }
 
-typedef struct { float reverse_cost, clear_penalty, clear_extra_cm; } plan_variant_t;
+typedef struct { float reverse_cost, clear_penalty, clear_extra_cm, in_lot_pen; } plan_variant_t;
 
 static park_ackermann_result_t plan_core(const park_params_t *p, const park_ackermann_config_t *cfg,
                                          const park_pose_t *start, park_goal_t goal, plan_variant_t var)
@@ -217,6 +227,14 @@ static park_ackermann_result_t plan_core(const park_params_t *p, const park_acke
              * (10 dentro del cajon). Cada repasada es tiempo y desgaste: se penaliza mas. */
             float cost = cur.cost + cfg->step_cm * (dir < 0 ? 1.1f : 1.0f) +
                          (cur.dir && cur.dir != dir ? var.reverse_cost : 0.0f) + (float)pen * var.clear_penalty;
+            /* Entrar girado es normal; quedarse girado dentro del cajon, no (ver PARK_IN_LOT_TH_DEG).
+             * Solo lo paga el plan estricto (`var.in_lot_pen` > 0): como unico coste agotaba los nodos
+             * de la busqueda desde poses de llegada lejanas (medido con test_park_ackermann.c), asi que
+             * el llamador reintenta sin el cuando no hay camino. */
+            if (var.in_lot_pen > 0.0f && goal == PARK_GOAL_IN && next.w_cm < p->lot_width_cm) {
+                const float over = fabsf(wrap(next.theta_deg)) - PARK_IN_LOT_TH_DEG;
+                if (over > 0.0f) cost += over * var.in_lot_pen;
+            }
             if (id >= 0 && cost >= nodes[id].cost) continue;
             if (id < 0) {
                 if (node_n >= MAX_NODES) continue;
@@ -290,19 +308,35 @@ static bool plan_evaluate(const park_params_t *p, const park_ackermann_config_t 
 park_ackermann_result_t park_ackermann_plan(const park_params_t *p, const park_ackermann_config_t *cfg,
                                             const park_pose_t *start, park_goal_t goal)
 {
-    const plan_variant_t base = {PARK_REVERSE_COST, PARK_CLEAR_PENALTY, PARK_CLEAR_EXTRA_CM};
-    park_ackermann_result_t best = plan_core(p, cfg, start, goal, base);
-    if (goal != PARK_GOAL_IN || PARK_PLAN_VARIANTS <= 1 || best.at_goal || !cfg) return best;
+    /* El plan normal paga el rumbo grande dentro del cajon (PARK_IN_LOT_TH_DEG). Es lo que evita entrar
+     * a 60-75 grados y gastar 4 cambios de sentido de mas: medido en el banco de competicion, semillas
+     * 1-4 y 21-24, 6 de 8 rondas correctas y cero toques de tope, frente a 3/8 y 4/8 (con 4 toques) sin
+     * ese coste. Desde poses lejanas ese coste puede agotar los nodos (test_park_ackermann.c, llegada
+     * desde u=-30: 24.000 nodos sin plan), asi que si no hay camino se repite SIN el coste: se pierde la
+     * preferencia de rumbo, no el plan. */
+    const plan_variant_t strict = {PARK_REVERSE_COST, PARK_CLEAR_PENALTY, PARK_CLEAR_EXTRA_CM, PARK_IN_LOT_TH_PEN};
+    const plan_variant_t base = {PARK_REVERSE_COST, PARK_CLEAR_PENALTY, PARK_CLEAR_EXTRA_CM, 0.0f};
+    park_ackermann_result_t best = plan_core(p, cfg, start, goal, strict);
+    unsigned retry_expanded = 0;
+    if (!best.found && goal == PARK_GOAL_IN && !best.at_goal) {
+        const park_ackermann_result_t cand = plan_core(p, cfg, start, goal, base);
+        retry_expanded = cand.expanded;
+        if (cand.found) best = cand;
+    }
+    if (goal != PARK_GOAL_IN || PARK_PLAN_VARIANTS <= 1 || best.at_goal || !cfg) {
+        best.expanded += retry_expanded;
+        return best;
+    }
     static const plan_variant_t alt[] = {
-        {PARK_REVERSE_COST, 4.0f, 3.0f},          /* mas holgura (premiada) */
-        {2.0f * PARK_REVERSE_COST, 1.0f, 1.5f},   /* menos cambios de sentido */
-        {2.0f * PARK_REVERSE_COST, 4.0f, 3.0f},   /* las dos cosas */
-        {0.5f * PARK_REVERSE_COST, 2.0f, 2.5f},   /* mas corto en distancia */
+        {PARK_REVERSE_COST, 4.0f, 3.0f, PARK_IN_LOT_TH_PEN},          /* mas holgura (premiada) */
+        {2.0f * PARK_REVERSE_COST, 1.0f, 1.5f, PARK_IN_LOT_TH_PEN},   /* menos cambios de sentido */
+        {2.0f * PARK_REVERSE_COST, 4.0f, 3.0f, PARK_IN_LOT_TH_PEN},   /* las dos cosas */
+        {0.5f * PARK_REVERSE_COST, 2.0f, 2.5f, PARK_IN_LOT_TH_PEN},   /* mas corto en distancia */
     };
     float best_score = 1.0e30f; int best_rev = 0; float best_clear = 0.0f;
     /* Si el A* base no encontro camino (se le acabaron los nodos), cualquier variante que lo encuentre sirve. */
     if (best.found) plan_evaluate(p, cfg, start, &best, PARK_REVERSE_COST, &best_score, &best_rev, &best_clear);
-    unsigned total_expanded = best.expanded;
+    unsigned total_expanded = best.expanded + retry_expanded;
     for (unsigned v = 0; v < sizeof alt / sizeof alt[0] && (int)v + 1 < PARK_PLAN_VARIANTS; ++v) {
         park_ackermann_result_t cand = plan_core(p, cfg, start, goal, alt[v]);
         total_expanded += cand.expanded;

@@ -43,7 +43,11 @@ void lap_mission_config_mode(wro_controller_config_t *cfg, float steer_left_deg,
     cfg->park_ackermann = true;
     cfg->park_external_worker = true;
     cfg->park_exact_moves = false;      /* el lazo de velocidad del P4 no ejecuta avances exactos (no hay MIC) */
-    cfg->park_margin_cm = 1.0f;
+    /* Holgura de planeo del parqueo (la del A* y la de la comprobacion de cada arco, que usa
+     * min(park_margin_cm, PARK_ENTRY_CHECK_MARGIN_CM)). Estuvo en 1,0 desde el 9-dic: eso dejaba la
+     * comprobacion de arco en 1,0 y el morro tocaba el tope del extremo al entrar de culata (medido:
+     * semilla 1 horaria y 4 horaria). Con 1,5 -lo medido el 22-nov- se arreglo; se restituye. */
+    cfg->park_margin_cm = 1.5f;
     cfg->turnaround_enabled = false;    /* reglamento 2026 */
     cfg->odometry_enabled = true;
     cfg->odom.wheel_diameter_cm = 6.5f;

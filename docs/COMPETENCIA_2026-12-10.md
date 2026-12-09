@@ -87,6 +87,11 @@ termina como pide (parada en la salida o aparcado del todo) y sin ningun contact
 | Del cajon al cajon | 8/16 (11/16 con los 62 puntos) | 3 terminan con 62 puntos y roces de pared; resto: letrero mal pasado (3), toque de tope (2) |
 | Obstaculo bajo (4 cm) en una recta | 3/16 | casi todas terminan las 3 vueltas, pero con roces: el ToF solo ve un cono de 25 grados |
 
+**Medido de nuevo el 9-dic por la tarde, con el tope del parqueo corregido** (`park_margin_cm` 1,5 y el coste de rumbo dentro del cajon, ver `ESTADO.md`):
+la tabla de arriba es del firmware anterior. «Del cajon al cajon», semillas 1-4 y 21-24 (16 rondas, comparadas contra el binario anterior en un arbol limpio):
+**12/16 correctas (antes 7/16) y cero toques de tope (antes 6)**; las 4 que fallan son un letrero mal pasado, una ronda `stalled` y dos con roces de pared.
+Para volver a medirlo: `node code/simulator/tools/competition_bench.js lot 1-4` y `... lot 21-24`.
+
 En todas las rondas el modo autonomo eligio bien la corrida (cajon o carril al arrancar, cajon visto o no en marcha).
 El reglamento real no pone obstaculos bajos; esa prueba es para lo que el LiDAR no ve.
 
