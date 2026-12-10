@@ -1,0 +1,16 @@
+TABLA cuadros=1404 valid=1 accion=1 objetos=0 linea_naranja=0 liTABLA cuadros=1871 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+INFO PID=0x3660 pixformat=0 resolucion=1x1
+INFO geometria: usar_suelo=0 altura_camara=0.0 cm horizonte=0.0 focal=0.0 px ancho_pilar=0.0 cm min_muestras=0 roi=0..0
+INFO camara: aplicar=0 auto_exp=0 exp=0 auto_gan=0 gan=0 auto_wb=0 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 0..0 sat_min 0 val_min 0 activo=0
+INFO color 2 (verde): tono 0..0 sat_min 0 val_min 0 activo=0
+INFO color 3 (magenta): tono 0..0 sat_min 0 val_min 0 activo=0
+INFO color 4 (naranja): tono 0..0 sat_min 0 val_min 0 activo=0
+INFO color 5 (azul): tono 0..0 sat_min 0 val_min 0 activo=0
+TABLA cuadros=1883 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1895 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1907 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1919 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1931 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1943 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1955 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0

@@ -1,0 +1,24 @@
+I (527) esp_psram: SPI SRAM memory test OK
+TABLA cuadros=433 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=445 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=457 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=469 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=481 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=493 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=505 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=517 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=529 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=541 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+INFO rojo: sat_min=40 (por defecto 50)
+TABLA cuadros=553 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=565 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=577 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=589 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=601 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=613 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=625 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=637 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=649 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=661 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=673 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=685 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0

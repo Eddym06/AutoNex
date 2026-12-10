@@ -1,0 +1,13 @@
+TABLA cuadros=709 valid=1 accion=1 objetos=0 linea_naranja=0 linTABLA cuadros=1248 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1260 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1272 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1284 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1296 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1308 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1320 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1332 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1344 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1356 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1368 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1380 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
+TABLA cuadros=1392 valid=1 accion=1 objetos=0 linea_naranja=0 linea_azul=0
