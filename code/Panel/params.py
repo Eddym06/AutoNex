@@ -156,7 +156,10 @@ BRAIN = {
             F(_PF + "lidar_forward_cm", "LiDAR delante del eje trasero", -10, 40, 0.1, "cm"),
             F(_PF + "camera_forward_cm", "Cámara delante del eje trasero", -10, 50, 0.1, "cm"),
             F(_PF + "steer_soft_deg", "Giro suave", 5, 45, 0.5, "°", adv=True),
-            F(_PF + "steer_hard_deg", "Giro máximo", 5, 45, 0.5, "°", "El volante real llega a ~29°.", default=32),
+            F(_PF + "steer_hard_deg", "Giro máximo", 5, 45, 0.5, "°",
+              "Lo que gira la rueda de verdad: la calibración da 30° a la izquierda y 29° a la derecha, "
+              "así que el límite útil es 29. No subirlo: el varillaje no lo sigue y el plan pediría curvas que el coche no hace.",
+              default=29),
         ]),
         dict(id="tof", title="ToF: montaje", fields=[
             F("tof_forward_cm", "Delante del eje motriz", -10, 50, 0.1, "cm", default=22.2),

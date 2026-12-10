@@ -99,6 +99,23 @@ int main(void)
         printf("robustez: cambios de sentido por plan entre %d y %d (9 poses de llegada, %d sin plan)\n", best, worst, missing);
         assert(missing <= 1 && worst <= 6 && worst - best <= 4);
     }
+    /* Geometria REAL del coche (13 x 28,5, voladizo 6,3, batalla 16,3) y cajon de 20 cm: el plan de salida y el de
+     * entrada tienen que existir con el volante que de verdad gira la rueda (calibracion 10-dic: 30 a la izquierda y
+     * 29 a la derecha, o sea 29 utiles). Se recorre 28..32 porque el juego de arcos del A* es una rejilla: con la caja
+     * apretada del caso de arriba hay angulos que entran y otros que no, y el que manda es el real. */
+    {
+        for (float deg = 28.0f; deg <= 32.0f; deg += 1.0f) {
+            park_params_t rp;
+            park_params_default(&rp, 13.0f, 28.5f, 6.3f);
+            rp.margin_cm = 1.5f;
+            park_ackermann_config_t rcfg = {16.3f, deg, 3.5f, 0};
+            const park_pose_t rstart = {-6.0f, 14.0f, 0.0f};
+            const park_ackermann_result_t rout = park_ackermann_plan(&rp, &rcfg, &rstart, PARK_GOAL_OUT);
+            const park_ackermann_result_t rin = park_ackermann_plan(&rp, &rcfg, &rstart, PARK_GOAL_IN);
+            printf("coche real, volante %.1f: salida found=%d entrada found=%d\n", (double)deg, rout.found, rin.found);
+            assert(rout.found && rin.found);
+        }
+    }
     puts("PASS: planeador Ackermann, geometria y limites");
     return 0;
 }
