@@ -1,0 +1,30 @@
+TABLA cuadros=3160 valid=1 accion=1 objetos=1 linea_naranja=0 liTABLA cuadros=3711 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=20 dist=480 mm flags=0x00
+TABLA cuadros=3723 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3735 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=20 dist=480 mm flags=0x00
+TABLA cuadros=3747 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=24 dist=400 mm flags=0x00
+TABLA cuadros=3759 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=21 dist=457 mm flags=0x00
+TABLA cuadros=3771 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=24 dist=400 mm flags=0x00
+TABLA cuadros=3783 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3795 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3807 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3819 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3831 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=24 dist=400 mm flags=0x00
+TABLA cuadros=3843 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=22 dist=436 mm flags=0x00
+TABLA cuadros=3855 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=24 dist=400 mm flags=0x00
+TABLA cuadros=3867 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=74 ancho=24 dist=400 mm flags=0x00
+TABLA cuadros=3879 valid=1 accion=1 objetos=1 linea_naranja=0 linea_azul=0
+OBJ 0 color=1(rojo) x=75 ancho=21 dist=457 mm flags=0x00

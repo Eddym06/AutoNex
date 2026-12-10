@@ -76,6 +76,28 @@ el bloque de 50 mm a 406 mm de 406 mm la focal tendria que ser **~175 px**, o el
 menos de lo que debiera por los bordes oscuros. Es un sesgo constante y se corrige con
 `focal_px` (o midiendo otra vez con el objeto a una distancia conocida).
 
+### Calibracion de `focal_px` (10-dic-2026, sesion de las 08:30)
+
+Metodo: el bloque de 5 cm de ancho a **40,0 cm de la lente** medidos con cinta, se juntan todas
+las tablas de la sesion y se toma la **mediana** del ancho del blob (la mediana aguanta el ruido de
+bordes y de exposicion mejor que una sola foto):
+
+| Dato | Valor |
+|---|---|
+| Tablas con el bloque detectado | 58 |
+| Ancho mediano | **24 px** |
+| Focal resultante | `focal = 400 x 50 / 24` = **192 px** |
+| Anchura observada | 20-24 px (una vez 15 con la escena oscura) |
+
+Con `focal_px = 192` y 24 px el modelo da **400 mm**, que es la distancia real. El ruido del ancho
+(20-24 px) mueve la lectura entre **400 y 480 mm**, o sea **+-10 %**: es el limite del metodo de
+ancho, no de la calibracion. Un valor anterior de 174 salio de una medida a "16 in" que daba 21,4
+px; con el conjunto bueno a 40 cm no cuadraba, asi que se descarto.
+
+**Conclusion:** `focal_px` queda en **192** (el valor de siempre, ahora comprobado a 40 cm). Para
+mejorar el +-10 % habria que usar el modelo del suelo (altura de la lente y fila del horizonte
+medidas) en vez del ancho, que es lo que hace `use_ground_distance = true`.
+
 ### Dos fallos que aparecieron por el camino (los dos del banco, ninguno del sensor)
 
 1. **Tinte violeta** con `WRO_CAM_LINE_TOTAL=1500`: es el ya documentado en `CAMARA_POR_UART.md`
