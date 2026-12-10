@@ -14,14 +14,21 @@ Elige **Demo (simulado)** en cualquier selector de puerto para probar la interfa
 | Pestana | Que hace |
 |---|---|
 | **Sensores** | Mapa del LiDAR (reset y alcance), IMU (reset), ToF (calibracion con distancia conocida), encoder (flechas + palanca de potencia) y direccion Ackermann (lado a lado, centrar, **Calibracion** abre `banco_direccion.html`). |
-| **Camara** | Ventanas HSV de los 5 colores, registros del sensor, reglas de paso, calibracion del montaje. Por la consola `set/save/dump` de la placa de camara. |
+| **Camara** | Red de la camara (lista las redes Wi-Fi del PC, conecta a **AutoNex-Cam** y vuelve a la red anterior) y boton **Solicitar imagen** (JPEG o BMP exacto, en vivo, con copia en `capturas/` y la tabla de vision). Ventanas HSV de los 5 colores, registros del sensor, reglas de paso, calibracion del montaje. Por la consola `set/save/dump` de la placa de camara. |
 | **Mision** | Corrida (AUTONOMO / manuales), modulos, reglas, parqueo, deteccion del cajon, montaje del robot, ToF y odometria. Por los comandos `K`/`KS`/`KC`/`KG` del firmware. |
 | **Simulacion** | El simulador de `code/simulator` (el que recibe las mejoras; el de `simulator/` en la raiz es el antiguo) dentro del panel. El backend lo ensambla con `build_simulator.py` en `.cache/` y lo reensambla solo si cambian sus fuentes; si el WASM no coincide con el C, muestra el motivo. |
-| **Compilar y flashear** | `idf.py` por proyecto (S3, P4, camara, banco de vision, Servo Bench), variantes, opciones del `sdkconfig`, progreso y consola. Suelta el puerto para flashear y reconecta. |
+| **Compilar y flashear** | `idf.py` por proyecto (ESP32-S3 principal, camara Cam Diag / S3 Robot, banco de vision, Servo Bench; el P4 ya no es parte del panel), variantes, opciones del `sdkconfig`, progreso y consola. Suelta el puerto para flashear y reconecta. |
 
 Solo se exponen los parametros que de verdad se tocan entre rondas o al cambiar el montaje
 (`params.py`); los ~150 pesos del planificador, del IT y de la linea de carrera estan optimizados con el
 simulador y se dejan fuera a proposito. Los perfiles se guardan en `perfiles/*.json`.
+
+## Interruptor del ToF
+
+La tarjeta ToF (Sensores) tiene un interruptor **ON/OFF**, apagado por defecto. Se guarda en `ajustes.json` y el panel lo escribe en el
+`sdkconfig` (`CONFIG_WRO_TOF_ENABLED`) **cada vez que compilas o flasheas** el S3. Apagado, el firmware ni inicializa el ToF ni deja que el
+controlador use sus lecturas. Con el robot conectado tambien manda `K tof_enabled` en caliente, y la tarjeta avisa si el firmware conectado
+no coincide con el interruptor (hay que flashear).
 
 ## Comandos nuevos del firmware de mision (USB)
 

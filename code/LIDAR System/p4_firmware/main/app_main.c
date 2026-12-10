@@ -514,6 +514,7 @@ static void mission_reset(void)
                           .poll_gyro = hal_gyro, .read_camera = hw_camera_read, .drive = hal_drive};
     static wro_controller_config_t cfg;
     lap_mission_config_mode(&cfg, (float)CONFIG_WRO_SERVO_LEFT_DEG, (float)CONFIG_WRO_SERVO_RIGHT_DEG, (mission_mode_t)s_mode);
+    cfg.tof_enabled = CONFIG_WRO_TOF_ENABLED;   /* el interruptor del Panel manda; "K tof_enabled" lo puede cambiar en caliente */
     over_apply(&cfg);
     s_running = false;
     s_start_edge = false;
@@ -552,7 +553,9 @@ void app_main(void)
     hw_lidar_init();
     hw_encoders_init();
     hw_imu_init();
+#if CONFIG_WRO_TOF_ENABLED
     hw_tof_init();
+#endif
     hw_camera_init();   /* enlace con el S3: sin esto el P4 no lee la camara */
     start_button_init();
     xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
@@ -616,7 +619,9 @@ void app_main(void)
         hw_imu_set_still(enc_now && counts_now == still_counts && !manual && !ramp_on && fabsf(s_target_cm_s) < 0.5f);
         still_counts = counts_now;
 
+#if CONFIG_WRO_TOF_ENABLED
         hw_tof_poll();
+#endif
         {   /* ToF -> controlador (obstaculos por debajo del LiDAR). */
             uint16_t tof_mm = 0;
             bool tof_valid = false;
@@ -683,18 +688,18 @@ void app_main(void)
             const float dist_mm = (float)M_PI * (float)CONFIG_WRO_WHEEL_DIAMETER_MM * deg / 360.0f;
             const float speed_cm_s = (dt > 0.0f) ? (dist_mm - prev_dist_mm) / dt / 10.0f : 0.0f;
             prev_dist_mm = dist_mm;
-            static char tline[512];
+            static char tline[640];
             const int tn = snprintf(tline, sizeof(tline), "$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
                    "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
-                   "\"tof_ok\":%d,\"tof_mm\":%u,\"tof_off\":%d,\"yaw\":%.1f,\"bias\":%.3f,"
+                   "\"tof_en\":%d,\"tof_ok\":%d,\"tof_mm\":%u,\"tof_off\":%d,\"yaw\":%.1f,\"bias\":%.3f,"
                    "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu,"
                    "\"cam_ok\":%d,\"cam_bytes\":%lu,\"cam_lost\":%lu}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
-                   tof_ok ? 1 : 0, (unsigned)tof_mm, hw_tof_offset_mm(), (double)s_yaw_deg, (double)hw_imu_bias_dps(),
+                   CONFIG_WRO_TOF_ENABLED ? 1 : 0, tof_ok ? 1 : 0, (unsigned)tof_mm, hw_tof_offset_mm(), (double)s_yaw_deg, (double)hw_imu_bias_dps(),
                    (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts,
                    cam_ok ? 1 : 0, (unsigned long)cam_bytes, (unsigned long)cam_lost);
             fputs(tline, stdout);

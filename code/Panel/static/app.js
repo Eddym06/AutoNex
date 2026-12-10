@@ -98,6 +98,7 @@ function showTab(name) {
   localStorage.tab = name; S.dirty = true;
   if (name === 'sensors') requestAnimationFrame(resizeCanvases);
   if (name === 'sim') loadSim(false);
+  if (name === 'camera') { wifiStatus(); if (!$('#wifiSel').options.length) wifiScan(); }
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 
@@ -247,7 +248,10 @@ function updateSensors() {
   // tof
   $('#tofMm').textContent = t.tof_ok ? t.tof_mm : '–'; $('#tofBar').style.width = t.tof_ok ? clamp(t.tof_mm / 1200, 0, 1) * 100 + '%' : '0';
   $('#tofOff').textContent = t.tof_off ?? 0;
-  const tc = $('#tofChip'); tc.textContent = t.tof_ok ? 'con eco' : 'sin eco'; tc.className = 'chip ' + (t.tof_ok ? 'ok' : 'warn');
+  const tc = $('#tofChip');
+  if (t.tof_en === 0) { tc.textContent = 'desactivado en el firmware'; tc.className = 'chip'; }
+  else { tc.textContent = t.tof_ok ? 'con eco' : 'sin eco'; tc.className = 'chip ' + (t.tof_ok ? 'ok' : 'warn'); }
+  S.fwTof = t.tof_en; tofNote();
   if (tofCollect) { if (t.tof_ok && t.t !== tofCollect.last) { tofCollect.vals.push(t.tof_mm); tofCollect.last = t.t; } }
   // lidar
   $('#lidRev').textContent = t.lid_rev ?? '–'; $('#lidPk').textContent = t.lid_pk ?? '–'; $('#lidChk').textContent = t.lid_chk ?? '–'; $('#lidPts').textContent = t.lid_pts ?? '–';
@@ -291,6 +295,20 @@ $('#tofCal').onclick = async () => {
   if (Math.abs(off) > 500) { msg.textContent = `Corrección de ${off} mm: demasiado grande, revisa el montaje.`; return; }
   await brainCmd('tof_offset', { mm: off });
   msg.textContent = `Medido ${mean.toFixed(1)} mm (±${sd.toFixed(1)}) con ${known} mm reales → corrección ${off} mm, guardada en el robot.`;
+};
+
+/* -- ToF: interruptor de compilacion (se lee al compilar y flashear; por defecto apagado) */
+function tofNote() {
+  const sw = $('#tofEnable'), want = sw.checked, fw = S.fwTof;
+  $('#tofSwTxt').textContent = want ? 'ON' : 'OFF'; $('.swl', $('#cardTof')).classList.toggle('on', want);
+  $('#tofNote').textContent = fw == null ? (want ? 'Se activará en el próximo build.' : 'Apagado: el próximo build no usa el ToF.')
+    : (!!fw === want ? `El firmware conectado ${fw ? 'lo usa' : 'no lo usa'}.` : `⚠ El firmware conectado ${fw ? 'lo usa' : 'no lo usa'}: compila y flashea para aplicar el cambio.`);
+}
+api('/api/ajustes').then(a => { $('#tofEnable').checked = !!a.tof_enabled; tofNote(); }).catch(() => {});
+$('#tofEnable').onchange = async e => {
+  try { await api('/api/ajustes', 'POST', { tof_enabled: e.target.checked }); toast(e.target.checked ? 'ToF ACTIVADO: se aplicará al compilar y flashear' : 'ToF desactivado'); }
+  catch (err) { toast(err.message, true); e.target.checked = !e.target.checked; }
+  tofNote();
 };
 
 /* -- motor: flechas con palanca de potencia */
@@ -522,16 +540,71 @@ for (const bar of $$('.toolbar')) {
   };
 }
 
-/* vista previa de la camara */
-let camTimer;
-$('#camGo').onclick = () => {
-  let u = $('#camUrl').value.trim(); if (!u) return; if (!/^https?:\/\//.test(u)) u = 'http://' + u; localStorage.camUrl = u;
-  clearInterval(camTimer); const img = $('#camImg');
-  const tick = () => { img.src = u.replace(/\/$/, '') + '/frame.bmp?t=' + Date.now(); };
-  img.onload = () => { img.classList.add('show'); $('#camHint').hidden = true; }; img.onerror = () => { img.classList.remove('show'); $('#camHint').hidden = false; $('#camHint').textContent = 'No responde ' + u; };
-  tick(); camTimer = setInterval(() => $('#tab-camera').classList.contains('on') && tick(), 700);
+/* ------------------------------------------------------------------ red y vision de la camara (ESP32-S3 CAM) */
+async function wifiStatus() {
+  try {
+    const s = await api('/api/wifi/estado');
+    const chip = $('#wifiChip'), onCam = s.connected && s.ssid === s.cam_ssid;
+    $('#wifiNow').textContent = !s.adapter ? 'Este PC no tiene adaptador Wi-Fi activo.' : s.connected ? `Conectado a «${s.ssid}»` : 'Wi-Fi sin conexión';
+    chip.textContent = onCam ? 'en la red de la cámara' : s.connected ? 'otra red' : 'desconectado'; chip.className = 'chip ' + (onCam ? 'ok' : '');
+    $('#wifiBack').hidden = !(onCam && s.previous);
+    if (s.previous) $('#wifiBack').textContent = `Volver a «${s.previous}»`;
+  } catch (e) { $('#wifiNow').textContent = e.message; }
+}
+async function wifiScan() {
+  const sel = $('#wifiSel'); sel.replaceChildren(el('option', {}, 'Buscando…'));
+  try {
+    const nets = await api('/api/wifi/redes');
+    sel.replaceChildren(...(nets.length ? nets : [{ ssid: 'AutoNex-Cam', signal: 0, auth: '' }]).map(n =>
+      el('option', { value: n.ssid }, `${n.ssid === 'AutoNex-Cam' ? '★ ' : ''}${n.ssid}${n.signal ? ' · ' + n.signal + '%' : ''}${n.auth ? ' · ' + n.auth : ''}`)));
+    if ([...sel.options].some(o => o.value === 'AutoNex-Cam')) sel.value = 'AutoNex-Cam';
+    if (!nets.some(n => n.ssid === 'AutoNex-Cam')) toast('No veo AutoNex-Cam: enciende la placa de cámara (con el firmware Cam Diag) y vuelve a buscar', true);
+  } catch (e) { sel.replaceChildren(el('option', {}, 'sin redes')); toast(e.message, true); }
+}
+$('#wifiScan').onclick = wifiScan;
+$('#wifiGo').onclick = async () => {
+  const ssid = $('#wifiSel').value; if (!ssid || ssid === 'Buscando…') return;
+  if (!confirm(`Tu PC saldrá de su red actual y se conectará a «${ssid}».\n¿Continuar?`)) return;
+  const b = $('#wifiGo'); b.disabled = true; b.textContent = 'Conectando…';
+  try { await api('/api/wifi/conectar', 'POST', { ssid, password: $('#wifiPass').value || undefined }); toast('Conectado a ' + ssid); $('#wifiPass').value = ''; }
+  catch (e) { toast(e.message, true); }
+  b.disabled = false; b.textContent = 'Conectar'; wifiStatus();
 };
-if (localStorage.camUrl) { $('#camUrl').value = localStorage.camUrl; }
+$('#wifiBack').onclick = async () => { try { const r = await api('/api/wifi/volver', 'POST'); toast('Volviendo a ' + r.ssid); } catch (e) { toast(e.message, true); } setTimeout(wifiStatus, 2500); };
+
+let shotBusy = false, liveTimer = null, lastUrl = null;
+async function requestShot(fmt) {
+  if (shotBusy) return; shotBusy = true;
+  const chip = $('#shotChip'), base = encodeURIComponent($('#camUrl').value.trim());
+  chip.textContent = 'pidiendo…'; chip.className = 'chip warn';
+  try {
+    const r = await fetch(`/api/cam/captura?fmt=${fmt}&save=${$('#shotSave').checked && !$('#shotLive').checked ? 1 : 0}&base=${base}`);
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || r.statusText); }
+    const blob = await r.blob(), url = URL.createObjectURL(blob), img = $('#camImg');
+    img.onload = () => { img.classList.add('show'); $('#camHint').hidden = true; if (lastUrl) URL.revokeObjectURL(lastUrl); lastUrl = url; };
+    img.src = url;
+    const saved = r.headers.get('X-Guardada');
+    chip.textContent = `${fmt.toUpperCase()} ${(blob.size / 1024).toFixed(0)} KB · ${new Date().toLocaleTimeString()}`; chip.className = 'chip ok';
+    if (saved) toast('Guardada en code/Panel/capturas/' + saved);
+    visState();
+  } catch (e) { chip.textContent = 'sin respuesta'; chip.className = 'chip bad'; $('#camHint').hidden = false; $('#camHint').textContent = e.message; if ($('#shotLive').checked) { $('#shotLive').checked = false; stopLive(); } }
+  shotBusy = false;
+}
+async function visState() {
+  try {
+    const d = await (await fetch('/api/cam/estado?base=' + encodeURIComponent($('#camUrl').value.trim()))).json();
+    const rows = (d.objs || []);
+    $('#visTable').replaceChildren(el('div', {}, `Cuadros: ${d.cuadros ?? '–'} · objetos: ${d.objetos ?? rows.length}`),
+      rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ['Color', 'x', 'Ancho', 'Distancia'].map(t => el('th', {}, t)))),
+        el('tbody', {}, rows.map(o => el('tr', {}, el('td', {}, o.nombre ?? o.color), el('td', {}, o.x), el('td', {}, o.ancho), el('td', {}, o.dist_mm != null ? o.dist_mm + ' mm' : '–'))))) : el('div', {}, 'Sin objetos detectados'));
+  } catch (e) { /* sin estado: se queda la imagen */ }
+}
+const stopLive = () => { clearInterval(liveTimer); liveTimer = null; };
+$('#shotJpg').onclick = () => requestShot('jpg');
+$('#shotBmp').onclick = () => requestShot('bmp');
+$('#shotLive').onchange = e => { stopLive(); if (e.target.checked) { requestShot('jpg'); liveTimer = setInterval(() => $('#tab-camera').classList.contains('on') && requestShot('jpg'), 1200); } };
+if (localStorage.camBase) $('#camUrl').value = localStorage.camBase;
+$('#camUrl').onchange = e => { localStorage.camBase = e.target.value.trim(); };
 
 /* ================================================================== SIMULACION */
 async function loadSim(force) {
@@ -570,7 +643,7 @@ function renderProjects() {
 }
 async function loadKconfig() {
   const box = $('#kconfig'), note = $('#kcNote'); box.replaceChildren();
-  if (!['s3', 'p4'].includes(S.project)) { note.textContent = 'solo para el cerebro'; $('#kcApply').disabled = true; return; }
+  if (!S.project === 's3') { note.textContent = 'solo para el cerebro'; $('#kcApply').disabled = true; return; }
   const r = await api('/api/kconfig/' + S.project).catch(() => null);
   $('#kcApply').disabled = !r?.exists; note.textContent = r?.exists ? 'se escriben en el sdkconfig del proyecto' : 'compila una vez para crear el sdkconfig';
   if (!r?.exists) return;

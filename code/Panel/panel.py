@@ -42,13 +42,10 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 # --------------------------------------------------------------------------- proyectos compilables
 PROJECTS = {
-    "s3": dict(name="Cerebro ESP32-S3 (misión)", dir="code/LIDAR System/s3_firmware", script="build.ps1", link="brain", sdkconfig="sdkconfig.s3",
+    "s3": dict(name="ESP32-S3 principal (cerebro)", dir="code/LIDAR System/s3_firmware", script="build.ps1", link="brain", sdkconfig="sdkconfig.s3",
                presets=[dict(id="def", name="Por defecto", args=[])]),
-    "p4": dict(name="Cerebro ESP32-P4 (misión)", dir="code/LIDAR System/p4_firmware", script=None, link="brain",
-               presets=[dict(id="def", name="Por defecto", args=[]),
-                        dict(id="comp", name="Competición (cámara por UART)", args=[
-                            "-B", "build_comp", "--define-cache-entry", "SDKCONFIG=sdkconfig.comp",
-                            "--define-cache-entry", "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.test;sdkconfig.remote;sdkconfig.camuart"])]),
+    "camdiag": dict(name="ESP32-S3 CAM (WiFi propio AutoNex-Cam)", dir="code/Cam Diag", script=None, link="cam",
+                    presets=[dict(id="def", name="Por defecto", args=[])]),
     "cam": dict(name="Cámara delantera (S3 Robot)", dir="code/S3 Robot", script=None, link="cam",
                 presets=[dict(id="def", name="Por defecto", args=[]),
                          dict(id="comp", name="Competición (UART, color estándar)", args=[
@@ -71,6 +68,53 @@ KCONFIG_OPTS = [
     dict(key="WRO_TOF_OFFSET_MM", label="ToF: corrección de fábrica", type="i", unit="mm", help="El valor en caliente se calibra en la pestaña Sensores."),
     dict(key="WRO_START_GPIO", label="GPIO del botón START", type="i", help="-1 = sin botón."),
 ]
+
+
+# --------------------------------------------------------------------------- ajustes del panel (se leen al compilar)
+SETTINGS_FILE = HERE / "ajustes.json"
+SETTINGS_DEFAULT = {"tof_enabled": False}       # el ToF viene apagado: se enciende con el interruptor de la tarjeta ToF
+
+
+def settings_load() -> dict:
+    try:
+        return {**SETTINGS_DEFAULT, **json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))}
+    except (OSError, ValueError):
+        return dict(SETTINGS_DEFAULT)
+
+
+def settings_save(values: dict) -> dict:
+    cur = settings_load()
+    cur.update({k: bool(v) for k, v in values.items() if k in SETTINGS_DEFAULT})
+    SETTINGS_FILE.write_text(json.dumps(cur, indent=1), encoding="utf-8")
+    return cur
+
+
+def sdkconfig_for(project: str, preset_args: list[str]) -> Path:
+    """El sdkconfig que usara este build: el de la variante (SDKCONFIG=...) o el del proyecto."""
+    base = REPO / PROJECTS[project]["dir"]
+    for a in preset_args:
+        if a.startswith("SDKCONFIG="):
+            return base / a.split("=", 1)[1]
+    return base / PROJECTS[project].get("sdkconfig", "sdkconfig")
+
+
+def sdkconfig_set_bool(path: Path, key: str, value: bool) -> bool:
+    """Pone CONFIG_<key> en y/n. true si cambio algo. Si el archivo no existe aun, no hace nada (el defecto del Kconfig es n)."""
+    if not path.exists():
+        return False
+    new = f"CONFIG_{key}=y" if value else f"# CONFIG_{key} is not set"
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    pat = re.compile(rf"^(CONFIG_{key}=|# CONFIG_{key} is not set)")
+    for i, ln in enumerate(lines):
+        if pat.match(ln):
+            if ln == new:
+                return False
+            lines[i] = new
+            break
+    else:
+        lines.append(new)                 # el simbolo aun no estaba en el archivo (build anterior al Kconfig nuevo)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return True
 
 
 def idf_command(project: str, args: list[str]) -> list[str]:
@@ -286,6 +330,7 @@ class Demo:
         self.speed = 0.0
         self.yaw = 0.0
         self.tof_off = 0
+        self.tof_en = 1 if settings_load()["tof_enabled"] else 0     # como el firmware: compilado con el ToF o sin el
         self.bias = 0.021
         self.lid_rev = 0
         self.mode = 0
@@ -425,7 +470,7 @@ class Demo:
                            speed_cm_s=round(self.speed, 1), cmd=round(self.pct), imu_n=int(now * 100) % 100000, imu_err=0,
                            dps=round(random.gauss(0, 0.04) + math.degrees(v / wb * math.tan(math.radians(self.deg))) if abs(self.deg) > .2 else random.gauss(0, 0.04), 2),
                            acc_ok=1, ax=round(random.gauss(0, 0.004), 3), ay=round(random.gauss(0, 0.004), 3), az=round(1 + random.gauss(0, 0.004), 3),
-                           tof_ok=1 if tof < 1200 else 0, tof_mm=int(max(0, tof)), tof_off=self.tof_off, yaw=round(self.yaw, 1), bias=round(self.bias, 3),
+                           tof_en=self.tof_en, tof_ok=1 if (self.tof_en and tof < 1200) else 0, tof_mm=int(max(0, tof)), tof_off=self.tof_off, yaw=round(self.yaw, 1), bias=round(self.bias, 3),
                            lid_raw=0, lid_pk=int(now * 80) % 99999, lid_chk=0, lid_rev=self.lid_rev, lid_pts=360 * self.lid_rev,
                            cam_ok=1, cam_bytes=int(now * 4000) % 10**8, cam_lost=0)
                 self.link.feed("$T " + json.dumps(tel))
@@ -463,6 +508,10 @@ class Build:
             raise HTTPException(400, "Elige un puerto para flashear")
         self.busy = True
         self.history.clear()
+        if p["link"] == "brain" and project == "s3" and action in ("build", "build_flash", "app_flash", "reconfigure"):
+            tof = settings_load()["tof_enabled"]
+            changed = sdkconfig_set_bool(sdkconfig_for(project, pr["args"]), "WRO_TOF_ENABLED", tof)
+            self.emit(phase="info", line=f"ToF {'ACTIVADO' if tof else 'desactivado'} en este build (interruptor del panel)" + (" · sdkconfig actualizado" if changed else ""))
         threading.Thread(target=self._run, args=(project, action, pr, port, reconnect), daemon=True, name="build").start()
 
     def stop(self) -> None:
@@ -759,6 +808,19 @@ async def ports() -> list[dict]:
     return out
 
 
+@app.get("/api/ajustes")
+async def ajustes_get() -> dict:
+    return settings_load()
+
+
+@app.post("/api/ajustes")
+async def ajustes_set(body: dict) -> dict:
+    cur = settings_save(body)
+    if "tof_enabled" in body and brain.connected and not build.busy:        # en caliente: el controlador deja de usar las lecturas
+        brain.write(f"K tof_enabled {'true' if cur['tof_enabled'] else 'false'}")
+    return cur
+
+
 @app.get("/api/schema")
 async def get_schema() -> dict:
     return dict(params.schema(), projects={k: dict(name=v["name"], link=v["link"], presets=v["presets"]) for k, v in PROJECTS.items()},
@@ -949,6 +1011,179 @@ async def kconfig_set(project: str, body: dict) -> dict:
 async def cal_apply(body: dict) -> dict:
     values = parse_cal(str(body.get("text", "")))
     return dict(values=values, files=apply_cal(values))
+
+
+# -- camara ESP32-S3 CAM: red propia (SoftAP) y peticion de imagenes
+CAM_SSID, CAM_PASS, CAM_BASE = "AutoNex-Cam", "autonexcam", "http://192.168.4.1"
+CAPTURES = HERE / "capturas"
+SSID_OK = re.compile(r"^[\w .\-]{1,32}$")
+wifi_prev: dict[str, str | None] = {"ssid": None}
+
+
+def _oem() -> str:
+    try:
+        import ctypes
+        return f"cp{ctypes.windll.kernel32.GetOEMCP()}"
+    except Exception:
+        return "utf-8"
+
+
+def netsh(*args: str, timeout: int = 20) -> tuple[int, str]:
+    if os.name != "nt":
+        return 1, "El control de la red Wi-Fi solo está disponible en Windows"
+    r = subprocess.run(["netsh", "wlan", *args], capture_output=True, timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return r.returncode, r.stdout.decode(_oem(), "replace") + r.stderr.decode(_oem(), "replace")
+
+
+def wifi_current() -> dict:
+    code, out = netsh("show", "interfaces")
+    ssid, state = None, ""
+    for ln in out.splitlines():
+        m = re.match(r"^\s*SSID\s*:\s*(.*)$", ln)
+        if m:
+            ssid = m.group(1).strip() or None
+        m = re.match(r"^\s*(?:Estado|State)\s*:\s*(.*)$", ln, re.I)
+        if m:
+            state = m.group(1).strip().lower()
+    adapter = code == 0 and bool(re.search(r"SSID|Nombre|Name", out)) and "no wireless" not in out.lower() and "no hay" not in out.lower()
+    return dict(ssid=ssid, connected=bool(ssid) and state in ("conectado", "connected"), adapter=adapter)
+
+
+def wifi_scan() -> list[dict]:
+    code, out = netsh("show", "networks", "mode=bssid")
+    nets: dict[str, dict] = {}
+    cur = None
+    for ln in out.splitlines():
+        m = re.match(r"^\s*SSID\s+\d+\s*:\s*(.*)$", ln)
+        if m:
+            name = m.group(1).strip()
+            cur = nets.setdefault(name, dict(ssid=name, signal=0, auth="")) if name else None
+            continue
+        if cur is None:
+            continue
+        m = re.search(r"(\d{1,3})\s*%", ln)
+        if m:
+            cur["signal"] = max(cur["signal"], int(m.group(1)))
+        m = re.match(r"^\s*(?:Autenticaci.{1,2}n|Authentication)\s*:\s*(.*)$", ln, re.I)
+        if m:
+            cur["auth"] = m.group(1).strip()
+    out_l = sorted(nets.values(), key=lambda n: (n["ssid"] != CAM_SSID, -n["signal"]))
+    return out_l
+
+
+def wifi_has_profile(ssid: str) -> bool:
+    _, out = netsh("show", "profiles")
+    return any(ln.split(":", 1)[-1].strip() == ssid for ln in out.splitlines() if ":" in ln)
+
+
+def wifi_connect(ssid: str, password: str | None) -> dict:
+    if not SSID_OK.match(ssid):
+        raise HTTPException(400, "Nombre de red no válido")
+    cur = wifi_current()
+    if cur["ssid"] and cur["ssid"] != ssid:
+        wifi_prev["ssid"] = cur["ssid"]
+    if ssid == CAM_SSID and not password and not wifi_has_profile(ssid):
+        password = CAM_PASS
+    if password is not None:
+        if not (8 <= len(password) <= 63) or not password.isascii() or not password.isprintable():
+            raise HTTPException(400, "La clave debe tener 8–63 caracteres ASCII")
+        from xml.sax.saxutils import escape
+        xml = ('<?xml version="1.0"?><WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">'
+               f"<name>{escape(ssid)}</name><SSIDConfig><SSID><name>{escape(ssid)}</name></SSID></SSIDConfig>"
+               "<connectionType>ESS</connectionType><connectionMode>manual</connectionMode><MSM><security><authEncryption>"
+               "<authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption>"
+               f"<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{escape(password)}</keyMaterial></sharedKey>"
+               "</security></MSM></WLANProfile>")
+        tmp = HERE / ".cache" / "wifi_profile.xml"
+        tmp.parent.mkdir(exist_ok=True)
+        tmp.write_text(xml, encoding="utf-8")
+        try:
+            code, out = netsh("add", "profile", f"filename={tmp}", "user=current")
+        finally:
+            tmp.unlink(missing_ok=True)               # lleva la clave en claro: no se deja en disco
+        if code:
+            raise HTTPException(500, "No se pudo crear el perfil Wi-Fi: " + out.strip()[:200])
+    code, out = netsh("connect", f"name={ssid}", f"ssid={ssid}")
+    if code:
+        raise HTTPException(500, "No se pudo conectar: " + out.strip()[:200])
+    for _ in range(20):                                # hasta 10 s a que asocie
+        time.sleep(0.5)
+        c = wifi_current()
+        if c["connected"] and c["ssid"] == ssid:
+            return dict(ok=True, ssid=ssid, previous=wifi_prev["ssid"])
+    raise HTTPException(504, f"El PC no llegó a asociarse a «{ssid}» (¿clave o señal?)")
+
+
+def cam_base(raw: str | None) -> str:
+    base = (raw or CAM_BASE).strip().rstrip("/")
+    m = re.fullmatch(r"http://([0-9.]{7,15})(?::(\d{2,5}))?", base)
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(m.group(1)) if m else None
+    except ValueError:
+        ip = None
+    if not ip or not ip.is_private:
+        raise HTTPException(400, "La dirección de la cámara debe ser una IP local (http://192.168.x.x)")
+    return base
+
+
+def http_get(url: str, timeout: float = 6.0, limit: int = 6_000_000) -> tuple[bytes, str]:
+    import urllib.request
+    import urllib.error
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.read(limit), r.headers.get("Content-Type", "application/octet-stream")
+    except (urllib.error.URLError, OSError, TimeoutError) as e:
+        raise HTTPException(502, f"La cámara no responde en {url}: {getattr(e, 'reason', e)}")
+
+
+@app.get("/api/wifi/estado")
+async def wifi_estado() -> dict:
+    cur = await asyncio.to_thread(wifi_current)
+    return dict(**cur, previous=wifi_prev["ssid"], cam_ssid=CAM_SSID)
+
+
+@app.get("/api/wifi/redes")
+async def wifi_redes() -> list[dict]:
+    return await asyncio.to_thread(wifi_scan)
+
+
+@app.post("/api/wifi/conectar")
+async def wifi_conectar(body: dict) -> dict:
+    ssid = str(body.get("ssid", ""))
+    pw = body.get("password")
+    return await asyncio.to_thread(wifi_connect, ssid, str(pw) if pw else None)
+
+
+@app.post("/api/wifi/volver")
+async def wifi_volver() -> dict:
+    prev = wifi_prev["ssid"]
+    if not prev or not SSID_OK.match(prev):
+        raise HTTPException(409, "No hay una red anterior guardada")
+    code, out = await asyncio.to_thread(netsh, "connect", f"name={prev}", f"ssid={prev}")
+    if code:
+        raise HTTPException(500, out.strip()[:200])
+    return dict(ok=True, ssid=prev)
+
+
+@app.get("/api/cam/estado")
+async def cam_estado(base: str | None = None) -> Response:
+    data, _ = await asyncio.to_thread(http_get, cam_base(base) + "/estado", 3.0, 200_000)
+    return Response(data, media_type="application/json")
+
+
+@app.get("/api/cam/captura")
+async def cam_captura(fmt: str = "jpg", save: int = 0, base: str | None = None) -> Response:
+    if fmt not in ("jpg", "bmp"):
+        raise HTTPException(400, "fmt")
+    data, ctype = await asyncio.to_thread(http_get, f"{cam_base(base)}/camara.{fmt}", 8.0)
+    headers = {}
+    if save:
+        CAPTURES.mkdir(exist_ok=True)
+        name = time.strftime("cam_%Y%m%d_%H%M%S") + f".{fmt}"
+        (CAPTURES / name).write_bytes(data)
+        headers["X-Guardada"] = name
+    return Response(data, media_type="image/jpeg" if fmt == "jpg" else "image/bmp", headers=headers)
 
 
 @app.post("/api/release")

@@ -299,6 +299,13 @@ menu "WRO - pines y hardware del P4"
         help
             En este carro el IMU va montado boca abajo (Z hacia el suelo): +1.
 
+    config WRO_TOF_ENABLED
+        bool "ToF: usar el sensor (inicializarlo y alimentar al controlador)"
+        default n
+        help
+            Apagado (por defecto): el ToF no se inicializa y el controlador ignora sus lecturas.
+            El Panel AutoNex lo enciende o apaga con un interruptor y lo lee en cada compilacion.
+
     config WRO_TOF_SDA_GPIO
         int "ToF: SDA de su propio bus I2C (-1 = compartir el bus del IMU)"
         default 5

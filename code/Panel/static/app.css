@@ -143,6 +143,15 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .seg button.on{border-color:var(--accent);background:#10302d}
 .seg button:hover{border-color:var(--accent)}
 
+.swl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);cursor:pointer}
+.swl.on{color:var(--accent)}
+.vis{margin-top:10px;font-size:12px;color:var(--muted)}
+.vis table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.vis th,.vis td{text-align:left;padding:3px 8px;border-bottom:1px dashed #243040}
+.vis th{color:var(--muted);font-weight:600}
+input[type=password]{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;min-width:0;flex:1}
+.calrow select{flex:1}
+
 /* simulacion */
 #simFrame{width:100%;height:calc(100vh - 235px);min-height:560px;border:1px solid var(--line);border-radius:var(--r);background:#fff;display:block}
 .toolbar a.btn{text-decoration:none;display:inline-block}

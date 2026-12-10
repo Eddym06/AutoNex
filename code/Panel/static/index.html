@@ -77,7 +77,9 @@
       </article>
 
       <article class="card" id="cardTof">
-        <header><h2>ToF</h2><span class="chip" id="tofChip">–</span><div class="spacer"></div></header>
+        <header><h2>ToF</h2><span class="chip" id="tofChip">–</span><div class="spacer"></div>
+          <label class="swl" title="Interruptor de compilación: al compilar o flashear se lee este valor. Por defecto apagado."><span id="tofSwTxt">OFF</span>
+            <span class="sw"><input type="checkbox" id="tofEnable"><i></i></span></label></header>
         <div class="tof">
           <div class="big"><i id="tofMm">–</i><small> mm</small></div>
           <div class="gauge"><div id="tofBar"></div></div>
@@ -89,6 +91,7 @@
           <input type="number" id="tofKnown" placeholder="Distancia real (mm)" min="20" max="1500" step="1">
           <button class="btn" id="tofCal" title="Pon un objeto plano a una distancia medida con regla, escribe la distancia y calibra.">Calibrar</button>
         </div>
+        <div class="muted small" id="tofNote"></div>
         <div class="muted small" id="tofMsg"></div>
       </article>
 
@@ -155,20 +158,31 @@
     <button class="btn ghost" data-act="psave">Guardar perfil…</button>
   </div>
   <div class="camtop">
-    <article class="card">
-      <header><h2>Vista previa</h2><div class="spacer"></div>
-        <input id="camUrl" class="url" placeholder="http://IP-de-la-cámara (opcional)"><button class="btn ghost" id="camGo">Ver</button></header>
-      <div class="preview"><img id="camImg" alt=""><div id="camHint" class="muted">Escribe la IP de la placa de cámara para ver <code>/frame.bmp</code>. Los ajustes funcionan igual sin vista previa.</div></div>
+    <article class="card" id="cardWifi">
+      <header><h2>Red de la cámara (ESP32-S3 CAM)</h2><span class="chip" id="wifiChip">–</span></header>
+      <div class="muted small" id="wifiNow">Estado de tu Wi-Fi…</div>
+      <div class="calrow">
+        <select id="wifiSel" aria-label="Redes Wi-Fi"></select>
+        <button class="btn ghost" id="wifiScan" title="Buscar redes">⟳</button>
+      </div>
+      <div class="calrow">
+        <input type="password" id="wifiPass" placeholder="Clave (solo si la red es nueva)" autocomplete="off">
+        <button class="btn accent" id="wifiGo">Conectar</button>
+      </div>
+      <div class="btnrow"><button class="btn ghost" id="wifiBack" hidden>Volver a la red anterior</button></div>
+      <p class="muted small">La cámara levanta su propia red <b>AutoNex-Cam</b> (clave <code>autonexcam</code>, IP <code>192.168.4.1</code>). Al conectarte, tu PC <b>sale de su red actual</b> (sin internet) hasta que vuelvas.</p>
     </article>
-    <article class="card">
-      <header><h2>Qué cambiar y cuándo</h2></header>
-      <ul class="tips">
-        <li><b>Luz distinta</b> → exposición/ganancia/blancos y «Congelar tras N cuadros».</li>
-        <li><b>Un color no se detecta o se confunde</b> → su ventana de tono y la saturación/brillo mínimos.</li>
-        <li><b>Regla sorpresa</b> → lados de paso por color.</li>
-        <li><b>Montaje nuevo</b> → calibración (focal, altura, horizonte).</li>
-      </ul>
-      <p class="muted small">Con «Aplicar ajustes del sensor» apagado la cámara conserva los valores del driver. Lo que cambias se prueba al instante; solo se conserva tras apagar si pulsas <b>Guardar</b>.</p>
+    <article class="card" id="cardShot">
+      <header><h2>Lo que ve la cámara</h2><span class="chip" id="shotChip">sin imagen</span><div class="spacer"></div>
+        <input id="camUrl" class="url" value="http://192.168.4.1" title="Dirección de la cámara"></header>
+      <div class="btnrow" style="margin:0 0 10px">
+        <button class="btn accent" id="shotJpg">Solicitar imagen</button>
+        <button class="btn" id="shotBmp" title="Sin compresión: el color exacto para juzgar la visión">Color exacto (BMP)</button>
+        <label class="check" style="margin:0"><input type="checkbox" id="shotLive"> En vivo</label>
+        <label class="check" style="margin:0"><input type="checkbox" id="shotSave" checked> Guardar copia</label>
+      </div>
+      <div class="preview"><img id="camImg" alt=""><div id="camHint" class="muted">Conéctate a la red AutoNex-Cam y pulsa «Solicitar imagen».</div></div>
+      <div id="visTable" class="vis"></div>
     </article>
   </div>
   <div id="camParams"></div>
