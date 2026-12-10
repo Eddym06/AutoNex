@@ -1035,18 +1035,43 @@ def netsh(*args: str, timeout: int = 20) -> tuple[int, str]:
     return r.returncode, r.stdout.decode(_oem(), "replace") + r.stderr.decode(_oem(), "replace")
 
 
-def wifi_current() -> dict:
+def wifi_interfaces() -> list[dict]:
+    """Adaptadores Wi-Fi del sistema, con su SSID y estado.
+
+    Hace falta la lista y no solo "el SSID actual": con dos o mas adaptadores (un USB y el
+    interno, por ejemplo) netsh wlan connect exige el parametro interface= y sin el responde
+    "Faltan uno o varios parametros del comando", que es lo que fallaba al pulsar Conectar.
+    """
     code, out = netsh("show", "interfaces")
-    ssid, state = None, ""
+    if code or "no hay" in out.lower() or "no wireless" in out.lower():
+        return []
+    items: list[dict] = []
+    cur = None
     for ln in out.splitlines():
+        m = re.match(r"^\s*(?:Nombre|Name)\s*:\s*(.*)$", ln)
+        if m:
+            cur = dict(name=m.group(1).strip(), ssid=None, state="")
+            items.append(cur)
+            continue
+        if cur is None:
+            continue
         m = re.match(r"^\s*SSID\s*:\s*(.*)$", ln)
         if m:
-            ssid = m.group(1).strip() or None
+            cur["ssid"] = m.group(1).strip() or None
         m = re.match(r"^\s*(?:Estado|State)\s*:\s*(.*)$", ln, re.I)
-        if m:
-            state = m.group(1).strip().lower()
-    adapter = code == 0 and bool(re.search(r"SSID|Nombre|Name", out)) and "no wireless" not in out.lower() and "no hay" not in out.lower()
-    return dict(ssid=ssid, connected=bool(ssid) and state in ("conectado", "connected"), adapter=adapter)
+        if m and not cur["state"]:
+            cur["state"] = m.group(1).strip().lower()
+    return items
+
+
+def wifi_current() -> dict:
+    items = wifi_interfaces()
+    if not items:
+        return dict(ssid=None, connected=False, adapter=False, interface=None, interfaces=0)
+    live = next((i for i in items if i["ssid"] and i["state"] in ("conectado", "connected")), None)
+    pick = live or items[0]
+    return dict(ssid=pick["ssid"], connected=live is not None, adapter=True,
+                interface=pick["name"], interfaces=len(items))
 
 
 def wifi_scan() -> list[dict]:
@@ -1076,12 +1101,27 @@ def wifi_has_profile(ssid: str) -> bool:
     return any(ln.split(":", 1)[-1].strip() == ssid for ln in out.splitlines() if ":" in ln)
 
 
+def wlan_connect_args(ssid: str, iface: str | None = None) -> list[str]:
+    """Argumentos de `netsh wlan connect`.
+
+    Con dos o mas adaptadores Wi-Fi el parametro interface= es obligatorio; sin el, netsh
+    contesta "Faltan uno o varios parametros del comando" y no conecta nada.
+    """
+    args = ["connect", f"name={ssid}", f"ssid={ssid}"]
+    if len(wifi_interfaces()) > 1:
+        iface = iface or wifi_current().get("interface")
+        if iface:
+            args.append(f"interface={iface}")
+    return args
+
+
 def wifi_connect(ssid: str, password: str | None) -> dict:
     if not SSID_OK.match(ssid):
         raise HTTPException(400, "Nombre de red no válido")
     cur = wifi_current()
     if cur["ssid"] and cur["ssid"] != ssid:
         wifi_prev["ssid"] = cur["ssid"]
+        wifi_prev["interface"] = cur.get("interface")
     if ssid == CAM_SSID and not password and not wifi_has_profile(ssid):
         password = CAM_PASS
     if password is not None:
@@ -1103,7 +1143,7 @@ def wifi_connect(ssid: str, password: str | None) -> dict:
             tmp.unlink(missing_ok=True)               # lleva la clave en claro: no se deja en disco
         if code:
             raise HTTPException(500, "No se pudo crear el perfil Wi-Fi: " + out.strip()[:200])
-    code, out = netsh("connect", f"name={ssid}", f"ssid={ssid}")
+    code, out = netsh(*wlan_connect_args(ssid))
     if code:
         raise HTTPException(500, "No se pudo conectar: " + out.strip()[:200])
     for _ in range(20):                                # hasta 10 s a que asocie
@@ -1157,13 +1197,18 @@ async def wifi_conectar(body: dict) -> dict:
 
 @app.post("/api/wifi/volver")
 async def wifi_volver() -> dict:
-    prev = wifi_prev["ssid"]
+    prev, iface = wifi_prev["ssid"], wifi_prev.get("interface")
     if not prev or not SSID_OK.match(prev):
         raise HTTPException(409, "No hay una red anterior guardada")
-    code, out = await asyncio.to_thread(netsh, "connect", f"name={prev}", f"ssid={prev}")
+    code, out = await asyncio.to_thread(lambda: netsh(*wlan_connect_args(prev, iface)))
     if code:
         raise HTTPException(500, out.strip()[:200])
-    return dict(ok=True, ssid=prev)
+    for _ in range(20):                                # hasta 10 s a que vuelva a asociar
+        await asyncio.sleep(0.5)
+        c = await asyncio.to_thread(wifi_current)
+        if c["connected"] and c["ssid"] == prev:
+            return dict(ok=True, ssid=prev)
+    raise HTTPException(504, f"El PC no volvió a «{prev}»; conéctate a mano desde Windows")
 
 
 @app.get("/api/cam/estado")

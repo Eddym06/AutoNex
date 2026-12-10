@@ -11,17 +11,26 @@ param([Parameter(ValueFromRemainingArguments = $true)][string[]]$IdfArgs)
 
 $ErrorActionPreference = 'Stop'
 
-foreach ($base in @("$env:USERPROFILE\.espressif\tools\xtensa-esp-elf", 'C:\Espressif\tools\xtensa-esp-elf')) {
+# Busca el toolchain en IDF_TOOLS_PATH (si esta definido) y en las dos carpetas de siempre.
+# Se comprueba que exista el gcc de verdad: mirar si el texto 'xtensa-esp32s3-elf' esta en el PATH
+# daba un falso aviso cuando el toolchain ya estaba en el PATH por su carpeta bin.
+$bases = @()
+if ($env:IDF_TOOLS_PATH) { $bases += (Join-Path $env:IDF_TOOLS_PATH 'tools\xtensa-esp-elf') }
+$bases += "$env:USERPROFILE\.espressif\tools\xtensa-esp-elf", 'C:\Espressif\tools\xtensa-esp-elf'
+
+$found = $false
+foreach ($base in $bases) {
     $dir = Get-ChildItem $base -Directory -Filter 'esp-*' -ErrorAction SilentlyContinue |
            Sort-Object Name -Descending | Select-Object -First 1
     if (-not $dir) { continue }
     $bin = Join-Path $dir.FullName 'xtensa-esp-elf\bin'
     if (Test-Path (Join-Path $bin 'xtensa-esp32s3-elf-gcc.exe')) {
         $env:PATH = "$bin;$env:PATH"
+        $found = $true
         break
     }
 }
-if (-not $env:PATH.Contains('xtensa-esp32s3-elf')) {
+if (-not $found -and -not (Get-Command 'xtensa-esp32s3-elf-gcc.exe' -ErrorAction SilentlyContinue)) {
     Write-Warning 'No se encontro el toolchain xtensa (esp-*) instalado; el build fallara en cmake.'
 }
 
