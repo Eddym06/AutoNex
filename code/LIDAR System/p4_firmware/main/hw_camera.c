@@ -254,6 +254,15 @@ size_t hw_camera_read(void *ctx, uint8_t *buffer, size_t capacity)
     return item_size;
 }
 
+/* Igual que la tarea de la UART: cuenta los bytes y los deja en el anillo que lee el
+ * decodificador de la tabla. Sirve para cualquier transporte (hoy ESP-NOW). */
+void hw_camera_feed(const uint8_t *data, size_t len)
+{
+    if (!s_ring || !data || !len) return;
+    s_bytes += (uint32_t)len;
+    if (xRingbufferSend(s_ring, data, len, 0) != pdTRUE) s_lost += (uint32_t)len;
+}
+
 bool hw_camera_write(const uint8_t *data, size_t len)
 {
     if (s_i2c_on) {

@@ -15,6 +15,10 @@ size_t hw_camera_read(void *ctx, uint8_t *buffer, size_t capacity);
 /* Envia bytes al S3 (p. ej. comandos de configuracion de la camara). false si no hay S3. */
 bool hw_camera_write(const uint8_t *data, size_t len);
 
+/* Inyecta bytes como si hubieran llegado por el enlace. Lo usa hw_espnow.c: la tabla de la
+ * camara puede llegar por ESP-NOW en vez de por cable. */
+void hw_camera_feed(const uint8_t *data, size_t len);
+
 /* Diagnostico: bytes recibidos, bytes perdidos por buffer lleno y si hay un S3 conectado. */
 void hw_camera_stats(uint32_t *bytes, uint32_t *lost, bool *connected);
 

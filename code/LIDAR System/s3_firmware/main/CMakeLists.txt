@@ -31,6 +31,7 @@ idf_component_register(
         "${WRO_HW_DIR}/hw_imu.c"
         "${WRO_HW_DIR}/hw_tof.c"
         "${WRO_HW_DIR}/hw_camera.c"
+        "${WRO_HW_DIR}/hw_espnow.c"
         "${WRO_HW_DIR}/remote_link.c"
         ${WRO_PERF_SRC}
         ${WRO_CORE_SRC}

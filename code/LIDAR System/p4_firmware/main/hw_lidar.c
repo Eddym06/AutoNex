@@ -9,6 +9,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "sdkconfig.h"
+#include "esp_attr.h"
 
 static const char *TAG = "lidar";
 
@@ -19,13 +20,18 @@ static const char *TAG = "lidar";
 #define LIDAR_MAX_LSN     255u
 #define LIDAR_PKT_MAX     (LIDAR_PREAMBLE + 3u * LIDAR_MAX_LSN)
 #define LIDAR_MAX_RANGE_MM 12000u
-#define LIDAR_RX_BUF      4096
+/* 230400 baudios son ~23 KB/s: con 4 KB el anillo del driver se llena en 0,18 s y cualquier
+ * pausa del bucle (I2C del ToF, WiFi, una impresion) tira bytes; el paquete llega cortado y se
+ * cuenta como error de checksum (visto: ~1,6 por vuelta con 4 KB). Con 16 KB aguanta 0,7 s. */
+#define LIDAR_RX_BUF      16384
 #define LD19_HDR          0x54u
 #define LD19_VER_LEN      0x2Cu
 #define LD19_PKT_LEN      47u
 #define LD19_PTS          12u
 
-static struct {
+/* Los dos barridos (en curso y listo) son lo mas grande de este modulo: van a PSRAM para no
+ * gastar DRAM, que con ESP-NOW encendido no alcanzaba (el enlazador se pasaba 12,8 KB). */
+static EXT_RAM_BSS_ATTR struct {
     bool installed;
     uint8_t pkt[LIDAR_PKT_MAX];
     uint16_t pkt_len;

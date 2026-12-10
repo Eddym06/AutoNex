@@ -1,4 +1,4 @@
-/* Firmware de competicion del P4 (WRO Future Engineers 2026).
+﻿/* Firmware de competicion del P4 (WRO Future Engineers 2026).
  *
  * START (GPIO48): a 1 s arranca la corrida. Por defecto en MODO AUTONOMO (CONFIG_WRO_MISSION_MODE = 0): el robot decide solo
  * que corrida es (ver orchestrator/lap_mission.h):
@@ -36,6 +36,7 @@
 
 #include "axle_encoder.h"
 #include "hw_camera.h"
+#include "hw_espnow.h"
 #include "hw_encoders.h"
 #include "hw_imu.h"
 #include "hw_lidar.h"
@@ -570,6 +571,7 @@ void app_main(void)
     hw_tof_init();
 #endif
     hw_camera_init();   /* enlace con el S3: sin esto el P4 no lee la camara */
+    hw_espnow_init();   /* la camara manda la tabla por ESP-NOW (canal 6) */
     start_button_init();
     xTaskCreate(manual_rx_task, "manual_rx", 3072, NULL, 2, NULL);
 
