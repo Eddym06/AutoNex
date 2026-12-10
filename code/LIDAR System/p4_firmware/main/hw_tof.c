@@ -454,12 +454,16 @@ void hw_tof_poll(void)
     }
 }
 
+static int s_offset_mm = CONFIG_WRO_TOF_OFFSET_MM;
+void hw_tof_set_offset_mm(int mm) { s_offset_mm = mm; }
+int hw_tof_offset_mm(void) { return s_offset_mm; }
+
 bool hw_tof_take(uint16_t *mm, bool *valid, uint64_t *t_us)
 {
     static uint32_t taken;
     if (!s_running || s_seq == taken) return false;
     taken = s_seq;
-    const int corr = (int)s_mm + CONFIG_WRO_TOF_OFFSET_MM;
+    const int corr = (int)s_mm + s_offset_mm;
     *mm = (uint16_t)(corr > 0 ? corr : 0);
     *valid = s_last_valid;
     *t_us = s_sample_us;
@@ -469,7 +473,7 @@ bool hw_tof_take(uint16_t *mm, bool *valid, uint64_t *t_us)
 bool hw_tof_distance_mm(uint16_t *mm)
 {
     if (!s_running || !s_mm_us || (uint64_t)esp_timer_get_time() - s_mm_us > FRESH_US) return false;
-    const int corr = (int)s_mm + CONFIG_WRO_TOF_OFFSET_MM;
+    const int corr = (int)s_mm + s_offset_mm;
     *mm = (uint16_t)(corr > 0 ? corr : 0);
     return true;
 }

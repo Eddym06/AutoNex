@@ -18,6 +18,9 @@ bool hw_lidar_poll_scan(void *ctx, local_lidar_point_t *points, size_t capacity,
 void hw_lidar_calibration_get(float *sign, float *offset_deg);
 void hw_lidar_calibration_set(float sign, float offset_deg);
 
+/* Descarta lo recibido a medias y pone a cero los contadores: vuelve a sincronizar con el flujo del sensor. */
+void hw_lidar_reset(void);
+
 /* Diagnostico: bytes crudos recibidos y los primeros 8 (aunque no formen paquetes validos). */
 void hw_lidar_raw(uint32_t *bytes, uint8_t head[8]);
 

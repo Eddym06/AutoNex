@@ -24,6 +24,9 @@ void hw_imu_set_still(bool still);
 /* Sesgo que se esta restando ahora (grados/s, en el marco del chip). */
 float hw_imu_bias_dps(void);
 
+/* Vuelve a medir el sesgo del giroscopio (bloquea hasta 8 s; con el carro quieto y fuera de la corrida). */
+void hw_imu_reset(void);
+
 /* Ultimo acelerometro leido (g, en el marco del IMU). false si aun no hay. */
 bool hw_imu_accel(float a_g[3]);
 

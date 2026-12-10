@@ -20,6 +20,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
@@ -166,12 +167,86 @@ static volatile bool s_pos_req;
 static volatile int s_mode = CONFIG_WRO_MISSION_MODE;
 static volatile int s_mode_req = -1;
 
+/* Ajustes del controlador en caliente (pestana Mision del panel): "K <clave> <valor>" los acumula, "KS" los guarda en NVS,
+ * "KC" los borra y "KD" los lista. Se aplican sobre la configuracion de la corrida al reiniciarla (nunca en marcha). */
+#define OVER_MAX 3072
+static char s_over[OVER_MAX];
+static SemaphoreHandle_t s_over_lock;
+static volatile bool s_cfg_req, s_imu_reset_req, s_lidar_reset_req;
+
+static void over_set(const char *key, const char *val)
+{
+    static wro_controller_config_t scratch;
+    wro_controller_config_default(&scratch);
+    if (!wro_controller_config_set(&scratch, key, val)) { printf("$K_ERR %s %s\n", key, val); return; }
+    xSemaphoreTake(s_over_lock, portMAX_DELAY);
+    char *p = s_over;
+    const size_t kl = strlen(key);
+    while (*p) {                                   /* quita la linea anterior de la misma clave */
+        char *eol = strchr(p, '\n');
+        if (!eol) { *p = 0; break; }
+        if (!strncmp(p, key, kl) && p[kl] == ' ') { memmove(p, eol + 1, strlen(eol + 1) + 1); continue; }
+        p = eol + 1;
+    }
+    const size_t used = strlen(s_over);
+    if (used + kl + strlen(val) + 3 < OVER_MAX) snprintf(s_over + used, OVER_MAX - used, "%s %s\n", key, val);
+    else printf("$K_ERR lleno\n");
+    xSemaphoreGive(s_over_lock);
+    s_cfg_req = true;
+    printf("$K_OK %s %s\n", key, val);
+}
+
+static void over_apply(wro_controller_config_t *cfg)
+{
+    static char tmp[OVER_MAX];
+    xSemaphoreTake(s_over_lock, portMAX_DELAY);
+    memcpy(tmp, s_over, sizeof tmp);
+    xSemaphoreGive(s_over_lock);
+    for (char *line = strtok(tmp, "\n"); line; line = strtok(NULL, "\n")) {
+        char *sp = strchr(line, ' ');
+        if (!sp) continue;
+        *sp = 0;
+        wro_controller_config_set(cfg, line, sp + 1);
+    }
+}
+
+static void over_save(bool clear)
+{
+    nvs_handle_t h;
+    if (nvs_open("wro", NVS_READWRITE, &h) != ESP_OK) { printf("$K_ERR nvs\n"); return; }
+    xSemaphoreTake(s_over_lock, portMAX_DELAY);
+    if (clear) { s_over[0] = 0; nvs_erase_key(h, "over"); }
+    else nvs_set_blob(h, "over", s_over, strlen(s_over) + 1);
+    xSemaphoreGive(s_over_lock);
+    nvs_commit(h);
+    nvs_close(h);
+    if (clear) s_cfg_req = true;
+    printf(clear ? "$K_CLEARED\n" : "$K_SAVED\n");
+}
+
+static void cfg_dump(void);
+
+static void over_dump(void)
+{
+    static char tmp[OVER_MAX];
+    xSemaphoreTake(s_over_lock, portMAX_DELAY);
+    memcpy(tmp, s_over, sizeof tmp);
+    xSemaphoreGive(s_over_lock);
+    for (char *line = strtok(tmp, "\n"); line; line = strtok(NULL, "\n")) printf("$K %s\n", line);
+    printf("$K_END\n");
+}
+
 static void mode_load(void)
 {
     nvs_handle_t h;
     uint8_t v = 0;
     if (nvs_open("wro", NVS_READONLY, &h) == ESP_OK) {
         if (nvs_get_u8(h, "mode", &v) == ESP_OK && v <= 4) s_mode = v;
+        size_t len = sizeof s_over;
+        if (nvs_get_blob(h, "over", s_over, &len) != ESP_OK) s_over[0] = 0;
+        s_over[OVER_MAX - 1] = 0;
+        int16_t off = 0;
+        if (nvs_get_i16(h, "tofoff", &off) == ESP_OK) hw_tof_set_offset_mm(off);
         nvs_close(h);
     }
 }
@@ -198,7 +273,7 @@ static void manual_rx_task(void *arg)
     }
     ESP_LOGI(TAG, "mandos M/S por USB listos (driver=%d)", usb_serial_jtag_is_driver_installed());
 
-    char line[32];
+    char line[96];
     int n = 0;
     for (;;) {
         uint8_t b;
@@ -237,6 +312,26 @@ static void manual_rx_task(void *arg)
                 const long m = strtol(line + 1, NULL, 10);
                 if (m >= 0 && m <= 4) s_mode_req = (int)m;
                 else ESP_LOGW(TAG, "O <0..4>: 0 AUTONOMO, 1 libre, 2 obstaculos, 3 obstaculos y aparcar, 4 cajon a cajon");
+            } else if (line[0] == 'K' || line[0] == 'k') {
+                char key[48], val[40];
+                if (line[1] == 'S' || line[1] == 's') over_save(false);
+                else if (line[1] == 'C' || line[1] == 'c') over_save(true);
+                else if (line[1] == 'D' || line[1] == 'd') over_dump();
+                else if (line[1] == 'G' || line[1] == 'g') cfg_dump();
+                else if (sscanf(line + 1, "%47s %39s", key, val) == 2) over_set(key, val);
+                else printf("$K_ERR formato\n");
+            } else if (line[0] == 'I' || line[0] == 'i') {
+                s_imu_reset_req = true;
+            } else if (line[0] == 'Z' || line[0] == 'z') {
+                s_lidar_reset_req = true;
+            } else if (line[0] == 'F' || line[0] == 'f') {   /* ToF: correccion en mm (calibracion con distancia conocida) */
+                const int off = (int)strtol(line + 1, NULL, 10);
+                if (off >= -500 && off <= 500) {
+                    hw_tof_set_offset_mm(off);
+                    nvs_handle_t h;
+                    if (nvs_open("wro", NVS_READWRITE, &h) == ESP_OK) { nvs_set_i16(h, "tofoff", (int16_t)off); nvs_commit(h); nvs_close(h); }
+                    printf("$F %d\n", off);
+                } else printf("$K_ERR tof\n");
             } else if (line[0] == 'P' || line[0] == 'p') {
                 s_pos_req = true;
             } else if (line[0] == 'X' || line[0] == 'x') {
@@ -257,6 +352,18 @@ static void manual_rx_task(void *arg)
 
 /* ---- Mision: puente entre el controlador y el hardware ------------------------------- */
 static EXT_RAM_BSS_ATTR lap_mission_t s_mission;      /* grande: fuera de la pila */
+
+/* "KG": configuracion activa del controlador (por defecto de la corrida + ajustes), una linea "$C clave valor" por campo. */
+static void cfg_dump(void)
+{
+    const size_t cap = 24000;
+    char *buf = malloc(cap);
+    if (!buf) { printf("$K_ERR memoria\n"); return; }
+    wro_controller_config_format(&s_mission.rt.controller.cfg, buf, cap);
+    for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) printf("$C %s\n", line);
+    printf("$C_END\n");
+    free(buf);
+}
 static bool s_running;             /* START pulsado y la vuelta sin terminar */
 static bool s_start_edge;          /* flanco de arranque pendiente para el controlador */
 static float s_target_cm_s;        /* velocidad pedida por el controlador */
@@ -407,6 +514,7 @@ static void mission_reset(void)
                           .poll_gyro = hal_gyro, .read_camera = hw_camera_read, .drive = hal_drive};
     static wro_controller_config_t cfg;
     lap_mission_config_mode(&cfg, (float)CONFIG_WRO_SERVO_LEFT_DEG, (float)CONFIG_WRO_SERVO_RIGHT_DEG, (mission_mode_t)s_mode);
+    over_apply(&cfg);
     s_running = false;
     s_start_edge = false;
     xSemaphoreTake(s_it_lock, portMAX_DELAY);
@@ -434,6 +542,7 @@ void app_main(void)
     perf_bench_run();
 #endif
     hw_motors_safe_boot();
+    s_over_lock = xSemaphoreCreateMutex();
     init_nvs();
     remote_link_start();
     mode_load();
@@ -523,6 +632,18 @@ void app_main(void)
             ESP_LOGW(TAG, "corrida: %s (guardada)", mission_mode_name((mission_mode_t)s_mode));
         }
 
+        if (!s_running && !start_at_us) {
+            if (s_cfg_req) { s_cfg_req = false; mission_reset(); }
+            if (s_imu_reset_req) {
+                s_imu_reset_req = false;
+                hw_motors_stop();
+                hw_imu_reset();
+                s_yaw_deg = 0.0f;
+                printf("$I bias=%.3f\n", (double)hw_imu_bias_dps());
+            }
+            if (s_lidar_reset_req) { s_lidar_reset_req = false; hw_lidar_reset(); printf("$Z ok\n"); }
+        }
+
         /* Mientras llega un firmware nuevo, todo parado. */
         if (remote_link_ota_busy()) {
             if (s_running || start_at_us) { start_at_us = 0; mission_stop("actualizacion remota"); }
@@ -566,14 +687,14 @@ void app_main(void)
             const int tn = snprintf(tline, sizeof(tline), "$T {\"t\":%lld,\"enc_ok\":%d,\"enc\":%ld,\"cps\":%.1f,\"deg\":%.1f,\"dist_mm\":%.1f,"
                    "\"speed_cm_s\":%.1f,\"cmd\":%.0f,"
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
-                   "\"tof_ok\":%d,\"tof_mm\":%u,\"yaw\":%.1f,\"bias\":%.3f,"
+                   "\"tof_ok\":%d,\"tof_mm\":%u,\"tof_off\":%d,\"yaw\":%.1f,\"bias\":%.3f,"
                    "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu,"
                    "\"cam_ok\":%d,\"cam_bytes\":%lu,\"cam_lost\":%lu}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
-                   tof_ok ? 1 : 0, (unsigned)tof_mm, (double)s_yaw_deg, (double)hw_imu_bias_dps(),
+                   tof_ok ? 1 : 0, (unsigned)tof_mm, hw_tof_offset_mm(), (double)s_yaw_deg, (double)hw_imu_bias_dps(),
                    (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts,
                    cam_ok ? 1 : 0, (unsigned long)cam_bytes, (unsigned long)cam_lost);
             fputs(tline, stdout);

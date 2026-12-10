@@ -351,6 +351,7 @@
     <textarea id="expText" readonly spellcheck="false"></textarea>
     <div class="modalActions">
       <button id="expCopy">Copiar</button>
+      <button id="expApply" title="Escribe estas medidas en steering_cal.h y en sdkconfig.defaults del S3 (solo si la página se abrió desde el Panel)">Aplicar al código</button>
       <button id="expDownload" class="primary">Descargar .txt</button>
     </div>
   </div>
@@ -1669,6 +1670,20 @@
       t.select();
       try { document.execCommand('copy'); toast('Medidas copiadas'); }
       catch (e2) { toast('No se pudo copiar: selecciona el texto y copia a mano', true); }
+    }
+  };
+  $('expApply').onclick = async () => {
+    const text = $('expText').value;
+    if (!/CONFIG_WRO_SERVO_CENTER_POS=/.test(text)) { toast('No hay medidas que aplicar', true); return; }
+    if (!confirm('Se escribirán estas medidas en steering_cal.h y en s3_firmware/sdkconfig.defaults.\n\nDespués hay que recompilar y flashear el firmware de misión. ¿Aplicar?')) return;
+    try {
+      const r = await fetch('/api/calibracion/aplicar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || d.error || r.statusText);
+      const n = d.files.reduce((a, f) => a + f.changed.length, 0);
+      toast(n ? 'Aplicado al código (' + n + ' valores cambiados). Falta compilar y flashear la misión.' : 'El código ya tenía estos valores');
+    } catch (e) {
+      toast('No se pudo aplicar: ' + e.message + (location.protocol === 'file:' ? ' (abre esta página desde el Panel: http://127.0.0.1:8765/banco_direccion)' : ''), true);
     }
   };
   $('expDownload').onclick = () => {

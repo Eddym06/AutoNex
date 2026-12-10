@@ -14,6 +14,10 @@ void hw_tof_init(void);
  * muestras, lo reinicia cada 2 s. */
 void hw_tof_poll(void);
 
+/* Correccion (mm) que se suma a la lectura: arranca con CONFIG_WRO_TOF_OFFSET_MM y se puede cambiar en marcha. */
+void hw_tof_set_offset_mm(int mm);
+int hw_tof_offset_mm(void);
+
 /* Ultima distancia en mm. false si no hay una lectura valida de los ultimos 300 ms
  * (sensor ausente, objeto fuera de alcance o medida rechazada). */
 bool hw_tof_distance_mm(uint16_t *mm);

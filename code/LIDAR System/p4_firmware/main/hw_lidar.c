@@ -292,6 +292,19 @@ bool hw_lidar_poll_scan(void *ctx, local_lidar_point_t *points, size_t capacity,
     return true;
 }
 
+void hw_lidar_reset(void)
+{
+    if (!L.installed) return;
+    uart_flush_input((uart_port_t)CONFIG_WRO_LIDAR_UART_NUM);
+    L.pkt_len = 0;
+    L.pkt_expect = 0;
+    L.synced = false;
+    L.cur_n = 0;
+    L.ready_pending = false;
+    L.packets_ok = L.checksum_errors = L.revolutions = L.points = L.points_dropped = 0;
+    L.raw_bytes = 0;
+}
+
 void hw_lidar_raw(uint32_t *bytes, uint8_t head[8])
 {
     *bytes = L.raw_bytes;

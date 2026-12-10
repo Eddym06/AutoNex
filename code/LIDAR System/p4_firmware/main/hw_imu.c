@@ -1,6 +1,7 @@
 #include "hw_imu.h"
 
 #include "driver/i2c_master.h"
+#include <string.h>
 #include "nvs.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -194,6 +195,13 @@ void hw_imu_stats(uint32_t *samples, float *last_dps, uint32_t *errors)
 void hw_imu_set_still(bool still) { s_still = still; }
 
 float hw_imu_bias_dps(void) { return s_bias_lsb / GYR_LSB_PER_DPS; }
+
+void hw_imu_reset(void)
+{
+    if (!s_dev) return;
+    boot_analysis();               /* hasta 8 s: solo con el carro quieto */
+    memset(&s_zero, 0, sizeof s_zero);
+}
 
 bool hw_imu_accel(float a_g[3])
 {

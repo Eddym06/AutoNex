@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoNex · Panel</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◈</span> AutoNex <small>panel</small></div>
+
+  <div class="conn" id="connBrain" data-role="brain">
+    <span class="dot"></span>
+    <label>Cerebro</label>
+    <select class="port"></select>
+    <button class="btn go">Conectar</button>
+  </div>
+  <div class="conn" id="connCam" data-role="cam">
+    <span class="dot"></span>
+    <label>Cámara</label>
+    <select class="port"></select>
+    <button class="btn go">Conectar</button>
+  </div>
+  <button class="btn ghost" id="btnPorts" title="Actualizar la lista de puertos">⟳</button>
+  <div class="spacer"></div>
+  <span class="chip" id="buildChip" hidden></span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="sensors" class="on">Sensores</button>
+  <button data-tab="camera">Cámara</button>
+  <button data-tab="mission">Misión</button>
+  <button data-tab="sim">Simulación</button>
+  <button data-tab="build">Compilar y flashear</button>
+</nav>
+
+<main>
+<!-- ============================================================ SENSORES -->
+<section id="tab-sensors" class="tab on">
+  <div class="sgrid">
+    <article class="card lidar">
+      <header>
+        <h2>LiDAR</h2>
+        <span class="chip" id="lidChip">sin datos</span>
+        <div class="spacer"></div>
+        <label class="mini">Alcance
+          <select id="lidRange">
+            <option value="100">1 m</option><option value="200">2 m</option><option value="400" selected>4 m</option>
+            <option value="600">6 m</option>
+          </select>
+        </label>
+        <button class="btn" id="lidReset" title="Descarta lo recibido a medias y vuelve a sincronizar con el sensor">Reset</button>
+      </header>
+      <canvas id="map"></canvas>
+      <footer class="stats">
+        <span>Vueltas <b id="lidRev">–</b></span><span>Paquetes <b id="lidPk">–</b></span>
+        <span>Errores <b id="lidChk">–</b></span><span>Puntos <b id="lidPts">–</b></span>
+        <span>Visibles <b id="lidVis">–</b></span><span>Más cercano <b id="lidMin">–</b></span>
+      </footer>
+    </article>
+
+    <div class="stack">
+      <article class="card" id="cardImu">
+        <header><h2>IMU</h2><span class="chip ok" id="imuChip">autocalibrado</span><div class="spacer"></div>
+          <button class="btn" id="imuReset" title="Vuelve a medir el sesgo del giroscopio y pone el rumbo a 0. Con el robot quieto.">Reset</button></header>
+        <div class="imu">
+          <canvas id="imuDial" width="120" height="120"></canvas>
+          <div class="kv">
+            <div><span>Giro</span><b><i id="imuDps">–</i> °/s</b></div>
+            <div><span>Rumbo</span><b><i id="imuYaw">–</i>°</b></div>
+            <div><span>Sesgo</span><b><i id="imuBias">–</i> °/s</b></div>
+            <div><span>Muestras</span><b><i id="imuN">–</i></b></div>
+          </div>
+        </div>
+        <div class="axes" id="accBars"></div>
+      </article>
+
+      <article class="card" id="cardTof">
+        <header><h2>ToF</h2><span class="chip" id="tofChip">–</span><div class="spacer"></div></header>
+        <div class="tof">
+          <div class="big"><i id="tofMm">–</i><small> mm</small></div>
+          <div class="gauge"><div id="tofBar"></div></div>
+        </div>
+        <div class="row">
+          <span class="muted">Corrección actual <b id="tofOff">0</b> mm</span>
+        </div>
+        <div class="calrow">
+          <input type="number" id="tofKnown" placeholder="Distancia real (mm)" min="20" max="1500" step="1">
+          <button class="btn" id="tofCal" title="Pon un objeto plano a una distancia medida con regla, escribe la distancia y calibra.">Calibrar</button>
+        </div>
+        <div class="muted small" id="tofMsg"></div>
+      </article>
+
+      <article class="card" id="cardEnc">
+        <header><h2>Encoder</h2><span class="chip" id="encChip">–</span><div class="spacer"></div>
+          <button class="btn ghost" id="encZero" title="Pone el contador a cero (solo en el panel)">Cero</button></header>
+        <div class="enc">
+          <div class="encvals">
+            <div class="big"><i id="encCnt">–</i><small> puntos</small></div>
+            <div class="big sec"><i id="encSpd">–</i><small> cm/s</small></div>
+            <div id="encDir" class="dir idle">PARADO</div>
+            <div class="muted small"><span id="encDist">–</span> cm recorridos</div>
+          </div>
+          <div class="drive">
+            <div class="arrows">
+              <button class="btn drv fwd" id="bFwd" title="Mantén pulsado (o flecha ↑)">▲<span>Adelante</span></button>
+              <button class="btn drv rev" id="bRev" title="Mantén pulsado (o flecha ↓)">▼<span>Atrás</span></button>
+            </div>
+            <div class="lever">
+              <b id="pwrTxt">50%</b>
+              <input type="range" id="pwr" min="20" max="100" step="5" value="50" orient="vertical">
+              <small>potencia</small>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <article class="card steer">
+      <header>
+        <h2>Dirección Ackermann</h2><span class="chip" id="steerChip">–</span>
+        <div class="spacer"></div>
+        <button class="btn" id="stSweep" title="Mueve el volante de lado a lado, despacio">↔ Lado a lado</button>
+        <button class="btn" id="stCenter">Centrar</button>
+        <button class="btn accent" id="stCal" title="Abre el banco de dirección para medir centro, topes y desfase">Calibración ▸</button>
+      </header>
+      <div class="steerwrap">
+        <canvas id="car"></canvas>
+        <div class="steerside">
+          <div class="kv">
+            <div><span>Pedido</span><b><i id="stGoal">–</i>°</b></div>
+            <div><span>Real</span><b><i id="stDeg">–</i>°</b></div>
+            <div><span>Posición SCS</span><b><i id="stPos">–</i></b></div>
+            <div><span>Radio de giro</span><b><i id="stRad">–</i> cm</b></div>
+          </div>
+          <input type="range" id="stSlider" min="-30" max="29" step="0.5" value="0">
+          <div class="muted small">Arrastra para girar. Izquierda −, derecha +.</div>
+        </div>
+      </div>
+    </article>
+  </div>
+  <div class="note-motor" id="motorNote" hidden>⚠ El motor solo gira si el firmware se compiló con «Motores habilitados» (pestaña Compilar).</div>
+</section>
+
+<!-- ============================================================ CAMARA -->
+<section id="tab-camera" class="tab">
+  <div class="toolbar" data-target="cam">
+    <button class="btn" data-act="read">Leer de la cámara</button>
+    <button class="btn accent" data-act="save">Guardar en la cámara</button>
+    <button class="btn" data-act="reset">Valores de fábrica</button>
+    <div class="spacer"></div>
+    <select class="prof"></select>
+    <button class="btn ghost" data-act="pload">Cargar perfil</button>
+    <button class="btn ghost" data-act="psave">Guardar perfil…</button>
+  </div>
+  <div class="camtop">
+    <article class="card">
+      <header><h2>Vista previa</h2><div class="spacer"></div>
+        <input id="camUrl" class="url" placeholder="http://IP-de-la-cámara (opcional)"><button class="btn ghost" id="camGo">Ver</button></header>
+      <div class="preview"><img id="camImg" alt=""><div id="camHint" class="muted">Escribe la IP de la placa de cámara para ver <code>/frame.bmp</code>. Los ajustes funcionan igual sin vista previa.</div></div>
+    </article>
+    <article class="card">
+      <header><h2>Qué cambiar y cuándo</h2></header>
+      <ul class="tips">
+        <li><b>Luz distinta</b> → exposición/ganancia/blancos y «Congelar tras N cuadros».</li>
+        <li><b>Un color no se detecta o se confunde</b> → su ventana de tono y la saturación/brillo mínimos.</li>
+        <li><b>Regla sorpresa</b> → lados de paso por color.</li>
+        <li><b>Montaje nuevo</b> → calibración (focal, altura, horizonte).</li>
+      </ul>
+      <p class="muted small">Con «Aplicar ajustes del sensor» apagado la cámara conserva los valores del driver. Lo que cambias se prueba al instante; solo se conserva tras apagar si pulsas <b>Guardar</b>.</p>
+    </article>
+  </div>
+  <div id="camParams"></div>
+</section>
+
+<!-- ============================================================ MISION -->
+<section id="tab-mission" class="tab">
+  <div class="toolbar" data-target="brain">
+    <button class="btn" data-act="read">Leer del robot</button>
+    <button class="btn accent" data-act="save">Guardar en el robot</button>
+    <button class="btn" data-act="reset">Quitar ajustes</button>
+    <div class="spacer"></div>
+    <select class="prof"></select>
+    <button class="btn ghost" data-act="pload">Cargar perfil</button>
+    <button class="btn ghost" data-act="psave">Guardar perfil…</button>
+  </div>
+  <article class="card modes">
+    <header><h2>Corrida</h2><span class="muted small" id="modeHelp"></span></header>
+    <div class="seg" id="modeSeg"></div>
+  </article>
+  <div id="missionParams"></div>
+  <p class="muted small">Los ajustes se aplican al reiniciar la corrida (al instante si el robot está parado) y se pierden al apagar salvo que pulses <b>Guardar en el robot</b>. Los pesos del planificador y del IT no se exponen a propósito: están optimizados con el simulador.</p>
+</section>
+
+<!-- ============================================================ SIMULACION -->
+<section id="tab-sim" class="tab">
+  <div class="toolbar">
+    <b>Simulador WRO</b>
+    <span class="muted small" id="simInfo">ejecuta el mismo C del firmware (WASM) · code/simulator</span>
+    <div class="spacer"></div>
+    <button class="btn" id="simReload">Recargar</button>
+    <button class="btn" id="simRebuild" title="Vuelve a ensamblar el HTML desde code/simulator (se hace solo si cambian las fuentes)">Reconstruir</button>
+    <a class="btn ghost" href="/simulador" target="_blank" rel="noopener">Abrir aparte ↗</a>
+  </div>
+  <iframe id="simFrame" title="Simulador" allow="fullscreen"></iframe>
+</section>
+
+<!-- ============================================================ BUILD -->
+<section id="tab-build" class="tab">
+  <div class="bgrid">
+    <article class="card">
+      <header><h2>Proyecto</h2></header>
+      <div id="projList" class="projs"></div>
+      <label class="field">Variante <select id="preset"></select></label>
+      <label class="field">Puerto para flashear <select id="flashPort"></select></label>
+      <label class="check"><input type="checkbox" id="reconn" checked> Reconectar al terminar</label>
+      <div class="btnrow">
+        <button class="btn" data-b="build">Compilar</button>
+        <button class="btn accent" data-b="build_flash">Compilar y flashear</button>
+        <button class="btn" data-b="app_flash" title="Solo reescribe la aplicación (más rápido)">Solo aplicación</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" data-b="flash">Flashear sin compilar</button>
+        <button class="btn ghost" data-b="reconfigure">Reconfigurar</button>
+        <button class="btn ghost danger" data-b="clean">Limpiar</button>
+        <button class="btn danger" id="bStop" hidden>Detener</button>
+      </div>
+      <div class="warn small" id="flashWarn"></div>
+    </article>
+    <article class="card">
+      <header><h2>Opciones de compilación</h2><span class="muted small" id="kcNote"></span></header>
+      <div id="kconfig"></div>
+      <div class="btnrow"><button class="btn" id="kcApply">Aplicar opciones</button></div>
+    </article>
+  </div>
+  <article class="card">
+    <header><h2>Consola</h2><div class="spacer"></div><span class="chip" id="buildState">inactivo</span></header>
+    <div class="progress"><div id="progBar"></div></div>
+    <pre id="buildLog"></pre>
+  </article>
+</section>
+</main>
+
+<!-- registro del robot -->
+<aside class="logdock" id="logdock">
+  <button class="logtoggle" id="logToggle">Mensajes del robot <span id="logCount">0</span> ▴</button>
+  <pre id="log"></pre>
+</aside>
+
+<div id="modal" class="modal" hidden><div class="mcard" id="mcard"></div></div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
