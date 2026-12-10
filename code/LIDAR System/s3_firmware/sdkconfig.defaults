@@ -1,4 +1,4 @@
-﻿# Cerebro del carrito en ESP32-S3 (ESP32-S3-CAM con el conector de camara vacio).
+# Cerebro del carrito en ESP32-S3 (ESP32-S3-CAM con el conector de camara vacio).
 # El ESP32-P4 se quemo; esta placa corre el MISMO C del robot y los mismos drivers.
 #
 # OJO con el modulo: este archivo asume N16R8 (16 MB de flash y 8 MB de PSRAM **octal**).
@@ -60,3 +60,16 @@ CONFIG_WRO_TOF_SCL_GPIO=14
 CONFIG_WRO_CAM_UART_RX_GPIO=17
 CONFIG_WRO_CAM_UART_TX_GPIO=-1
 CONFIG_WRO_START_GPIO=21
+
+# --- Direccion medida el 10-dic-2026 (banco code/Servo Bench, coche en el piso) ---
+# OJO: p4_firmware/main/steering_cal.h reescribe estos valores y manda sobre el sdkconfig;
+# el ajuste real se hace alli (aqui quedan los mismos como defecto documentado).
+# Centro, topes y zona muerta por lado. El varillaje es asimetrico a proposito: por eso cada
+# lado lleva su propio desfase, que se descuenta al mandar grados y al leer la posicion.
+CONFIG_WRO_SERVO_LEFT_POS=338
+CONFIG_WRO_SERVO_CENTER_POS=387
+CONFIG_WRO_SERVO_RIGHT_POS=466
+CONFIG_WRO_SERVO_LEFT_DEG=30
+CONFIG_WRO_SERVO_RIGHT_DEG=29
+CONFIG_WRO_SERVO_LEFT_DEADBAND=3
+CONFIG_WRO_SERVO_RIGHT_DEADBAND=2

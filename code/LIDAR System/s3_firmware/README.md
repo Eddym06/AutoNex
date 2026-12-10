@@ -88,3 +88,22 @@ firmware normal, `.\build.ps1 -p COM9 flash` (usa `build/` y `sdkconfig.s3`).
 ## Pendiente de medir en la placa definitiva
 
 El barrido a 240 MHz, y que la PSRAM arranque en octal con el módulo N16R8 real.
+
+## Dirección calibrada (10-dic-2026)
+
+Medida con el banco `code/Servo Bench` y el coche en el piso:
+
+| Qué | Valor | Nota |
+|---|---|---|
+| Centro | SCS **387** | ruedas rectas |
+| Tope izquierdo | SCS **338** | 30° de rueda (29,5° reales) |
+| Tope derecho | SCS **466** | 29° de rueda (28,5° reales) |
+| Desfase izquierda | **3 u** | desde 387 la rueda empieza a girar en 384 |
+| Desfase derecha | **2 u** | desde 387 la rueda empieza a girar en 389 |
+
+El varillaje es asimétrico: el recorrido derecho es mucho mayor que el izquierdo, así que cada lado
+lleva su propio desfase. `scs_steering_position()` lo descuenta al mandar grados y `hw_steering_read()`
+al leer la posición: dentro de la zona muerta la rueda se lee a 0° y fuera de ella el ángulo
+corresponde al recorrido real. Los valores reales están en `../p4_firmware/main/steering_cal.h`, que
+manda sobre el `sdkconfig`; el `Kconfig.projbuild` y este `sdkconfig.defaults` llevan los mismos como
+defecto.

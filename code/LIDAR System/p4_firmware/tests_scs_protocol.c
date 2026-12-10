@@ -33,12 +33,26 @@ int main(void)
     assert(!feed(&p, ack, 3, 1));
     assert(feed(&p, ack + 3, 3, 1));
     uint16_t pos = 0;
-    assert(scs_steering_position(0, 20, 40, 300, 500, 900, &pos) && pos == 500);
-    assert(scs_steering_position(-10, 20, 40, 300, 500, 900, &pos) && pos == 400);
-    assert(scs_steering_position(20, 20, 40, 300, 500, 900, &pos) && pos == 700);
-    assert(scs_steering_position(90, 20, 40, 900, 500, 300, &pos) && pos == 300);
-    assert(!scs_steering_position(0, 0, 40, 300, 500, 900, &pos));
-    assert(!scs_steering_position(0, 20, 40, 300, 900, 500, &pos));
+    assert(scs_steering_position(0, 20, 40, 300, 500, 900, 0, 0, &pos) && pos == 500);
+    assert(scs_steering_position(-10, 20, 40, 300, 500, 900, 0, 0, &pos) && pos == 400);
+    assert(scs_steering_position(20, 20, 40, 300, 500, 900, 0, 0, &pos) && pos == 700);
+    assert(scs_steering_position(90, 20, 40, 900, 500, 300, 0, 0, &pos) && pos == 300);
+    assert(!scs_steering_position(0, 0, 40, 300, 500, 900, 0, 0, &pos));
+    assert(!scs_steering_position(0, 20, 40, 300, 900, 500, 0, 0, &pos));
+    /* con zona muerta: izquierda 20 u, derecha 10 u */
+    assert(scs_steering_position(0, 20, 40, 300, 500, 900, 20, 10, &pos) && pos == 500);
+    assert(scs_steering_position(20, 20, 40, 300, 500, 900, 20, 10, &pos) && pos == 705);
+    assert(scs_steering_position(40, 20, 40, 300, 500, 900, 20, 10, &pos) && pos == 900);
+    assert(scs_steering_position(-10, 20, 40, 300, 500, 900, 20, 10, &pos) && pos == 390);
+    assert(scs_steering_position(-20, 20, 40, 300, 500, 900, 20, 10, &pos) && pos == 300);
+    assert(!scs_steering_position(10, 20, 40, 300, 500, 900, 0, 500, &pos));   /* la zona muerta se come el recorrido */
+    assert(!scs_steering_position(10, 20, 40, 300, 500, 900, -1, 0, &pos));
+    /* valores medidos en el coche: centro 387, izq 338 (30 grados), der 466 (29), desfase 3/2 */
+    assert(scs_steering_position(0, 30, 29, 338, 387, 466, 3, 2, &pos) && pos == 387);
+    assert(scs_steering_position(10, 30, 29, 338, 387, 466, 3, 2, &pos) && pos == 416);
+    assert(scs_steering_position(-10, 30, 29, 338, 387, 466, 3, 2, &pos) && pos == 369);
+    assert(scs_steering_position(29, 30, 29, 338, 387, 466, 3, 2, &pos) && pos == 466);
+    assert(scs_steering_position(-30, 30, 29, 338, 387, 466, 3, 2, &pos) && pos == 338);
     puts("scs protocol and steering mapping: OK");
 }
 

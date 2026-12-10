@@ -65,10 +65,18 @@ El binario queda en `build/servo_bench.bin` (~214 KB; la partición de fábrica 
 
 La página guarda medidas y ajustes en el propio navegador (`localStorage`). **Exportar** (arriba, junto
 a Conectar) abre un resumen con el cero, los desfases, las carreras, la tabla y un **bloque
-`CONFIG_WRO_SERVO_*` listo para pegar en el `Kconfig.projbuild` del firmware de misión**; se puede
-copiar o descargar como `.txt`. En *Ajustes* queda **Exportar tabla (CSV)** para hoja de cálculo.
-**Empezar de cero** borra el cero, los desfases, las carreras y las tablas de los dos lados —pide un
-segundo clic de confirmación— y deja los ajustes de geometría como estaban.
+`CONFIG_WRO_SERVO_*`** (centro, topes, ángulos y **desfase por lado**) listo para pegar en el
+`Kconfig.projbuild` del firmware de misión; se puede copiar o descargar como `.txt`. En *Ajustes*
+queda **Exportar tabla (CSV)** para hoja de cálculo. **Empezar de cero** borra el cero, los desfases,
+las carreras y las tablas de los dos lados —pide un segundo clic de confirmación— y deja los ajustes
+de geometría como estaban.
+
+El firmware de misión ya descuenta ese desfase: `scs_steering_position()` (grados → posición) y
+`hw_steering_read()` (posición → grados) usan la zona muerta de cada lado, así que la rueda empieza a
+girar donde se midió y la lectura no se adelanta dentro de la zona muerta. Los valores del 10-dic
+(centro 387, izq 338, der 466, 30°/29°, desfase 3/2 u) están en
+`p4_firmware/main/steering_cal.h`, que es el que manda sobre el `sdkconfig`; el
+`Kconfig.projbuild` y `s3_firmware/sdkconfig.defaults` llevan los mismos como defecto.
 
 ## Protocolo serie (por si se quiere hablar desde otro programa)
 

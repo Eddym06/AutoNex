@@ -1603,8 +1603,9 @@
       if (tr) L.push('  inicio de rueda   : ' + tr.a);
       if (tr) L.push('  tope de rueda     : ' + tr.b + '  (carrera ' + Math.abs(tr.b - tr.a) + ' u = ' + fmt(Math.abs(tr.b - tr.a) * U2DEG, 2) + ' grados servo -> ' + a.maxDeg.toFixed(1) + ' grados rueda)');
       if (db1) L.push('  desfase de regreso: ' + db1.a + ' -> ' + db1.b + '  (' + Math.abs(db1.b - db1.a) + ' u = ' + fmt(Math.abs(db1.b - db1.a) * U2DEG, 2) + ' grados servo)');
-      L.push('  juego total       : ' + a.total + ' u = ' + fmt(a.total * U2DEG, 2) + ' grados servo');
-      if (a.Rtop != null) L.push('  radio al tope     : ' + Math.round(a.Rtop) + ' mm');
+      if (db0 || db1 || tr) L.push('  juego total       : ' + a.total + ' u = ' + fmt(a.total * U2DEG, 2) + ' grados servo');
+      if (tr && a.Rtop != null) L.push('  radio al tope     : ' + Math.round(a.Rtop) + ' mm');
+      if (!db0 && !db1 && !tr) L.push('  sin medidas');
       L.push('');
     }
     const warns = measurementWarnings();
@@ -1625,17 +1626,24 @@
     L.push('PARA EL FIRMWARE DE MISION (Kconfig.projbuild)');
     const leftTope = data.sides.L.travel ? data.sides.L.travel.b : null;
     const rightTope = data.sides.R.travel ? data.sides.R.travel.b : null;
+    const rStart = data.sides.R.travel ? Math.min(data.sides.R.travel.a, data.sides.R.travel.b) : null;
+    const lStart = data.sides.L.travel ? Math.max(data.sides.L.travel.a, data.sides.L.travel.b) : null;
+    const rightDb = (z != null && rStart != null) ? Math.max(0, rStart - z) : null;
+    const leftDb = (z != null && lStart != null) ? Math.max(0, z - lStart) : null;
     L.push('# posicion SCS con las ruedas rectas y topes medidos');
     L.push('CONFIG_WRO_SERVO_CENTER_POS=' + (z == null ? -1 : z));
     L.push('CONFIG_WRO_SERVO_LEFT_POS=' + (leftTope == null ? -1 : leftTope));
     L.push('CONFIG_WRO_SERVO_RIGHT_POS=' + (rightTope == null ? -1 : rightTope));
     L.push('CONFIG_WRO_SERVO_LEFT_DEG=' + Math.round(cfg.maxDegL));
     L.push('CONFIG_WRO_SERVO_RIGHT_DEG=' + Math.round(cfg.maxDegR));
+    L.push('# desfase (unidades que el servo gira antes de que la rueda empiece a moverse)');
+    L.push('CONFIG_WRO_SERVO_LEFT_DEADBAND=' + (leftDb == null ? 0 : leftDb));
+    L.push('CONFIG_WRO_SERVO_RIGHT_DEADBAND=' + (rightDb == null ? 0 : rightDb));
     if (leftTope == null) L.push('# ojo: falta medir el lado izquierdo (LEFT_POS queda en -1)');
     if (rightTope == null) L.push('# ojo: falta medir el lado derecho (RIGHT_POS queda en -1)');
     L.push('');
-    L.push('# El firmware actual mapea los grados de forma lineal y no compensa');
-    L.push('# la zona muerta del servo (4 u) ni el desfase mecanico medido.');
+    L.push('# El firmware de mision ya descuenta el desfase de cada lado al mandar grados');
+    L.push('# y al leer la posicion (scs_protocol.c / hw_steering.c).');
     return L.join('\n');
   }
 

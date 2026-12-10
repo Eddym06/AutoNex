@@ -210,25 +210,52 @@ menu "WRO - pines y hardware del P4"
     config WRO_SERVO_LEFT_POS
         int "Posicion SCS limite izquierdo medido (-1 = sin calibrar)"
         range -1 1023
-        default 330
+        default 338
+        help
+            Medido el 10-dic-2026 con el banco de direccion (code/Servo Bench) y el coche en el
+            piso: 338 con la rueda a tope a la izquierda.
 
     config WRO_SERVO_CENTER_POS
         int "Posicion SCS con ruedas rectas (-1 = sin calibrar)"
         range -1 1023
-        default 384
+        default 387
+        help
+            Medido: 387 (ruedas rectas, coche en el piso).
 
     config WRO_SERVO_RIGHT_POS
         int "Posicion SCS limite derecho medido (-1 = sin calibrar)"
         range -1 1023
-        default 432
+        default 466
+        help
+            Medido: 466 con la rueda a tope a la derecha. El varillaje es asimetrico: el
+            recorrido derecho es mayor que el izquierdo, y el firmware lo trata por lado.
 
     config WRO_SERVO_LEFT_DEG
         int "Angulo efectivo maximo a la izquierda (grados, 0 = sin medir)"
-        default 32
+        default 30
+        help
+            Medido con transportador: 29,5 (aqui entero, 30).
 
     config WRO_SERVO_RIGHT_DEG
         int "Angulo efectivo maximo a la derecha (grados, 0 = sin medir)"
-        default 34
+        default 29
+        help
+            Medido con transportador: 28,5 (aqui entero, 29).
+
+    config WRO_SERVO_LEFT_DEADBAND
+        int "Unidades SCS que el servo gira a la izquierda antes de que la rueda se mueva"
+        range 0 300
+        default 3
+        help
+            Desfase medido: desde el centro (387) la rueda empieza a girar en 384. Se descuenta
+            al mandar grados y al leer la posicion, para que el angulo de rueda no se adelante.
+
+    config WRO_SERVO_RIGHT_DEADBAND
+        int "Unidades SCS que el servo gira a la derecha antes de que la rueda se mueva"
+        range 0 300
+        default 2
+        help
+            Desfase medido: desde el centro (387) la rueda empieza a girar en 389.
 
     config WRO_WHEEL_DIAMETER_MM
         int "Diametro de la rueda (mm) para convertir el encoder en distancia"

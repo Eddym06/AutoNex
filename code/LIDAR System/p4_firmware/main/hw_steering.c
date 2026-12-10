@@ -70,6 +70,14 @@ static bool pin_conflict(int pin)
         (!CONFIG_WRO_CAM_USB && (pin == CONFIG_WRO_CAM_UART_TX_GPIO || pin == CONFIG_WRO_CAM_UART_RX_GPIO));
 }
 
+/* true si la zona muerta deja recorrido util hacia ese extremo. */
+static bool span_ok(int center, int end, int deadband)
+{
+    if (deadband < 0 || end == center) return false;
+    const int dir = end > center ? 1 : -1;
+    return (end - (center + dir * deadband)) * dir > 0;
+}
+
 static bool read_present_pos(uint16_t *pos)
 {
     const uart_port_t port = (uart_port_t)CONFIG_WRO_SERVO_UART_NUM;
@@ -142,6 +150,7 @@ bool hw_steering_init(void)
         uart_driver_delete(port); return false;
     }
     if (l < 0 || c < 0 || r < 0 || !((l < c && c < r) || (r < c && c < l)) ||
+        !span_ok(c, l, CONFIG_WRO_SERVO_LEFT_DEADBAND) || !span_ok(c, r, CONFIG_WRO_SERVO_RIGHT_DEADBAND) ||
         CONFIG_WRO_SERVO_LEFT_DEG <= 0 || CONFIG_WRO_SERVO_LEFT_DEG >= 90 ||
         CONFIG_WRO_SERVO_RIGHT_DEG <= 0 || CONFIG_WRO_SERVO_RIGHT_DEG >= 90) {
         const uint8_t off[] = {SCS_TORQUE_ENABLE, 0};
@@ -162,11 +171,20 @@ bool hw_steering_read(uint16_t *pos_out, float *degrees)
     if (!ready) return false;
     uint16_t pos = 0;
     if (!read_present_pos(&pos)) return false;
-    const float c = (float)CONFIG_WRO_SERVO_CENTER_POS;
-    const float r = (float)CONFIG_WRO_SERVO_RIGHT_POS, l = (float)CONFIG_WRO_SERVO_LEFT_POS;
-    float deg;
-    if ((r > c) == ((float)pos >= c)) deg = ((float)pos - c) / (r - c) * (float)CONFIG_WRO_SERVO_RIGHT_DEG;   /* lado derecho */
-    else deg = -((float)pos - c) / (l - c) * (float)CONFIG_WRO_SERVO_LEFT_DEG;                                  /* lado izquierdo */
+    /* Inversa del mapeo: se descuenta la zona muerta de cada lado, asi que dentro de ella la
+     * rueda se lee a 0 grados (el servo se mueve pero la rueda todavia no). */
+    const int c = CONFIG_WRO_SERVO_CENTER_POS;
+    const int l = CONFIG_WRO_SERVO_LEFT_POS, r = CONFIG_WRO_SERVO_RIGHT_POS;
+    const int rdir = r > c ? 1 : -1, ldir = l > c ? 1 : -1;
+    const int rstart = c + rdir * CONFIG_WRO_SERVO_RIGHT_DEADBAND;
+    const int lstart = c + ldir * CONFIG_WRO_SERVO_LEFT_DEADBAND;
+    float deg = 0.0f;
+    if (((int)pos - c) * rdir >= 0) {
+        if (((int)pos - rstart) * rdir > 0)
+            deg = fabsf((float)((int)pos - rstart) / (float)(r - rstart)) * (float)CONFIG_WRO_SERVO_RIGHT_DEG;
+    } else if (((int)pos - lstart) * ldir > 0) {
+        deg = -fabsf((float)((int)pos - lstart) / (float)(l - lstart)) * (float)CONFIG_WRO_SERVO_LEFT_DEG;
+    }
     if (pos_out) *pos_out = pos;
     if (degrees) *degrees = deg;
     return true;
@@ -179,7 +197,8 @@ void hw_steering_set(float degrees)
     uint16_t pos;
     if (!scs_steering_position(degrees, CONFIG_WRO_SERVO_LEFT_DEG, CONFIG_WRO_SERVO_RIGHT_DEG,
                                CONFIG_WRO_SERVO_LEFT_POS, CONFIG_WRO_SERVO_CENTER_POS,
-                               CONFIG_WRO_SERVO_RIGHT_POS, &pos)) { ready = false; return; }
+                               CONFIG_WRO_SERVO_RIGHT_POS, CONFIG_WRO_SERVO_LEFT_DEADBAND,
+                               CONFIG_WRO_SERVO_RIGHT_DEADBAND, &pos)) { ready = false; return; }
     /* SCSCL envia las palabras de 16 bits con byte alto primero. Tiempo y velocidad 0. */
     const uint8_t data[] = {SCS_GOAL_POSITION, (uint8_t)(pos >> 8), (uint8_t)pos, 0, 0, 0, 0};
     if (!transact(SCS_WRITE, data, sizeof data)) {
