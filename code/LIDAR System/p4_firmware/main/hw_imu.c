@@ -44,7 +44,14 @@ static esp_err_t write_reg(uint8_t reg, uint8_t val)
 
 static esp_err_t read_regs(uint8_t reg, uint8_t *out, size_t n)
 {
-    return i2c_master_transmit_receive(s_dev, &reg, 1, out, n, 20);
+    esp_err_t err = i2c_master_transmit_receive(s_dev, &reg, 1, out, n, 20);
+    if (err != ESP_OK && s_bus) {
+        /* Una lectura fallida puede dejar el driver en ESP_ERR_INVALID_STATE y ya no
+         * recupera solo (visto en el banco a los ~14 s). Reiniciar el bus y reintentar. */
+        (void)i2c_master_bus_reset(s_bus);
+        err = i2c_master_transmit_receive(s_dev, &reg, 1, out, n, 20);
+    }
+    return err;
 }
 
 /* Autoanalisis al arrancar: mide el sesgo en ventanas de 1 s hasta que dos seguidas coinciden.
