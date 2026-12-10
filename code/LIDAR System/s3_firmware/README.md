@@ -25,7 +25,7 @@ Fuera del mapa quedan 26-32 (flash), **33-37 (PSRAM octal)**, 19/20 (USB nativo)
 | Servo TX / RX (UART2) | 4 / 5 | el P4 lo tenía en UART3, que el S3 no tiene |
 | Motor IN1 / IN2 | 6 / 7 | LEDC 1 kHz, sin pin de enable |
 | Encoder del eje (canal B) | 8 | un solo canal, como en el P4 |
-| IMU SDA / SCL | 9 / 10 | |
+| IMU SDA / SCL | 47 / 48 | medido: 9/10 no dan ACK I²C en esta placa; 47/48 verificado (0x68) |
 | ToF SDA / SCL | 13 / 14 | bus propio (el P4 usaba 5/6) |
 | Cámara RX (UART0) | 17 | el S3 manda la tabla a 921600 |
 | START | 21 | |

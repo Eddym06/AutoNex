@@ -123,7 +123,8 @@ bool hw_steering_init(void)
     ready = false;
     if (!CONFIG_WRO_ACKERMANN_HW_CONFIGURED || tx < 0 || rx < 0 || tx == rx ||
         pin_conflict(tx) || pin_conflict(rx) || port == UART_NUM_0 ||
-        port == CONFIG_WRO_LIDAR_UART_NUM || (!CONFIG_WRO_CAM_USB && !CONFIG_WRO_CAM_I2C && port == UART_NUM_2)) {
+        port == CONFIG_WRO_LIDAR_UART_NUM ||
+        (!CONFIG_WRO_CAM_USB && !CONFIG_WRO_CAM_I2C && port == (uart_port_t)CONFIG_WRO_CAM_UART_NUM)) {
         ESP_LOGW(TAG, "UART/pines sin configurar: traccion bloqueada");
         return false;
     }
