@@ -22,7 +22,10 @@ void vision_config_default(vision_config_t *c)
     c->pass_side_red = 1;
     c->pass_side_green = -1;
     c->enforce_color_side = true;
-    c->focal_px = 192.0f;   /* medido el 9-dic-2026: bloque de 5 cm de ancho a 30 cm exactos = 32 px en QQVGA (antes 118,6) */
+    /* Medido el 10-dic-2026 con el bloque de 5 cm de ancho a 16 in (406 mm, cinta metrica):
+     * 21,4 px de ancho en QQVGA -> focal = 406 x 50 / 21,4 = 174 px. Antes 192, medido a 30 cm
+     * (que daba +9 % de distancia, 446 mm para 406 mm). Con 174 el mismo objeto da 406 mm. */
+    c->focal_px = 174.0f;
     c->camera_height_cm = 5.0f;
     c->horizon_row = 30.0f;
     c->pillar_width_cm = 5.0f;

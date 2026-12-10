@@ -1,0 +1,4 @@
+build/
+sdkconfig.camdiag
+sdkconfig.camdiag.old
+managed_components/
