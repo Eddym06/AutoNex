@@ -260,6 +260,11 @@ class Link:
             if len(self.buf) > 65536:
                 self.buf.clear()
         if not self.stop.is_set():
+            try:
+                if self.ser:
+                    self.ser.close()                 # si no, Windows deja el COM bloqueado y no se puede reconectar
+            except Exception:
+                pass
             self.ser = None
             hub.emit(dict(type="link", link=self.status()))
 
@@ -374,6 +379,8 @@ class Demo:
                 self.yaw = 0.0
                 self.bias = random.uniform(-0.05, 0.05)
                 self.link.feed(f"$I bias={self.bias:.3f}")
+            elif c == "B":
+                pass                                  # prueba del boton START: el robot simulado no tiene boton
             elif c == "Z":
                 self.lid_rev = 0
                 self.link.feed("$Z ok")
@@ -472,7 +479,7 @@ class Demo:
                            acc_ok=1, ax=round(random.gauss(0, 0.004), 3), ay=round(random.gauss(0, 0.004), 3), az=round(1 + random.gauss(0, 0.004), 3),
                            tof_en=self.tof_en, tof_ok=1 if (self.tof_en and tof < 1200) else 0, tof_mm=int(max(0, tof)), tof_off=self.tof_off, yaw=round(self.yaw, 1), bias=round(self.bias, 3),
                            lid_raw=0, lid_pk=int(now * 80) % 99999, lid_chk=0, lid_rev=self.lid_rev, lid_pts=360 * self.lid_rev,
-                           cam_ok=1, cam_bytes=int(now * 4000) % 10**8, cam_lost=0)
+                           cam_ok=1, cam_bytes=int(now * 4000) % 10**8, cam_lost=0, btn=0, btn_n=0, btn_test=0)
                 self.link.feed("$T " + json.dumps(tel))
             if n % 2 == 1:
                 self.link.feed("$P " + json.dumps(dict(t=int(now * 1000), goal=self.goal, ok=1, pos=int(387 + self.deg * 2.7), deg=round(self.deg, 1))))
@@ -838,7 +845,7 @@ async def connect(body: dict) -> dict:
     if other.connected and other.port.upper() == port.upper() and port.upper() != "DEMO":
         raise HTTPException(409, f"{port} ya lo usa el otro enlace")
     try:
-        await asyncio.to_thread(LINKS[role].open, port, int(body.get("baud", 115200)))
+        await asyncio.to_thread(LINKS[role].open, port, int(num(body.get("baud", 115200), 1200, 3_000_000)))
     except serial.SerialException as e:
         raise HTTPException(500, f"No se pudo abrir {port}: {e}")
     return LINKS[role].status()
@@ -888,6 +895,8 @@ def cmd_to_line(name: str, b: dict) -> tuple[str, str]:
         return "brain", f"F {int(num(b.get('mm'), -500, 500))}"
     if name == "mode":
         return "brain", f"O {int(num(b.get('mode'), 0, 4))}"
+    if name == "btn_test":
+        return "brain", f"B {1 if b.get('on') else 0}"
     raise HTTPException(400, "orden desconocida")
 
 
@@ -932,6 +941,8 @@ async def params_action(target: str, action: str) -> dict:
         await asyncio.sleep(0.8)
         link.cfg_collect = False
         vals, link.cfg_lines = link.cfg_lines, {}
+        if not vals:
+            raise HTTPException(504, "La cámara no contestó a «dump»: ¿firmware sin consola de ajustes? Flashea «Cámara WiFi (Cam Diag)» actualizado.")
         hub.emit(dict(type="cfg", target="cam", values=vals))
         return dict(ok=True, count=len(vals))
     link.write(lines[action])

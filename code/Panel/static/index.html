@@ -120,7 +120,8 @@
       </article>
     </div>
 
-    <article class="card steer">
+    <div class="steerrow">
+    <article class="card steer" id="cardSteer">
       <header>
         <h2>Dirección Ackermann</h2><button class="qm" data-help="steer" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="steerChip">–</span>
         <div class="spacer"></div>
@@ -142,6 +143,16 @@
         </div>
       </div>
     </article>
+      <article class="card" id="cardBtn">
+        <header><h2>Botón START</h2><button class="qm" data-help="startBtn" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="btnChip">–</span></header>
+        <div class="btnview">
+          <div class="led" id="btnLed"></div>
+          <div class="btntxt"><b id="btnState">–</b><span class="muted small" id="btnCnt">Pulsaciones: –</span></div>
+        </div>
+        <div class="btnrow" style="margin:10px 0 0"><button class="btn" id="btnTest" title="Mientras está activo, pulsar el botón del robot solo se cuenta: no arranca ni detiene la corrida.">Probar el botón</button></div>
+        <div class="muted small" id="btnMsg" style="margin-top:8px"></div>
+      </article>
+    </div>
   </div>
   <div class="note-motor" id="motorNote" hidden>⚠ El motor solo gira si el firmware se compiló con «Motores habilitados» (pestaña Compilar).</div>
 </section>

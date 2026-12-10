@@ -254,6 +254,7 @@ function updateSensors() {
   else { tc.textContent = t.tof_ok ? 'con eco' : 'sin eco'; tc.className = 'chip ' + (t.tof_ok ? 'ok' : 'warn'); }
   S.fwTof = t.tof_en; tofNote();
   if (tofCollect) { if (t.tof_ok && t.t !== tofCollect.last) { tofCollect.vals.push(t.tof_mm); tofCollect.last = t.t; } }
+  updateBtn(t);
   // lidar
   $('#lidRev').textContent = t.lid_rev ?? '–'; $('#lidPk').textContent = t.lid_pk ?? '–'; $('#lidChk').textContent = t.lid_chk ?? '–'; $('#lidPts').textContent = t.lid_pts ?? '–';
   // volante
@@ -285,6 +286,7 @@ let tofCollect = null;
 $('#tofCal').onclick = async () => {
   const known = +$('#tofKnown').value, msg = $('#tofMsg');
   if (!(known >= 20 && known <= 1500)) { msg.textContent = 'Escribe la distancia real en mm (20–1500).'; return; }
+  if (S.tel.tof_en === 0) { msg.textContent = 'El firmware conectado se compiló con el ToF desactivado: actívalo en el interruptor, compila y flashea.'; return; }
   if (!S.tel.tof_ok) { msg.textContent = 'El ToF no devuelve eco: apunta a un objeto plano dentro de su alcance.'; return; }
   msg.textContent = 'Midiendo 2 s…'; tofCollect = { vals: [], last: null };
   await new Promise(r => setTimeout(r, 2000));
@@ -311,6 +313,37 @@ $('#tofEnable').onchange = async e => {
   catch (err) { toast(err.message, true); e.target.checked = !e.target.checked; }
   tofNote();
 };
+
+/* -- boton START: nivel en vivo, contador y modo prueba (las pulsaciones no arrancan la corrida) */
+let btnTest = false, btnTestTimer = null, btnN0 = 0, btnDownSince = 0, btnLastN = null, btnLastAt = 0;
+function updateBtn(t) {
+  const has = t.btn !== undefined, led = $('#btnLed'), chip = $('#btnChip');
+  led.className = 'led' + (!has || t.btn < 0 ? ' na' : t.btn ? ' down' : '');
+  if (!has) { $('#btnState').textContent = '–'; chip.textContent = 'sin dato'; chip.className = 'chip'; $('#btnCnt').textContent = 'El firmware conectado no informa del botón: recompila y flashea.'; return; }
+  if (t.btn < 0) { $('#btnState').textContent = 'SIN BOTÓN'; chip.textContent = 'GPIO desactivado'; chip.className = 'chip warn'; $('#btnCnt').textContent = 'WRO_START_GPIO = −1'; return; }
+  $('#btnState').textContent = t.btn ? 'PULSADO' : 'SUELTO';
+  if (btnLastN != null && t.btn_n > btnLastN) btnLastAt = performance.now();
+  btnLastN = t.btn_n;
+  $('#btnCnt').textContent = `Pulsaciones: ${t.btn_n}` + (btnLastAt ? ` · última hace ${Math.round((performance.now() - btnLastAt) / 1000)} s` : '');
+  if (t.btn) { if (!btnDownSince) btnDownSince = performance.now(); } else btnDownSince = 0;
+  const stuck = btnDownSince && performance.now() - btnDownSince > 4000;
+  chip.textContent = stuck ? 'atascado' : btnTest ? 'prueba activa' : 'listo'; chip.className = 'chip ' + (stuck ? 'bad' : btnTest ? 'warn' : 'ok');
+  if (stuck) $('#btnMsg').textContent = '⚠ Lleva más de 4 s pulsado: revisa que no esté atascado ni el cable a GND.';
+  if (btnTest) {
+    const got = t.btn_n - btnN0;
+    if (!stuck) $('#btnMsg').textContent = got > 0 ? `✔ El botón responde (${got} pulsación${got > 1 ? 'es' : ''} en esta prueba). Puedes seguir o terminar.` : 'Modo prueba: pulsa el botón del robot. No arrancará la corrida.';
+    if (t.btn_test === 0) $('#btnMsg').textContent = '⚠ El robot no confirma el modo prueba (¿firmware viejo?): una pulsación podría arrancar la corrida.';
+  }
+}
+async function btnTestSet(on) {
+  btnTest = on; clearInterval(btnTestTimer); btnTestTimer = null;
+  $('#btnTest').classList.toggle('on', on); $('#btnTest').textContent = on ? 'Terminar la prueba' : 'Probar el botón';
+  if (on) { btnN0 = S.tel.btn_n || 0; $('#btnMsg').textContent = 'Modo prueba: pulsa el botón del robot. No arrancará la corrida.'; }
+  else $('#btnMsg').textContent = '';
+  await brainCmd('btn_test', { on });
+  if (on) btnTestTimer = setInterval(() => { if (!S.links.brain.connected) btnTestSet(false); else brainCmd('btn_test', { on: true }); }, 2000);   // el robot sale solo del modo prueba si dejan de llegar
+}
+$('#btnTest').onclick = () => { if (!S.links.brain.connected) { toast('Conecta primero el cerebro', true); return; } btnTestSet(!btnTest); };
 
 /* -- motor: flechas con palanca de potencia */
 const pwr = $('#pwr'); pwr.value = localStorage.pwr || 50; $('#pwrTxt').textContent = pwr.value + '%';
@@ -340,14 +373,18 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if ((e.key === 'ArrowUp' && S.driveDir > 0) || (e.key === 'ArrowDown' && S.driveDir < 0)) stopDrive(); });
 
 /* -- volante */
-let sweepTimer = null, sweepSide = 1;
+let sweepTimer = null, sweepT0 = 0, sweepBusy = false;
+const SWEEP_AMP = 24, SWEEP_PERIOD_S = 8;          // seno suave: ~19 °/s como mucho, sin llegar a los topes
 const steer = deg => api('/api/cmd/steer', 'POST', { deg }).catch(e => { stopSweep(); toast(e.message, true); });
 function stopSweep() { clearInterval(sweepTimer); sweepTimer = null; S.sweeping = false; $('#stSweep').classList.remove('on'); }
 $('#stSweep').onclick = () => {
-  if (S.sweeping) { stopSweep(); steer(0); return; }
-  S.sweeping = true; $('#stSweep').classList.add('on');
-  const go = () => { steer(sweepSide > 0 ? 28 : -29); $('#stSlider').value = sweepSide > 0 ? 28 : -29; sweepSide *= -1; };
-  go(); sweepTimer = setInterval(go, 1400);
+  if (S.sweeping) { stopSweep(); steer(0); $('#stSlider').value = 0; return; }
+  S.sweeping = true; $('#stSweep').classList.add('on'); sweepT0 = performance.now();
+  sweepTimer = setInterval(async () => {
+    if (sweepBusy) return;                           // no se encolan ordenes si el robot tarda en contestar
+    const deg = +(SWEEP_AMP * Math.sin(2 * Math.PI * (performance.now() - sweepT0) / 1000 / SWEEP_PERIOD_S)).toFixed(1);
+    $('#stSlider').value = deg; sweepBusy = true; await steer(deg); sweepBusy = false;
+  }, 100);
 };
 $('#stCenter').onclick = () => { stopSweep(); $('#stSlider').value = 0; steer(0); };
 let sliderT = 0;
@@ -489,6 +526,9 @@ function markChanged(target, key) {
 function commit(target, f, v) {
   S.vals[target][f.key] = v; markChanged(target, f.key);
   if (target === 'cam' && /\.(hue_lo|hue_hi|enabled)$/.test(f.key) && !f.key.startsWith('camera.')) drawHue(f.key.split('.')[0]);
+  if (target === 'cam' && f.key.startsWith('camera.') && f.key !== 'camera.apply' && !S.vals.cam['camera.apply'] && performance.now() - (S.applyHint || -1e9) > 10000) {
+    S.applyHint = performance.now(); toast('Activa «Aplicar ajustes del sensor»: sin él, este ajuste no llega a la imagen.');
+  }
   clearTimeout(sendT[f.key]);
   sendT[f.key] = setTimeout(() => api('/api/param', 'POST', { target, key: f.key, value: f.type === 'b' ? String(!!v) : String(v) }).catch(e => toast(e.message, true)), 180);
   if (target === 'brain' && f.key === 'auto_mode') applyScope();
@@ -713,7 +753,7 @@ function renderProjects() {
 }
 async function loadKconfig() {
   const box = $('#kconfig'), note = $('#kcNote'); box.replaceChildren();
-  if (!S.project === 's3') { note.textContent = 'solo para el cerebro'; $('#kcApply').disabled = true; return; }
+  if (S.project !== 's3') { note.textContent = 'solo para el cerebro'; $('#kcApply').disabled = true; return; }
   const r = await api('/api/kconfig/' + S.project).catch(() => null);
   $('#kcApply').disabled = !r?.exists; note.textContent = r?.exists ? 'se escriben en el sdkconfig del proyecto' : 'compila una vez para crear el sdkconfig';
   if (!r?.exists) return;

@@ -64,7 +64,7 @@ main{padding:16px 18px;max-width:1500px;margin:0 auto}
 
 /* sensores */
 .sgrid{display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(320px,.8fr);grid-template-areas:"lidar stack" "steer stack"}
-.lidar{grid-area:lidar}.stack{grid-area:stack;display:flex;flex-direction:column;gap:14px}.steer{grid-area:steer}
+.lidar{grid-area:lidar}.stack{grid-area:stack;display:flex;flex-direction:column;gap:14px}.steerrow{grid-area:steer;display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:14px;align-items:start}
 #map{width:100%;aspect-ratio:1.25/1;max-height:560px;display:block;background:#0a0f15;border-radius:10px;border:1px solid #1d2733}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;color:var(--muted);font-size:12px}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -151,6 +151,14 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .vis th{color:var(--muted);font-weight:600}
 input[type=password]{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;min-width:0;flex:1}
 .calrow select{flex:1}
+
+/* boton START */
+.btnview{display:flex;align-items:center;gap:14px}
+.led{width:46px;height:46px;border-radius:50%;background:#1b2633;border:2px solid var(--line);flex:none;transition:background .06s,box-shadow .06s}
+.led.down{background:var(--ok);border-color:#34d399;box-shadow:0 0 18px rgba(52,211,153,.7)}
+.led.na{opacity:.4}
+.btntxt{display:flex;flex-direction:column;gap:2px}.btntxt b{font-size:18px;letter-spacing:.04em}
+@media (max-width:640px){.steerrow{grid-template-columns:1fr}}
 
 /* rampa del IT */
 .rampbox{margin-top:10px}

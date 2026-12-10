@@ -113,6 +113,13 @@ static void start_button_init(void)
     gpio_config(&cfg);
 }
 
+/* Nivel crudo del boton para el panel: 1 = pulsado, 0 = suelto, -1 = sin boton (GPIO < 0). */
+static int start_button_level(void)
+{
+    if (CONFIG_WRO_START_GPIO < 0) return -1;
+    return gpio_get_level((gpio_num_t)CONFIG_WRO_START_GPIO) == 0 ? 1 : 0;
+}
+
 static bool start_button_event(void)
 {
     if (CONFIG_WRO_START_GPIO < 0) return false;
@@ -173,6 +180,10 @@ static volatile int s_mode_req = -1;
 static char s_over[OVER_MAX];
 static SemaphoreHandle_t s_over_lock;
 static volatile bool s_cfg_req, s_imu_reset_req, s_lidar_reset_req;
+/* Prueba del boton START desde el panel: "B 1" (se repite cada pocos segundos) hace que las pulsaciones solo se cuenten y no
+ * arranquen ni detengan la corrida; sin "B 1" durante 5 s vuelve solo a lo normal (si el panel se cierra, el boton vuelve a funcionar). */
+static volatile int64_t s_btn_test_until_us;
+static volatile uint32_t s_btn_presses;
 
 static void over_set(const char *key, const char *val)
 {
@@ -320,6 +331,8 @@ static void manual_rx_task(void *arg)
                 else if (line[1] == 'G' || line[1] == 'g') cfg_dump();
                 else if (sscanf(line + 1, "%47s %39s", key, val) == 2) over_set(key, val);
                 else printf("$K_ERR formato\n");
+            } else if (line[0] == 'B' || line[0] == 'b') {
+                s_btn_test_until_us = strtol(line + 1, NULL, 10) ? esp_timer_get_time() + 5000000LL : 0;
             } else if (line[0] == 'I' || line[0] == 'i') {
                 s_imu_reset_req = true;
             } else if (line[0] == 'Z' || line[0] == 'z') {
@@ -694,14 +707,15 @@ void app_main(void)
                    "\"imu_n\":%lu,\"imu_err\":%lu,\"dps\":%.2f,\"acc_ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,"
                    "\"tof_en\":%d,\"tof_ok\":%d,\"tof_mm\":%u,\"tof_off\":%d,\"yaw\":%.1f,\"bias\":%.3f,"
                    "\"lid_raw\":0,\"lid_pk\":%lu,\"lid_chk\":%lu,\"lid_rev\":%lu,\"lid_pts\":%lu,"
-                   "\"cam_ok\":%d,\"cam_bytes\":%lu,\"cam_lost\":%lu}\n",
+                   "\"cam_ok\":%d,\"cam_bytes\":%lu,\"cam_lost\":%lu,\"btn\":%d,\"btn_n\":%lu,\"btn_test\":%d}\n",
                    (long long)(now_us / 1000), enc_ok ? 1 : 0, (long)counts, (double)cps,
                    (double)deg, (double)dist_mm, (double)speed_cm_s, (double)cmd_pct,
                    (unsigned long)imu_n, (unsigned long)imu_err, (double)imu_dps, acc_ok ? 1 : 0,
                    (double)acc[0], (double)acc[1], (double)acc[2],
                    CONFIG_WRO_TOF_ENABLED ? 1 : 0, tof_ok ? 1 : 0, (unsigned)tof_mm, hw_tof_offset_mm(), (double)s_yaw_deg, (double)hw_imu_bias_dps(),
                    (unsigned long)pk, (unsigned long)chk, (unsigned long)rev, (unsigned long)lid_pts,
-                   cam_ok ? 1 : 0, (unsigned long)cam_bytes, (unsigned long)cam_lost);
+                   cam_ok ? 1 : 0, (unsigned long)cam_bytes, (unsigned long)cam_lost,
+                   start_button_level(), (unsigned long)s_btn_presses, (int64_t)now_us < s_btn_test_until_us ? 1 : 0);
             fputs(tline, stdout);
             if (tn > 0 && tn < (int)sizeof(tline)) remote_link_write(tline, (size_t)tn);
         }
@@ -714,7 +728,10 @@ void app_main(void)
         }
 
         if (start_button_event()) {
-            if (s_running || start_at_us) {
+            ++s_btn_presses;
+            if ((int64_t)now_us < s_btn_test_until_us) {
+                ESP_LOGI(TAG, "START (prueba): pulsacion %lu detectada, no arranca ni detiene la corrida", (unsigned long)s_btn_presses);
+            } else if (s_running || start_at_us) {
                 start_at_us = 0;
                 mission_stop("boton START");
             } else if (!hw_steering_ready()) {

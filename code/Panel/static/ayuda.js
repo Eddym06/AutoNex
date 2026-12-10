@@ -60,12 +60,25 @@ const HELP = {
     q: 'Servo SCS0009 (ID 1, 1 Mbaud) que mueve las ruedas delanteras. «Pedido» es el ángulo que se le ordena, «Real» el que informa el servo y «Posición SCS» su valor crudo. El ángulo positivo es hacia la derecha. El dibujo muestra las ruedas con geometría Ackermann (la interior gira más que la exterior) y el centro de giro. «Radio de giro» = distancia entre ejes (16,3 cm) / tan(ángulo). A 29° son unos 29 cm.',
     c: 'Pulsa «Calibración ▸»: abre el banco de dirección, que usa su propio firmware (Servo Bench) y suelta el puerto del cerebro. Allí se mide el centro (ruedas rectas), los topes izquierdo y derecho y el desfase (zona muerta del varillaje, que es distinta a cada lado). «Aplicar al código» escribe esos valores en steering_cal.h y en el sdkconfig, y rechaza valores imposibles. Después hay que volver a compilar y flashear la misión. Valores medidos el 10-dic: centro 387, topes 338 / 466, desfase 3 / 2.',
     p: [
-      ['↔ Lado a lado', 'Barre el volante entre los dos topes despacio, para ver que no roza ni vibra.'],
+      ['↔ Lado a lado', 'Mueve el volante en un vaivén suave (±24° en un ciclo de 8 s, unos 19°/s como máximo) sin llegar a los topes, para ver que no roza, no vibra ni se atasca. Vuelve a pulsarlo para parar.'],
       ['Centrar', 'Lleva el volante al centro calibrado. Con las ruedas rectas debe quedar a 0°.'],
       ['Deslizador', 'Pide un ángulo (−30 a +29°). Izquierda es negativo, derecha positivo.'],
       ['Chip «servo responde»', 'El servo contestó a la última consulta; si dice «sin respuesta», revisa cable, alimentación o el ID.'],
     ],
     n: 'Servo Bench reemplaza el firmware de misión mientras mides: al terminar flashea de nuevo «Cerebro ESP32-S3 (misión)».',
+  },
+
+  startBtn: {
+    t: 'Botón START',
+    q: 'Pulsador físico del robot (GPIO 48 a GND, con resistencia interna a positivo): suelto lee alto y pulsado lee bajo. En la corrida real, una pulsación arranca la misión (con 1 s de espera) y otra la detiene. Aquí se ve su estado en vivo y cuántas pulsaciones ha contado el robot. Parece una tontería probarlo, pero un cable flojo, un pulsador gastado o un pin mal soldado lo dejan sin responder justo en la competencia.',
+    c: 'Pulsa «Probar el botón»: el robot entra en modo prueba y las pulsaciones solo se cuentan, no arrancan ni detienen la corrida (con los motores habilitados, una pulsación normal SÍ haría arrancar el robot). Pulsa el botón físico varias veces: el círculo se enciende y el contador sube; si el mensaje dice «El botón responde», está bien. «Terminar la prueba» lo devuelve a lo normal. Si cierras el panel o se pierde la conexión, el robot sale solo del modo prueba a los 5 s.',
+    p: [
+      ['SUELTO / PULSADO', 'Nivel del pin en este instante (se actualiza 10 veces por segundo; una pulsación muy corta puede no verse en el círculo pero sí en el contador).'],
+      ['Pulsaciones', 'Pulsaciones válidas contadas por el robot desde que arrancó, ya sin rebotes (debe mantenerse cerrado unos 4 ms).'],
+      ['atascado', 'Más de 4 s seguido pulsado: pulsador atascado o cable a GND.'],
+      ['sin dato', 'El firmware cargado es anterior a esta función: compila y flashea el cerebro.'],
+    ],
+    n: 'Si al encender el robot el botón ya estaba cerrado, el firmware lo ignora hasta que lo sueltes y lo pulses de nuevo, para que no arranque solo.',
   },
 
   /* ============================================================ CAMARA */
@@ -81,7 +94,7 @@ const HELP = {
   camShot: {
     t: 'Lo que ve la cámara',
     q: 'Pide una imagen a la cámara y muestra la tabla de objetos que detecta. Sirve para comprobar el encuadre, el horizonte y que los colores se ven bien con la luz de la sala antes de tocar umbrales. No cambia nada del robot.',
-    c: 'Con el PC en la red AutoNex-Cam, pulsa «Solicitar imagen» (JPEG, comprimida) o «Color exacto (BMP)», sin compresión, que es la que debes usar para juzgar los colores. «En vivo» repite la petición cada 1,2 s. «Guardar copia» deja la foto en code/Panel/capturas/ (en vivo no guarda). La tabla muestra, por objeto, color, posición en x, ancho y distancia en mm: compárala con una regla para validar la calibración del montaje.',
+    c: 'Con el PC en la red AutoNex-Cam, pulsa «Solicitar imagen» (JPEG, comprimida) o «Color exacto (BMP)», sin compresión, que es la que debes usar para juzgar los colores. «En vivo» repite la petición cada 1,2 s. «Guardar copia» deja la foto en code/Panel/capturas/ (en vivo no guarda). Los ajustes de la pestaña se aplican al instante en la cámara (no hace falta esperar a pedir la foto): los del sensor (exposición, ganancia, blancos…) cambian la imagen; los umbrales de color solo cambian la tabla de objetos, no los píxeles. La tabla muestra, por objeto, color, posición en x, ancho y distancia en mm: compárala con una regla para validar la calibración del montaje.',
     p: [
       ['Dirección (arriba a la derecha)', 'Dirección de la cámara; por defecto http://192.168.4.1. Se recuerda entre sesiones.'],
       ['Cuadros / objetos', 'Cuadros procesados por la cámara y objetos detectados en el último.'],
@@ -114,7 +127,7 @@ const HELP = {
   'cam.sensor': {
     t: 'Sensor de imagen',
     q: 'Registros del sensor OV3660: exposición, ganancia, balance de blancos, brillo, contraste y orientación. Determinan cómo llega la imagen antes de buscar colores. Con «Aplicar ajustes del sensor» apagado la cámara no toca nada y usa los valores del driver.',
-    c: 'Enciende «Aplicar ajustes del sensor». Lo habitual es dejar los controles automáticos, esperar a que converjan y fijarlos con «Congelar tras N cuadros»: así una pared brillante o el parpadeo de una lámpara no mueve los umbrales de color en mitad de la ronda. Si la imagen está muy oscura o quemada, apaga el automático y ajusta el valor manual mirando la vista previa. Guarda cuando quede bien.',
+    c: 'Cada cambio viaja a la cámara al instante (por el USB de la placa, con la cámara conectada arriba) y se escribe en el sensor en ese momento: la siguiente foto que pidas ya lo lleva. Enciende «Aplicar ajustes del sensor». Lo habitual es dejar los controles automáticos, esperar a que converjan y fijarlos con «Congelar tras N cuadros»: así una pared brillante o el parpadeo de una lámpara no mueve los umbrales de color en mitad de la ronda. Si la imagen está muy oscura o quemada, apaga el automático y ajusta el valor manual mirando la vista previa. Guarda cuando quede bien.',
     p: [
       ['Aplicar ajustes del sensor', 'Interruptor general de este grupo.'],
       ['Exposición automática / manual', 'Tiempo que el sensor recoge luz. Manual (0–1200) solo vale con la automática apagada. Nivel de exposición auto (−2…2) la hace más clara u oscura.'],

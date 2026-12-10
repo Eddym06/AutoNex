@@ -12,6 +12,12 @@
  *       GET /camara.bmp       el cuadro sin compresion (RGB565 -> BMP 24 bits), para juzgar color
  *       GET /estado           JSON con la tabla de vision (color, x, ancho, distancia_mm)
  *
+ * Ajustes en vivo por la consola USB (una linea de texto, como el firmware del robot):
+ *   set <clave> <valor>   cambia un ajuste y lo APLICA AL INSTANTE (la siguiente foto ya lo lleva)
+ *   save | defaults | dump | help
+ *   Claves: las de vision_config_t, p. ej. camera.exposure, camera.auto_exposure, red.hue_lo, focal_px.
+ *   Los registros del sensor (camera.*) solo se aplican con "set camera.apply true".
+ *
  * Comandos por la consola USB (una letra):
  *   F  JPEG del cuadro actual en base64      R  RGB565 crudo (160x120) en base64
  *   T  tabla de sensores en hexadecimal      I  informacion del sensor y de los umbrales
@@ -40,6 +46,7 @@
 #include "flip.h"
 #include "sensor_table_protocol.h"
 #include "vision.h"
+#include "vision_config_cmd.h"
 #include "vision_settings.h"
 #include "vision_table.h"
 
@@ -114,6 +121,46 @@ static void informacion(void)
     for (int i = 1; i < VISION_CLASS_COUNT; ++i) {
         printf("INFO color %d (%s): tono %d..%d sat_min %u val_min %u activo=%d\n", i, color_name(i),
                c.hsv[i].hue_lo, c.hsv[i].hue_hi, c.hsv[i].sat_min, c.hsv[i].val_min, c.hsv[i].enabled);
+    }
+}
+
+/* Ajustes en vivo: lineas "set/save/dump/defaults". Un cambio llega a la camara en el mismo instante: los registros del
+ * sensor se escriben ya y la vision usa los umbrales nuevos desde el cuadro siguiente, asi que /camara.jpg ya los lleva. */
+static void ajustes_evento(vision_cmd_parser_t *p, vision_cmd_event_t ev, vision_config_t *working, vision_config_t *config,
+                           unsigned *cuadros_desde_ajuste)
+{
+    switch (ev) {
+    case VISION_CMD_CHANGED:
+        vision_settings_submit(working, false);
+        vision_settings_current(config);                 /* ya saneada */
+        *working = *config;
+        vision_camera_apply_settings(&config->camera);
+        *cuadros_desde_ajuste = 0;
+        printf("INFO cfg: aplicado (sin guardar: escribe 'save')\n");
+        break;
+    case VISION_CMD_SAVE:
+        printf("INFO cfg: guardar -> %s\n", esp_err_to_name(vision_settings_save()));
+        break;
+    case VISION_CMD_DEFAULTS:
+        vision_settings_reset();
+        vision_settings_current(config);
+        *working = *config;
+        config->use_ground_distance = false;
+        working->use_ground_distance = false;
+        vision_camera_apply_settings(&config->camera);
+        *cuadros_desde_ajuste = 0;
+        printf("INFO cfg: valores de fabrica\n");
+        break;
+    case VISION_CMD_DUMP: {
+        static char texto[3072];
+        vision_config_format(config, texto, sizeof texto);
+        printf("%s", texto);
+        printf("# fin\n");
+        break;
+    }
+    case VISION_CMD_REPLY: printf("INFO cfg: %s\n", p->reply); break;
+    case VISION_CMD_ERROR: printf("INFO cfg: error: %s\n", p->reply); break;
+    default: break;
     }
 }
 
@@ -283,7 +330,7 @@ void app_main(void)
 {
     consola_init();
     printf("\n== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==\n");
-    printf("comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo\n");
+    printf("comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump\n");
 
     s_mtx = xSemaphoreCreateMutex();
 
@@ -312,6 +359,13 @@ void app_main(void)
 
     uint16_t seq = 0;
     int64_t t_ult = 0;
+    static vision_cmd_parser_t parser;
+    vision_cmd_reset(&parser);
+    vision_config_t working = config;
+    char linea[VISION_CONFIG_WIRE_MAX];
+    size_t linea_n = 0;
+    int64_t linea_t = 0;
+    unsigned cuadros_desde_ajuste = 0;
     for (;;) {
         camera_fb_t *fb = esp_camera_fb_get();
         if (!fb) { vTaskDelay(pdMS_TO_TICKS(20)); continue; }
@@ -349,10 +403,32 @@ void app_main(void)
             }
         }
 
-        uint8_t cmd[8];
+        /* Consola: una letra suelta = orden del banco (F, R, T, I, W, E); una linea con texto = ajuste en vivo.
+         * La letra se da por suelta si no llega nada mas en 40 ms o si viene seguida de Enter. */
+        uint8_t cmd[64];
         const int n = usb_serial_jtag_read_bytes(cmd, sizeof cmd, 0);
+        char letra = 0;
         for (int i = 0; i < n; ++i) {
             const char c = (char)cmd[i];
+            if (c == '\n' || c == '\r') {
+                if (linea_n == 1) letra = linea[0];
+                else if (linea_n > 1) {
+                    for (size_t k = 0; k < linea_n; ++k) {
+                        const vision_cmd_event_t ev = vision_cmd_feed(&parser, (uint8_t)linea[k], &working);
+                        if (ev != VISION_CMD_NONE) ajustes_evento(&parser, ev, &working, &config, &cuadros_desde_ajuste);
+                    }
+                    const vision_cmd_event_t ev = vision_cmd_feed(&parser, '\n', &working);
+                    if (ev != VISION_CMD_NONE) ajustes_evento(&parser, ev, &working, &config, &cuadros_desde_ajuste);
+                }
+                linea_n = 0;
+            } else if (linea_n < sizeof linea) {
+                linea[linea_n++] = c;
+                linea_t = esp_timer_get_time();
+            }
+        }
+        if (!letra && linea_n == 1 && esp_timer_get_time() - linea_t > 40000) { letra = linea[0]; linea_n = 0; }
+        if (letra) {
+            const char c = letra;
             if (c == 'F' || c == 'f') {
                 uint8_t *jpg = NULL;
                 size_t len = 0;
@@ -370,12 +446,17 @@ void app_main(void)
                 informacion();
             } else if (c == 'W' || c == 'w') {
                 config.hsv[VISION_CLASS_RED].sat_min = 40;
+                working = config;
                 printf("INFO rojo: sat_min=40 (por defecto 50)\n");
             } else if (c == 'E' || c == 'e') {
                 config.hsv[VISION_CLASS_RED].sat_min = 50;
+                working = config;
                 printf("INFO rojo: sat_min=50 (por defecto)\n");
             }
         }
+        /* "Congelar tras N cuadros": deja converger exposicion/ganancia/blancos y los fija. */
+        if (config.camera.apply && config.camera.lock_after_frames > 0 && ++cuadros_desde_ajuste == config.camera.lock_after_frames)
+            vision_camera_lock_auto();
         esp_camera_fb_return(fb);
     }
 }
