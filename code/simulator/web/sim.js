@@ -27,22 +27,48 @@
    *  - plan del IT en la tarea del nucleo 1: 0,3485 ms por evaluacion -> 287 evaluaciones por barrido de 100 ms;
    *  - A* del parqueo en la tarea del nucleo 1: 11.000 nodos/s (el coche espera parado) y 0,55 s la maniobra de entrada;
    *  - busqueda de la posicion en el campo (arena_acquire): 340-660 ms por barrido (docs/FALLO_LOCALIZACION_Y_DATOS.md); estimada de las corridas grabadas en pista (docs/FALLO_LOCALIZACION_Y_DATOS.md, seccion 10): 560 ms con 2,08 M de evaluaciones y 415 ms con 1,45 M, es decir 3,6 M evaluaciones/s (+-20 %, sin cronometro en arena_acquire). WRO_P4_ARENA=0 la quita. */
-  const P4 = { scanMs: 84.5, scanSigmaMs: 4.8, scanParkMs: 37, scanParkSigmaMs: 1.5, itEvalMs: 0.3485, nodesPerS: 11000, maneuverS: 0.55, arenaEvalsPerS: 3.6e6 };
-  if (typeof process !== 'undefined' && process.env && process.env.WRO_P4_SCANMS !== undefined) P4.scanMs = Number(process.env.WRO_P4_SCANMS);   // depuracion: aislar el efecto del retardo del barrido
-  P4.itBudget = Math.round(100 / P4.itEvalMs);
-  const envP4 = (typeof process !== 'undefined' && process.env) ? process.env : {};   // WRO_P4_IT=0 / WRO_P4_PARK=0: depuracion, quitan ese coste
-  P4.config = [envP4.WRO_P4_IT === '0' ? '' : 'it_external_worker 1',
-               envP4.WRO_P4_PARK === '0' ? '' : 'park_external_worker 1\npark_emu_nodes_per_s ' + P4.nodesPerS,
-               envP4.WRO_P4_ARENA === '0' ? '' : 'arena_emu_evals_per_s ' + P4.arenaEvalsPerS].filter(Boolean).join('\n') + '\n';
+  /* Perfiles de hardware del cerebro (`hw`): lo que cuesta calcular en cada placa. Por defecto el ESP32-S3 (el cerebro actual).
+   *  - p4:     lo de arriba (ESP32-P4 a 360 MHz, medido). El P4 se quemo; queda para comparar.
+   *  - s3:     ESP32-S3 a 160 MHz, MEDIDO el 9-dic con perf_bench (s3_firmware/README.md): barrido 600 ms (p95 624), IT 1,266 ms por
+   *            evaluacion, A* 3.933 nodos/s, park_localize_track 221 ms por barrido. Es el defecto porque no extrapola nada.
+   *  - s3_240: lo mismo a 240 MHz (lo que fija sdkconfig.defaults): ESTIMADO como medido x 160/240, sin medir en la placa. El README del S3
+   *            espera ~400 ms de barrido.
+   * Con un barrido mas largo que el periodo del LiDAR (100 ms) el firmware solo procesa el barrido mas reciente cuando termina: los que llegan
+   * mientras calcula se pierden (hw_lidar_poll_scan), asi que la orden sale cada `scanMs` y no cada 100 ms. El presupuesto del plan de IT crece con
+   * ese intervalo (la tarea del nucleo 1 corre en paralelo). arena_acquire se escala con el IT (misma aritmetica de punto flotante). */
+  const scaleHw = (h, k) => Object.assign({}, h, {
+    scanMs: h.scanMs * k, scanSigmaMs: h.scanSigmaMs * k, scanParkMs: h.scanParkMs * k, scanParkSigmaMs: h.scanParkSigmaMs * k,
+    itEvalMs: h.itEvalMs * k, nodesPerS: h.nodesPerS / k, arenaEvalsPerS: h.arenaEvalsPerS / k, maneuverS: h.maneuverS * k });
+  const HW = {
+    p4: { name: 'ESP32-P4 360 MHz (medido)', scanMs: 84.5, scanSigmaMs: 4.8, scanParkMs: 37, scanParkSigmaMs: 1.5, itEvalMs: 0.3485, nodesPerS: 11000, maneuverS: 0.55, arenaEvalsPerS: 3.6e6 },
+    s3: { name: 'ESP32-S3 160 MHz (medido)', scanMs: 600, scanSigmaMs: 8, scanParkMs: 254, scanParkSigmaMs: 6, itEvalMs: 1.266, nodesPerS: 3933, maneuverS: 2.0, arenaEvalsPerS: 0.99e6 }
+  };
+  HW.s3_240 = Object.assign(scaleHw(HW.s3, 160 / 240), { name: 'ESP32-S3 240 MHz (estimado)' });
+  const envHw = (typeof process !== 'undefined' && process.env) ? process.env : {};
+  function hwProfile(name) {
+    if (name === false || name === 'ideal') return null;
+    const base = HW[name === true || name == null ? 's3' : name];
+    if (!base) throw new Error('hardware desconocido (hw): ' + name + ' (p4, s3, s3_240, ideal)');
+    const P = Object.assign({}, base);
+    if (envHw.WRO_P4_SCANMS !== undefined) P.scanMs = Number(envHw.WRO_P4_SCANMS);   // depuracion: aislar el efecto del retardo del barrido
+    P.itBudget = Math.round(Math.max(100, P.scanMs) / P.itEvalMs);
+    P.config = [envHw.WRO_P4_IT === '0' ? '' : 'it_external_worker 1',
+                envHw.WRO_P4_PARK === '0' ? '' : 'park_external_worker 1\npark_emu_nodes_per_s ' + P.nodesPerS,
+                envHw.WRO_P4_ARENA === '0' ? '' : 'arena_emu_evals_per_s ' + P.arenaEvalsPerS].filter(Boolean).join('\n') + '\n';
+    return P;
+  }
 
   class Simulation {
     constructor(core, options) {
       const o = this.options = Object.assign({
         seed: 1, dt: 0.01, startDelay: 1.5, procDelayMs: 8, cmdDelayMs: 12,
         visionConfig: DEFAULT_VISION_TEXT, ctrlConfig: '', lidar: {}, camera: {}, imu: {}, robot: {}, judge: {},
-        lightDrift: 0.06, record: true, p4: !(typeof process !== 'undefined' && process.env && process.env.WRO_SIM_IDEAL)   /* WRO_SIM_IDEAL=1: sin costes del P4 */
+        lightDrift: 0.06, record: true,
+        /* Hardware del cerebro: 's3' (defecto), 's3_240', 'p4' o 'ideal' (sin costes). `p4: false` se conserva como 'ideal'. WRO_SIM_IDEAL=1 tambien. */
+        hw: (typeof process !== 'undefined' && process.env && process.env.WRO_SIM_IDEAL) ? 'ideal' : 's3'
       }, options || {});
-      this.p4 = o.p4 ? P4 : null;
+      this.p4 = hwProfile(o.p4 === false ? 'ideal' : o.hw);   // null = ideal; si no, los costes de la placa (nombre historico: antes solo existia el P4)
+      this.busyUntil = 0;
       this.core = core;
       this.field = o.field || F.create({});
       this.rng = WRO.rng(o.seed);
@@ -152,7 +178,7 @@
       this.competition = o.competition != null;
       if (this.competition) {
         if (!core.hasCompetition()) throw new Error('WASM sin la configuracion de competicion: recompilalo');
-        core.ctrlCompetitionDefaults(Number(o.competition) || 0, o.steerLeftDeg || 32, o.steerRightDeg || 34);
+        core.ctrlCompetitionDefaults(Number(o.competition) || 0, o.steerLeftDeg || (o.robot && o.robot.maxSteerDegL) || 32, o.steerRightDeg || (o.robot && o.robot.maxSteerDegR) || 34);
       } else core.ctrlDefaults();
       /* Lo que el equipo sabe de la sede: si hay cajon de parqueo y si el robot arranca dentro. */
       /* Modo autonomo (`auto`): el robot NO recibe nada de la sede; decide solo si arranca en el cajon y si hay que aparcar. */
@@ -193,11 +219,11 @@
       const pre = this.competition ? '' : this.motorConfig;
       /* Lo que emula el hardware va DESPUES de la configuracion del usuario: la interfaz manda el volcado completo de la configuracion
        * (gyro_min_samples infinito del firmware, costes del P4 a 0) y lo tapaba; el giroscopio simulado derivaba sin calibrar. */
-      const hw = (this.competition ? 'gyro_min_samples 50\n' : '') + (this.p4 ? P4.config : '');
+      const hw = (this.competition ? 'gyro_min_samples 50\n' : '') + (this.p4 ? this.p4.config : '');
       r = core.ctrlConfig(pre + diffP4 + (o.ctrlConfig || '') + '\n' + hw + venue + ackermann + '\n' + geometry);
       if (!r.ok) throw new Error('configuracion del controlador: ' + r.error);
       core.ctrlInit();
-      core.itWorkerBudget(this.p4 ? P4.itBudget : 250);
+      core.itWorkerBudget(this.p4 ? this.p4.itBudget : 250);
       core.cameraFocal(this.camCfg.focal);
       core.cameraPitch(S.camState(this.camCfg).pitch * 180 / Math.PI);
       this.snapshot = { scan: [], camera: null, vision: null, debug: null, map: null };
@@ -236,6 +262,8 @@
     handle(e) {
       const core = this.core;
       if (e.type === 'scan') {
+        /* El cerebro sigue calculando el barrido anterior: este se pierde (el firmware solo toma el mas reciente al terminar). */
+        if (this.p4 && this.t < this.busyUntil) { this.stats.scansDropped = (this.stats.scansDropped | 0) + 1; return; }
         /* El perro guardian se aplica una sola vez por paso, en tick(); aqui solo se
          * entrega el barrido al firmware. */
         const cmd = this.core.scan(e.payload.points, e.payload.tEnd * 1e6);
@@ -252,7 +280,8 @@
           this.lastPhase = cmd.phase;
         }
         const parkScan = cmd.phase === 'PARK_EXIT' || cmd.phase === 'PARKING';
-        const compute = this.p4 && P4.scanMs > 0 ? (parkScan ? P4.scanParkMs + this.rng.gauss() * P4.scanParkSigmaMs : Math.max(40, P4.scanMs + this.rng.gauss() * P4.scanSigmaMs)) : 0;   // lo que tarda el P4 en calcular este barrido
+        const compute = this.p4 && this.p4.scanMs > 0 ? (parkScan ? this.p4.scanParkMs + this.rng.gauss() * this.p4.scanParkSigmaMs : Math.max(40, this.p4.scanMs + this.rng.gauss() * this.p4.scanSigmaMs)) : 0;   // lo que tarda el P4 en calcular este barrido
+        this.busyUntil = this.t + compute / 1000;
         this.schedule(this.t + (this.options.cmdDelayMs + compute) / 1000, 'cmd', { steer: cmd.steer, speed: cmd.speed, yawRate: cmd.yawRate, moveCm: cmd.moveCm, moveId: cmd.moveId });
       } else if (e.type === 'cmd') {
         /* Lazo de velocidad del P4 (shared/speed_loop.h): una orden entre 0,5 cm/s y su minimo se ejecuta AL minimo (el motor no
@@ -399,6 +428,6 @@
     }
   }
 
-  WRO.sim = { Simulation, DEFAULT_VISION_TEXT, P4 };
+  WRO.sim = { Simulation, DEFAULT_VISION_TEXT, HW, hwProfile, P4: HW.p4 };
   if (typeof module !== 'undefined') module.exports = WRO;
 })(typeof window !== 'undefined' ? window : globalThis);

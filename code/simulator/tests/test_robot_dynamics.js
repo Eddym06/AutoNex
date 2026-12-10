@@ -47,13 +47,13 @@ for (const v of [60, 100, 140, 180]) {
   const r = new W.robot.Robot(base); r.reset({ x: 0, z: 0, yaw: 0 }); r.v = 0;
   const dt = 0.001; let tDelay = null, t60 = null, t0 = 0;
   for (let t = 0; t < 0.6; t += dt) {
-    r.cmd = { steer: 30, speed: 0 }; r.step(dt, world);
+    r.cmd = { steer: 29, speed: 0 }; r.step(dt, world);    /* tope derecho medido: 29 grados */
     if (tDelay === null && r.steer > 0.5) tDelay = t;
-    if (t60 === null && r.steer >= 29) t60 = t;
+    if (t60 === null && r.steer >= 28.5) t60 = t;
   }
-  console.log(`  servo: empieza a moverse a ${(tDelay * 1000).toFixed(0)} ms, llega a 29 grados a ${(t60 * 1000).toFixed(0)} ms`);
+  console.log(`  servo: empieza a moverse a ${(tDelay * 1000).toFixed(0)} ms, llega a 28,5 grados a ${(t60 * 1000).toFixed(0)} ms`);
   ok(tDelay >= 0.018, 'el servo respeta el retardo de la orden');
-  ok(t60 > 0.08 && t60 < 0.25, 'recorrer 30 grados respeta el modelo provisional de servo');
+  ok(t60 > 0.08 && t60 < 0.25, 'recorrer 29 grados respeta el modelo provisional de servo');
 }
 /* (5) traccion: arrancar a fondo y frenar, con y sin tope */
 {

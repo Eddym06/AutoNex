@@ -5,7 +5,7 @@
  *   node simulator/tools/competition_bench.js [escenarios] [semillas] [opciones]
  *     escenarios: open,open60,obst,park,lot,low,ghost,lowpark,lowlot (coma; por defecto todos)
  *     semillas:   1-6 o 3,7,9 (por defecto 1-4)
- *     opciones:   steer=0.9,0.85 (ganancia real del volante izq,der), mode=N (0 autonomo, 1..4 manual), cw|ccw (solo un sentido)
+ *     opciones:   hw=s3|s3_240|p4|ideal (cerebro; por defecto s3), oldsteer=1 (volante anterior 32/34 sin cuantizar), steer=0.9,0.85 (ganancia real del volante izq,der), mode=N (0 autonomo, 1..4 manual), cw|ccw (solo un sentido)
  *
  * Una linea por ronda; al final el resumen. Sale con 1 si alguna ronda no consigue lo que su corrida exige. */
 'use strict';
@@ -80,6 +80,8 @@ function clearStart(make, seed, dir) {
       if (opt.focal) { extra.camera = { focal: +opt.focal }; extra.visionConfig = W.sim.DEFAULT_VISION_TEXT.replace(/focal_px \S+/, 'focal_px ' + opt.focal); }
       if (opt.floor != null) extra.speedFloor = opt.floor.includes(',') ? (() => { const [a, b] = opt.floor.split(',').map(Number); return ph => (/PARK/.test(ph) ? b : a); })() : +opt.floor;
       if (opt.hold === '0') extra.hold = false;
+      if (opt.hw) extra.hw = opt.hw;                       // p4 | s3 | s3_240 | ideal (por defecto s3)
+      if (opt.oldsteer === '1') { robot.maxSteerDeg = 32; robot.maxSteerDegL = robot.maxSteerDegR = 0; robot.steerCal = null; extra.steerLeftDeg = 32; extra.steerRightDeg = 34; }   // volante anterior (32/34 ideal)
       if (opt.ctrl) extra.ctrlConfig = opt.ctrl.replace(/;/g, String.fromCharCode(10)).replace(/:/g, ' ');
       const sim = new W.sim.Simulation(core, Object.assign({ field, seed, robot, competition: mode, tof: S.tof || {}, lowObstacles: S.low ? S.low(seed, dir) : [] }, extra));
       const t0 = Date.now();

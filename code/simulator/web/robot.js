@@ -106,6 +106,18 @@
       const p = pose || this, c = this.cfg, cx = c.bodyLength / 2 - c.rearOverhang;
       return { x: p.x + Math.sin(p.yaw) * cx, z: p.z + Math.cos(p.yaw) * cx, w: c.bodyWidth, d: c.bodyLength, rot: p.yaw, h: 10, kind: 'robot' };
     }
+    /* Volante real del coche (medido el 10-dic-2026 con el banco de direccion, steering_cal.h): la orden en grados pasa por el mismo mapeo
+     * que el firmware (scs_steering_position: grados -> posicion SCS entera, descontando la zona muerta de cada lado) y la rueda
+     * sigue la posicion (empieza a girar tras `Db` unidades y llega a `...Deg` en el tope). El resultado: topes de 30 grados a la izquierda
+     * y 29 a la derecha y pasos de posicion enteros (a la izquierda 0,65 grados por unidad, a la derecha 0,38). */
+    steerReal(deg) {
+      const k = this.cfg.steerCal;
+      if (!k || Math.abs(deg) < 1e-4) return k ? 0 : deg;
+      const right = deg > 0, limit = right ? k.rightDeg : k.leftDeg, end = right ? k.right : k.left, db = right ? k.rightDb : k.leftDb;
+      const dir = end > k.center ? 1 : -1, start = k.center + dir * db, span = end - start;
+      const pos = Math.round(start + Math.min(1, Math.abs(deg) / limit) * span);
+      return Math.sign(deg) * Math.max(0, (pos - start) * dir) / Math.abs(span) * limit;
+    }
     /* Un paso de dt segundos. world = {solids: [...], signs: [...]}; devuelve los
      * contactos de este paso. */
     step(dt, world) {
@@ -133,10 +145,11 @@
         yawRate = (this.wl - this.wr) / c.trackWidth;
         this.steer = Math.abs(this.v) > 1 ? Math.atan(yawRate * c.wheelbase / this.v) / DEG : 0;
       } else {
-        let target = Math.max(-c.maxSteerDeg, Math.min(c.maxSteerDeg, this.cmd.steer));
+        let target = Math.max(-(c.maxSteerDegL || c.maxSteerDeg), Math.min(c.maxSteerDegR || c.maxSteerDeg, this.cmd.steer));
         /* Ganancia del volante por lado: el angulo real de las ruedas es una fraccion del ordenado (varillaje y servo sin calibrar). Ajustada a las corridas
          * en pista (docs/FALLO_LOCALIZACION_Y_DATOS.md): a la izquierda ~0,6. 1 = el volante ordenado es el real (por defecto). */
         target *= target < 0 ? (c.steerGainL == null ? 1 : c.steerGainL) : (c.steerGainR == null ? 1 : c.steerGainR);
+        target = this.steerReal(target);
         /* Modelo del servo: retardo y zona muerta provisionales; medir el SCS0009 con el varillaje real. */
         if (c.steerDelayS > 0) {
           this.tNow = (this.tNow || 0) + dt;
@@ -251,6 +264,8 @@
    * el JSON) y la simulación corre con ese, en vez de con el modelo por defecto. Un cajón
    * de 1,5 x 17 cm no es el de un robot de 22 cm: reproducir el plano con otro chasis deja
    * escenas que no tienen solución. */
+  /* steering_cal.h (10-dic-2026): posiciones SCS con las ruedas rectas y en cada tope, angulos de tope y zona muerta de cada lado. */
+  const STEER_CAL = { left: 338, center: 387, right: 466, leftDeg: 30, rightDeg: 29, leftDb: 3, rightDb: 2 };
   const PROFILES = {
     /* El vehiculo del equipo (perfil provisional, ver PERFIL_PROVISIONAL.md). */
     ackermann: DEFAULT_ROBOT,
@@ -260,9 +275,9 @@
     largo26: {
       motorModel: true,   /* velocidad y aceleracion salen del modelo del motor (MOTOR_RPM), ver sim.js */
       drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 6.3,
-      /* Volante: calibracion oficial de Yeremy (5aa3f80), medida en el carro: 32 grados izquierda, 34 derecha. El planificador del P4
-       * limita su giro simetrico al menor (32), y esos 32 son los que se simulan. */
-      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 32
+      /* Volante medido el 10-dic-2026 en el piso (steering_cal.h): 30 grados a la izquierda y 29 a la derecha (antes 32/34, de la calibracion
+       * del 5aa3f80). El planificador limita su giro simetrico al menor (29). */
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 29, maxSteerDegL: 30, maxSteerDegR: 29, steerCal: STEER_CAL
     },
     /* Chasis anterior de 17 x 13 cm con traccion diferencial: los planos y las cifras
      * historicas se dibujaron para el. */
@@ -272,7 +287,7 @@
     largo26d: {
       motorModel: true,
       drive: 'bicycle', wheelbase: 16.3, bodyWidth: 13, bodyLength: 28.5, rearOverhang: 6.3,
-      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 32,
+      wheelDiameterL: 6.5, wheelDiameterR: 6.5, maxSteerDeg: 29, maxSteerDegL: 30, maxSteerDegR: 29, steerCal: STEER_CAL,
       steerRateDegS: 420, steerDelayS: 0.02, steerDeadbandDeg: 0.5,
       tire: { mu: 0.8, wr: 0.62, kc: 8, h: 4, kz: 0.38, vMin: 6 }
     },

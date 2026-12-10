@@ -52,6 +52,8 @@ textarea{width:100%;min-height:150px;font:12px ui-monospace,Consolas,monospace;r
     <option value="0" selected>Competición: AUTÓNOMO</option><option value="1">Competición: vuelta libre</option><option value="2">Competición: obstáculos sin parqueo</option>
     <option value="3">Competición: obstáculos y aparcar</option><option value="4">Competición: cajón a cajón</option><option value="free">Configuración libre (texto)</option></select></label>
   <label title="Obstáculo bajo (4 cm, por debajo del plano del LiDAR) en mitad de la recta este: solo lo ven el ToF y la cámara"><input type="checkbox" id="lowObs">Obstáculo bajo</label>
+  <label title="Cerebro que se emula: lo que tarda en calcular cada barrido. S3 160 MHz es lo medido en la placa (600 ms por barrido); S3 240 MHz es una estimacion; P4 es la placa quemada; ideal no cuesta nada"><select id="hwSel">
+    <option value="s3" selected>Cerebro: S3 160 MHz (medido)</option><option value="s3_240">Cerebro: S3 240 MHz (estimado)</option><option value="p4">Cerebro: P4 (medido)</option><option value="ideal">Cerebro: ideal</option></select></label>
   <button id="random">Pista aleatoria</button>
   <button id="ioBtn">Plano ⇄ JSON</button>
   <span id="status" class="tag">listo</span>

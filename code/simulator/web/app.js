@@ -77,7 +77,7 @@
         lidar: { sigmaNearCm: 0.5 * noise, sigmaFarCm: 2 * noise, angleJitterDeg: 0.15 * noise, dropout: noise > 0 ? 0.015 : 0 },
         camera: { noiseSigma: 3.5 * camNoise, gain: num('rLight'), latencyMs: num('rLatency'), fps: camFps, bitErrorRate: num('rBitErr') / 100 },
         imu: { biasDps: gyro }, robot: robotCfg, judge: { passSide },
-        competition: mission == null ? undefined : mission,
+        competition: mission == null ? undefined : mission, hw: ($('hwSel') && $('hwSel').value) || undefined,
         lowObstacles: $('lowObs') && $('lowObs').checked ? [{ x: (field.direction === 'cw' ? -100 : 100), z: 0, w: 5, d: 5, h: 4 }] : []
       });
       setStatus('listo', '');
@@ -457,6 +457,7 @@
     $('defaultsCtrl').onclick = () => { loadCtrlDefaults(); startSim(); };
     $('mission').onchange = () => { loadCtrlDefaults(); startSim(); };
     $('lowObs').onchange = startSim;
+    if ($('hwSel')) $('hwSel').onchange = startSim;
     $('defaultsVision').onclick = () => { core.visionDefaults(); $('visionText').value = core.visionConfigDump(); startSim(); };
     const w = $('world');
     w.onmousemove = e => { hoverSeat = nearestSeat(e); };
