@@ -24,3 +24,6 @@ CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 # imagen sale con tinte violeta, que es justo lo que se esta investigando.
 CONFIG_WRO_CAM_LINE_TOTAL=0
 CONFIG_WRO_LOCK_AUTO_AFTER_FRAMES=0
+
+# La tarea main hace WiFi (AP) + camara + consola: con 3584 se desborda la pila al arrancar.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=10240

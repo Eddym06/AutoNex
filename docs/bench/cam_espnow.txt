@@ -1,0 +1,78 @@
+I (163) esp_image: segment 4: paddr=000f36a4 vaddr=4037a368 sizeTABLA cuadros=157 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=157 ok=157 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=169 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=169 ok=168 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=181 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=181 ok=181 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=193 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=193 ok=193 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=205 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=205 ok=204 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=217 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=217 ok=217 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=229 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=229 ok=229 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=241 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=241 ok=241 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=253 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=253 ok=253 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=265 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=265 ok=265 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=277 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=277 ok=277 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=289 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=289 ok=289 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=301 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=301 ok=301 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=313 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=313 ok=313 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=325 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=325 ok=325 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=337 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=337 ok=337 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=349 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=349 ok=349 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=361 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=361 ok=361 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=373 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=373 ok=373 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=385 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=385 ok=385 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=397 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=397 ok=397 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=409 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=409 ok=409 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=421 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=421 ok=421 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=433 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=433 ok=433 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=445 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=445 ok=445 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00
+TABLA cuadros=457 valid=1 accion=2 objetos=1 linea_naranja=0 linea_azul=0
+espnow: enviados=457 ok=457 fallos=0
+OBJ 0 color=1(rojo) x=45 ancho=33 dist=291 mm flags=0x00

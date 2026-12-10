@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "driver/usb_serial_jtag.h"
+#include "esp_now.h"
 #include "esp_attr.h"
 #include "esp_camera.h"
 #include "esp_event.h"
@@ -59,6 +60,8 @@
 #define CAM_W 160                /* QQVGA: lo que fija camera_source.c */
 #define CAM_H 120
 #define CAM_RAW (CAM_W * CAM_H * 2)
+
+/* ESP-NOW: la tabla va al cerebro por WiFi directo (sin router y sin cable), en el canal del AP. */
 
 static const char *TAG = "camdiag";
 static EXT_RAM_BSS_ATTR vision_workspace_t s_ws;
@@ -324,6 +327,57 @@ static void wifi_ap_init(void)
     printf("wifi: red propia \"%s\" clave \"%s\" (WPA2), IP 192.168.4.1\n", AP_SSID, AP_PASS);
 }
 
+/* ------------------------------------------------------------------ ESP-NOW al cerebro
+ *
+ * La tabla de sensores va al ESP32 del cerebro por ESP-NOW (WiFi directo, sin router y sin
+ * cable). Se manda a broadcast para no depender de la MAC del otro lado: asi el cerebro solo
+ * tiene que escuchar. Los dos tienen que estar en el mismo canal (6, el del SoftAP).
+ * El receptor del cerebro va aparte; este firmware solo emite. */
+
+static uint8_t s_espnow_peer[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};   /* broadcast */
+static bool s_espnow_on;
+static volatile unsigned s_envios, s_envios_ok, s_envios_mal;
+
+static void envio_cb(const esp_now_send_info_t *info, esp_now_send_status_t st)
+{
+    (void)info;
+    if (st == ESP_NOW_SEND_SUCCESS) ++s_envios_ok;
+    else ++s_envios_mal;
+}
+
+static void espnow_init(void)
+{
+    if (esp_now_init() != ESP_OK) {
+        printf("espnow: no se pudo iniciar\n");
+        return;
+    }
+    esp_now_register_send_cb(envio_cb);
+    esp_now_peer_info_t p = {0};
+    memcpy(p.peer_addr, s_espnow_peer, 6);
+    p.channel = AP_CHANNEL;
+    p.ifidx = WIFI_IF_AP;         /* la placa vive en modo AP; el WiFi ya esta arrancado */
+    p.encrypt = false;
+    if (esp_now_add_peer(&p) != ESP_OK) {
+        printf("espnow: no se pudo agregar el destino broadcast\n");
+        return;
+    }
+    uint8_t mac[6] = {0};
+    esp_wifi_get_mac(WIFI_IF_AP, mac);
+    s_espnow_on = true;
+    printf("espnow: listo, MAC AP %02X:%02X:%02X:%02X:%02X:%02X, destino broadcast, canal %d\n",
+           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], AP_CHANNEL);
+}
+
+static void espnow_tabla(const wro_sensor_table_t *t)
+{
+    if (!s_espnow_on) return;
+    uint8_t pkt[WRO_TABLE_MAX_SIZE];
+    const size_t len = wro_sensor_table_encode(t, pkt, sizeof pkt);
+    if (!len) return;
+    ++s_envios;
+    esp_now_send(s_espnow_peer, pkt, len);
+}
+
 /* ------------------------------------------------------------------ principal */
 
 void app_main(void)
@@ -356,6 +410,7 @@ void app_main(void)
 
     wifi_ap_init();
     web_init();
+    espnow_init();
 
     uint16_t seq = 0;
     int64_t t_ult = 0;
@@ -380,6 +435,9 @@ void app_main(void)
         vision_process_cfg(fb->buf, fb->len, fb->width, fb->height, false, &config, &s_ws, &r);
         wro_sensor_table_t table;
         vision_table_build(&r, fb->width, seq++, (uint32_t)(esp_timer_get_time() / 1000), &table);
+        /* Al cerebro, por UART0 (igual que code/S3 Robot): es lo que hace aparecer cam_ok=1
+         * y cam_bytes subiendo en la telemetria $T del robot. */
+        espnow_tabla(&table);
 
         if (fb->len <= CAM_RAW) {
             if (xSemaphoreTake(s_mtx, pdMS_TO_TICKS(50)) == pdTRUE) {
@@ -396,6 +454,7 @@ void app_main(void)
             t_ult = ahora;
             printf("TABLA cuadros=%u valid=%d accion=%d objetos=%u linea_naranja=%u linea_azul=%u\n",
                    s_cuadros, table.valid, table.action, table.object_count, table.line_orange_row, table.line_blue_row);
+            if (s_espnow_on) printf("espnow: enviados=%u ok=%u fallos=%u\n", s_envios, s_envios_ok, s_envios_mal);
             for (unsigned i = 0; i < table.object_count; ++i) {
                 const wro_table_object_t *o = &table.objects[i];
                 printf("OBJ %u color=%u(%s) x=%u ancho=%u dist=%u mm flags=0x%02X\n", i, o->color,

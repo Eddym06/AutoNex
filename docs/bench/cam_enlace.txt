@@ -1,0 +1,2302 @@
+W (988) cam_hal: FB-OVF
+I (629) esp_psram: SPI SRAM memory test OK
+I (639) cpu_start: Pro cpu start user code
+I (639) cpu_start: cpu freq: 240000000 Hz
+I (639) app_init: Application information:
+I (639) app_init: Project name:     cam_diag
+I (640) app_init: App version:      20e59ff-dirty
+I (640) app_init: Compile time:     Dec 10 2026 08:37:02
+I (640) app_init: ELF file SHA256:  fb9b9fe4d...
+I (640) app_init: ESP-IDF:          v5.5.6
+I (640) efuse_init: Min chip rev:     v0.0
+I (640) efuse_init: Max chip rev:     v0.99 
+I (640) efuse_init: Chip rev:         v0.2
+I (641) heap_init: Initializing. RAM available for dynamic allocation:
+I (641) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (641) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (641) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (641) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (642) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (642) spi_flash: detected chip: boya
+I (643) spi_flash: flash io: qio
+I (643) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (643) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (644) main_task: Started on CPU0
+I (644) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (645) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (664) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (665) s3 ll_cam: DMA Channel=0
+I (665) cam_hal: cam init ok
+I (665) sccb-ng: pin_sda 4 pin_scl 5
+I (665) sccb-ng: sccb_i2c_port=1
+I (676) camera: Detected camera at address=0x3c
+I (678) camera: Detected OV3660 camera
+I (678) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (983) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (983) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (983) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (984) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (984) cam_hal: cam config ok
+W (989) cam_hal: FB-OVF
+W (989) cam_hal: FB-OVF
+I (998) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1017) pp: pp rom version: e7ae62f
+I (1018) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (27) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (192) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+I (995) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1015) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (191) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (191) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (639) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (191) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (191) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (995) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1015) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x3fcb46d0 0x0006021d:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (50) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (55) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (191) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (639) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (981) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (995) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1015) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x00000000 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (27) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (192) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (193) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (195) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (639) app_init: ELF file SHA256:  fb9b9fe4d...
+I (639) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (640) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (640) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (642) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (643) main_task: Started on CPU0
+I (643) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (644) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (663) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (664) s3 ll_cam: DMA Channel=0
+I (664) cam_hal: cam init ok
+I (664) sccb-ng: pin_sda 4 pin_scl 5
+I (664) sccb-ng: sccb_i2c_port=1
+I (675) camera: Detected camera at address=0x3c
+I (677) camera: Detected OV3660 camera
+I (677) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (982) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (982) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (982) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (983) cam_hal: cam config ok
+W (988) cam_hal: FB-OVF
+W (988) cam_hal: FB-OVF
+I (997) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1016) pp: pp rom version: e7ae62f
+I (1017) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (24) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load
+I (179) esp_image: segment 5: paddr=00108120 vaddr=50000000 size=00020h (    32) load
+I (190) boot: Loaded app from partition at offset 0x20000
+I (191) octal_psram: vendor id    : 0x0d (AP)
+I (191) octal_psram: dev id       : 0x02 (generation 3)
+I (191) octal_psram: density      : 0x03 (64 Mbit)
+I (191) octal_psram: good-die     : 0x01 (Pass)
+I (192) octal_psram: Latency      : 0x01 (Fixed)
+I (192) octal_psram: VCC          : 0x01 (3V)
+I (192) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (192) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (192) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (193) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (193) octal_psram: DriveStrength: 0x00 (1/1)
+I (193) MSPI Timing: Enter psram timing tuning
+I (194) esp_psram: Found 8MB PSRAM device
+I (194) esp_psram: Speed: 80MHz
+I (194) cpu_start: Multicore app
+I (627) esp_psram: SPI SRAM memory test OK
+I (638) cpu_start: Pro cpu start user code
+I (638) cpu_start: cpu freq: 240000000 Hz
+I (638) app_init: Application information:
+I (638) app_init: Project name:     cam_diag
+I (638) app_init: App version:      20e59ff-dirty
+I (638) app_init: Compile time:     Dec 10 2026 08:37:02
+I (638) app_init: ELF file SHA256:  fb9b9fe4d...
+I (638) app_init: ESP-IDF:          v5.5.6
+I (639) efuse_init: Min chip rev:     v0.0
+I (639) efuse_init: Max chip rev:     v0.99 
+I (639) efuse_init: Chip rev:         v0.2
+I (639) heap_init: Initializing. RAM available for dynamic allocation:
+I (639) heap_init: At 3FCB1738 len 00037FD8 (223 KiB): RAM
+I (639) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (640) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (640) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (640) esp_psram: Adding pool of 8123K of PSRAM memory to heap allocator
+I (641) spi_flash: detected chip: boya
+I (641) spi_flash: flash io: qio
+I (641) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (642) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (642) main_task: Started on CPU0
+I (642) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (643) main_task: Calling app_main()
+
+== AutoNex camara: diagnostico por USB + WiFi propio con imagenes ==
+comandos USB: F=jpeg  R=rgb565  T=tabla  I=info  W/E=umbral rojo | texto: set <clave> <valor>, save, defaults, dump
+I (662) wro_settings: no saved configuration: built-in defaults
+ajustes de vision: ESP_OK
+INFO config: usar_suelo=0 horizonte=30.0 altura=5.0 focal=192.0
+I (663) s3 ll_cam: DMA Channel=0
+I (663) cam_hal: cam init ok
+I (663) sccb-ng: pin_sda 4 pin_scl 5
+I (663) sccb-ng: sccb_i2c_port=1
+I (674) camera: Detected camera at address=0x3c
+I (676) camera: Detected OV3660 camera
+I (676) camera: Camera PID=0x3660 VER=0x00 MIDL=0x00 MIDH=0x00
+I (981) s3 ll_cam: node_size: 3840, nodes_per_line: 1, lines_per_node: 12
+I (981) s3 ll_cam: dma_half_buffer_min:  3840, dma_half_buffer:  7680, lines_per_half_buffer: 24, dma_buffer_size: 30720
+I (981) cam_hal: buffer_size: 30720, half_buffer_size: 7680, node_buffer_size: 3840, node_cnt: 8, total_cnt: 5
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: Allocating 38400 Byte frame buffer in PSRAM
+I (982) cam_hal: cam config ok
+W (987) cam_hal: FB-OVF
+W (987) cam_hal: FB-OVF
+I (996) ov3660: Calculated VCO: 160000000 Hz, PLLCLK: 160000000 Hz, SYSCLK: 40000000 Hz, PCLK: 10000000 Hz
+camara: ESP_OK
+INFO PID=0x3660 pixformat=0 resolucion=1
+INFO geometria: usar_suelo=0 altura_camara=5.0 cm horizonte=30.0 focal=192.0 px ancho_pilar=5.0 cm min_muestras=30 roi=20..110
+INFO camara: aplicar=0 auto_exp=1 exp=300 auto_gan=1 gan=4 auto_wb=1 wb=0 brillo=0 contraste=0 sat=0
+INFO color 1 (rojo): tono 335..14 sat_min 50 val_min 40 activo=1
+INFO color 2 (verde): tono 80..160 sat_min 40 val_min 35 activo=1
+INFO color 3 (magenta): tono 280..330 sat_min 40 val_min 35 activo=1
+INFO color 4 (naranja): tono 16..45 sat_min 60 val_min 50 activo=1
+INFO color 5 (azul): tono 200..260 sat_min 50 val_min 30 activo=1
+I (1015) pp: pp rom version: e7ae62f
+I (1016) net80211: net80211 rom version: e7ae62f
+
+***ERROR*** A stack overflow in task main has been detected.
+
+
+Backtrace: 0x4037e89d:0x3fcb45e0 0x4037e865:0x3fcb4600 0x4037fa1e:0x3fcb4620 0x40380e8f:0x3fcb46a0 0x4037fae4:0x3fcb46c0 0x4037fada:0x400559e0 |<-CORRUPTED
+
+
+
+
+ELF file SHA256: fb9b9fe4d
+
+Rebooting...
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037ea3d
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x15a0
+load:0x403c8700,len:0xe30
+load:0x403cb700,len:0x3174
+entry 0x403c893c
+I (24) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (24) boot: compile time Dec 10 2026 03:24:15
+I (24) boot: chip revision: v0.2
+I (24) qio_mode: Enabling default flash chip QIO
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : QIO
+I (25) boot.esp32s3: SPI Flash Size : 16MB
+I (25) boot: Partition Table:
+I (25) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (26) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (26) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (27) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (27) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (28) esp_image: segment 0: paddr=00020020 vaddr=3c0b0020 size=23a6ch (146028) map
+I (51) esp_image: segment 1: paddr=00043a94 vaddr=3fc9d800 size=065cch ( 26060) load
+I (56) esp_image: segment 2: paddr=0004a068 vaddr=40374000 size=05fb0h ( 24496) load
+I (61) esp_image: segment 3: paddr=00050020 vaddr=42000020 size=a48bch (673980) map
+I (163) esp_image: segment 4: paddr=000f48e4 vaddr=40379fb0 size=13834h ( 79924) load

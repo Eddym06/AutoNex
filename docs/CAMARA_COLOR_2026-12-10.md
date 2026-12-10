@@ -109,15 +109,11 @@ medidas) en vez del ancho, que es lo que hace `use_ground_distance = true`.
    anterior sobre la saturacion (el bloque tiene 44 % y la ventana pide 50 %) **era una pista
    falsa**: con los umbrales por defecto se detecta igual.
 
-## Calibracion de `focal_px` (10-dic-2026)
+## Calibracion de `focal_px` (10-dic-2026) — SUPERADA, ver la seccion de las 08:30
 
-Con el bloque de 5 cm de ancho a 16 in (406 mm) el blob mide **21,4 px** de media en QQVGA. La
-formula del modelo es `distancia = focal x ancho_real / ancho_px`, y con la focal anterior (192)
-daba 446 mm: **+9 %**. Despejando: `focal = 406 x 50 / 21,4 = 174 px`.
-
-En `code/Vision System/main/vision.c` el valor por defecto pasa de **192 a 174**, con un objeto de
-5 cm a 406 mm eso da 406 mm (ya no 446). Es la unica cifra de calibracion que se toco: altura de
-camara, horizonte y modelo del suelo siguen como estaban (y el diagnostico los ignora a proposito).
+> Esta seccion ponia 174 px a partir de una medida a "16 in"; la sesion buena a 40 cm la desmintio
+> (mediana 24 px -> **192 px**). Vale la seccion "Calibracion de `focal_px` (10-dic-2026, sesion de
+> las 08:30)". Se deja aqui solo como historial.
 
 ## WiFi propio con imagenes (pedido del 10-dic)
 
@@ -144,5 +140,34 @@ curl.exe http://192.168.4.1/estado
 Al arrancar, por la consola USB imprime `wifi: red propia "AutoNex-Cam" ... IP 192.168.4.1` y
 `web: listo en http://192.168.4.1/`. El servidor y el bucle de vision comparten el ultimo cuadro y
 la ultima tabla con un mutex, asi que una peticion web nunca pisa una deteccion a medias.
+
+## Enlace con el cerebro (agregado el 10-dic)
+
+## Enlace con el cerebro por ESP-NOW (10-dic-2026)
+
+La tabla de sensores va al ESP32 del cerebro **por ESP-NOW** (WiFi directo entre los dos, sin router
+y sin cable). Es lo que reemplaza al enlace por UART0 que usaba `code/S3 Robot`:
+
+| Cosa | Valor |
+|---|---|
+| Radio | ESP-NOW sobre el WiFi del SoftAP (la placa ya esta en modo AP) |
+| Canal | **6** (el del AP: los dos tienen que estar en el mismo) |
+| Destino | **broadcast** `FF:FF:FF:FF:FF:FF` (asi el cerebro solo tiene que escuchar, sin saber la MAC) |
+| Payload | la misma tabla de `shared/sensor_table_protocol.h` (A5 5A ...), 20-88 bytes |
+| Cadencia | una por cuadro, ~28 por segundo |
+| Contador en consola | `espnow: enviados=N ok=N fallos=N` cada medio segundo |
+| MAC del AP de la camara | se imprime al arrancar: `espnow: listo, MAC AP ..` (la de esta placa, `1C:29:04:31:14:25`) |
+
+**Falta el lado del cerebro**: tiene que llamar a `esp_now_init()`, registrar la recepcion
+(`esp_now_register_recv_cb`) y estar en el **canal 6**. Con eso, lo recibido se mete tal cual en el
+decodificador de la tabla (`wro_sensor_table_decode`) y el `cam_ok`/`cam_bytes` de `$T` sale solo.
+Hasta entonces la camara emite y el cerebro no escucha.
+
+**Ojo con la pila de la tarea `main`:** con 3584 bytes (el valor por defecto de ESP-IDF) el arranque
+del AP de WiFi desborda la pila y la placa entra en **bucle de reinicio** con
+`A stack overflow in task main has been detected`. Hay que dejarla en **10240**
+(`CONFIG_ESP_MAIN_TASK_STACK_SIZE`), como esta en `sdkconfig.defaults` y en el `sdkconfig.camdiag`
+generado.
+
 
 
