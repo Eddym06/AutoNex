@@ -98,6 +98,7 @@ function showTab(name) {
   localStorage.tab = name; S.dirty = true;
   if (name === 'sensors') requestAnimationFrame(resizeCanvases);
   if (name === 'sim') loadSim(false);
+  if (name === 'mission') requestAnimationFrame(drawRampa);
   if (name === 'camera') { wifiStatus(); if (!$('#wifiSel').options.length) wifiScan(); }
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
@@ -394,6 +395,56 @@ function showHelp(key) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-help]'); if (b) { e.preventDefault(); showHelp(b.dataset.help); } });
 
+/* ------------------------------------------------------------------ rampa del IT: porcentaje y grafica */
+const RAMP_KEYS = ['it.v_max_cm_s', 'it_accel_cm_s2', 'it_decel_cm_s2', 'planner.speed_cm_s'];
+S.aMotor = 350;                                   // it.a_motor_cm_s2 por defecto; se actualiza al leer el robot
+function rampaWidgets(box) {
+  const rng = el('input', { type: 'range', min: 5, max: 100, step: 1, id: 'rampPct' });
+  const num = el('input', { type: 'number', min: 5, max: 100, step: 1, id: 'rampPctNum' });
+  const apply = pct => {
+    pct = clamp(Math.round(pct), 5, 100); rng.value = num.value = pct;
+    const acc = clamp(Math.round(pct / 100 * S.aMotor / 10) * 10, 20, 1500), f = S.ctl[keyId('brain', 'it_accel_cm_s2')]?.f;
+    if (!f) return; setControl('brain', f.key, acc); commit('brain', f, acc);
+  };
+  rng.oninput = () => apply(+rng.value); num.onchange = () => apply(+num.value);
+  const row = el('div', { class: 'p', title: 'Equivale a la aceleración del IT dividida entre la que da el motor (it.a_motor_cm_s2, 350 cm/s² por defecto)' },
+    el('label', {}, el('span', { class: 'mark' }), 'Rampa de aceleración'), el('div', { class: 'val' }, rng, num), el('span', { class: 'unit' }, '% del motor'),
+    el('div', { class: 'help', id: 'rampHelp' }));
+  const first = $('[data-key="it_accel_cm_s2"]', box); first ? first.after(row) : box.append(row);
+  box.append(el('div', { class: 'rampbox' }, el('canvas', { id: 'rampCv' }), el('div', { class: 'rampinfo muted small', id: 'rampInfo' })));
+  requestAnimationFrame(drawRampa);
+}
+function drawRampa() {
+  const cv = $('#rampCv'); if (!cv) return;
+  const v = S.vals.brain, vmax = v['it.v_max_cm_s'] ?? 150, acc = Math.max(1, v['it_accel_cm_s2'] ?? 250), dec = v['it_decel_cm_s2'] ?? 0, cruise = v['planner.speed_cm_s'] ?? 34;
+  const pct = acc / S.aMotor * 100;
+  const rng = $('#rampPct'); if (rng && document.activeElement !== $('#rampPctNum')) { rng.value = clamp(Math.round(pct), 5, 100); $('#rampPctNum').value = Math.round(pct); }
+  const tUp = vmax / acc, dUp = vmax * vmax / (2 * acc), tDn = dec > 0 ? vmax / dec : 0, dDn = dec > 0 ? vmax * vmax / (2 * dec) : 0;
+  const hold = Math.max(0.5, tUp * 0.5), T = tUp + hold + (dec > 0 ? tDn : 0) + 0.3;
+  const [g, w, h] = fit(cv); if (!w) return;
+  const L = 44, R = 12, Tp = 14, B = 26, W = w - L - R, H = h - Tp - B, Y = vv => Tp + H - vv / (vmax * 1.12) * H, X = t => L + t / T * W;
+  g.clearRect(0, 0, w, h); g.font = '11px system-ui'; g.lineWidth = 1;
+  // rejilla y ejes
+  const step = vmax > 200 ? 100 : vmax > 80 ? 50 : 25; g.textAlign = 'right'; g.fillStyle = '#5d6b7d';
+  for (let q = 0; q <= vmax * 1.1; q += step) { g.strokeStyle = '#1b2633'; g.beginPath(); g.moveTo(L, Y(q)); g.lineTo(w - R, Y(q)); g.stroke(); g.fillText(q, L - 6, Y(q) + 4); }
+  g.textAlign = 'center'; const ts = T > 4 ? 1 : 0.5; for (let t = 0; t <= T; t += ts) g.fillText(t + ' s', X(t), h - 8);
+  // velocidad de crucero del reactivo
+  if (cruise < vmax * 1.1) { g.setLineDash([4, 4]); g.strokeStyle = '#fbbf2499'; g.beginPath(); g.moveTo(L, Y(cruise)); g.lineTo(w - R, Y(cruise)); g.stroke(); g.setLineDash([]); g.fillStyle = '#fbbf24'; g.textAlign = 'left'; g.fillText('crucero reactivo ' + cruise, L + 6, Y(cruise) - 4); }
+  // perfil: sube con la rampa, mantiene, frena
+  const pts = [[0, 0], [tUp, vmax], [tUp + hold, vmax]];
+  if (dec > 0) pts.push([tUp + hold + tDn, 0]); else pts.push([tUp + hold + 0.02, 0]);
+  g.beginPath(); pts.forEach(([t, q], i) => i ? g.lineTo(X(t), Y(q)) : g.moveTo(X(t), Y(q)));
+  g.lineTo(X(pts[pts.length - 1][0]), Y(0)); g.lineTo(X(0), Y(0)); g.closePath(); g.fillStyle = 'rgba(56,189,248,.14)'; g.fill();
+  g.beginPath(); pts.forEach(([t, q], i) => i ? g.lineTo(X(t), Y(q)) : g.moveTo(X(t), Y(q))); g.strokeStyle = '#38bdf8'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = '#38bdf8'; g.textAlign = 'left'; g.fillText(`${Math.round(vmax)} cm/s`, X(tUp) + 6, Y(vmax) - 5);
+  g.fillStyle = '#8a99ab'; g.textAlign = 'center'; if (dec <= 0) g.fillText('frena libre', X(tUp + hold) + 34, Y(vmax * .5));
+  g.save(); g.translate(12, Tp + H / 2); g.rotate(-Math.PI / 2); g.fillStyle = '#5d6b7d'; g.fillText('cm/s', 0, 0); g.restore();
+  $('#rampInfo').textContent = `De 0 a ${Math.round(vmax)} cm/s en ${tUp.toFixed(2)} s y ${Math.round(dUp)} cm de recorrido · ` +
+    (dec > 0 ? `frenada de ${Math.round(vmax)} a 0 en ${tDn.toFixed(2)} s (${Math.round(dDn)} cm)` : 'sin rampa de frenado') + ` · aceleración = ${pct.toFixed(0)} % del motor (${S.aMotor} cm/s²)`;
+  $('#rampHelp').textContent = pct > 100 ? 'Por encima del 100 %: el motor no llega a esa aceleración, la rampa no se cumplirá.' : '';
+}
+addEventListener('resize', () => requestAnimationFrame(drawRampa));
+
 /* ================================================================== PARAMETROS */
 const keyId = (t, k) => t + ':' + k;
 const parseVal = (f, v) => f.type === 'b' ? (v === true || v === 'true' || v === '1') : f.type === 'i' ? Math.round(+v) : f.type === 'e' ? +v : +v;
@@ -430,6 +481,7 @@ function setControl(target, key, v) {
   markChanged(target, key);
 }
 function markChanged(target, key) {
+  if (target === 'brain' && RAMP_KEYS.includes(key)) drawRampa();
   const c = S.ctl[keyId(target, key)]; if (!c) return;
   const b = S.base[target][key], v = S.vals[target][key];
   c.row.classList.toggle('changed', b !== undefined && v !== b);
@@ -445,6 +497,7 @@ function commit(target, f, v) {
 function group(target, g) {
   const box = el('article', { class: 'card group', 'data-scope': g.scope || 'all' },
     el('header', {}, el('h2', {}, g.title), helpBtn((target === 'cam' ? 'cam.' : 'brain.') + g.id)), ...(g.note ? [el('div', { class: 'gnote' }, g.note)] : []), ...g.fields.map(f => paramRow(target, f)));
+  if (target === 'brain' && g.id === 'run') rampaWidgets(box);
   return box;
 }
 
@@ -511,6 +564,7 @@ function onCfg(m) {
   sec.groups.forEach(g => g.fields.forEach(f => idx[f.key] = f)); if (t === 'cam') sec.hsv.forEach(c => c.fields.forEach(f => idx[f.key] = f));
   let n = 0;
   for (const [k, raw] of Object.entries(m.values)) {
+    if (k === 'it.a_motor_cm_s2' && +raw > 0) { S.aMotor = +raw; drawRampa(); }
     if (!idx[k]) continue;
     const v = parseVal(idx[k], raw); S.base[t][k] = v; setControl(t, k, v); n++;
   }

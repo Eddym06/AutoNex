@@ -106,6 +106,12 @@ BRAIN = {
             F(_PF + "speed_cm_s", "Velocidad de crucero", 10, 120, 1, "cm/s", "Velocidad del planificador reactivo.", default=34),
             F(_PF + "maneuver_speed_cm_s", "Velocidad de maniobra", 5, 60, 1, "cm/s", default=20),
             F("time_limit_s", "Tiempo límite", 30, 600, 5, "s", default=180),
+            F("it.v_max_cm_s", "Velocidad máxima del IT", 10, 400, 5, "cm/s",
+              "Tope de velocidad de la trayectoria óptima (IT). Solo rige tras la primera vuelta y con el módulo IT encendido.", default=150),
+            F("it_accel_cm_s2", "Aceleración del IT", 20, 1500, 10, "cm/s²",
+              "Cuánto sube como mucho la velocidad ordenada por segundo.", default=250),
+            F("it_decel_cm_s2", "Rampa de frenado del IT", 0, 1500, 10, "cm/s²",
+              "Cuánto baja como mucho por segundo. 0 = sin rampa (frena libre).", default=0),
         ]),
         dict(id="modules", title="Módulos (interruptores de diagnóstico)", note="Apaga un módulo para comparar con y sin él.", fields=[
             B("tof_enabled", "ToF frontal", "Obstáculos bajos que el LiDAR no ve."),

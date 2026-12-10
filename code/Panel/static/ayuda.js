@@ -184,6 +184,11 @@ const HELP = {
       ['Velocidad de crucero', 'Velocidad en cm/s del planificador reactivo.'],
       ['Velocidad de maniobra', 'Velocidad al esquivar o maniobrar cerca de obstáculos.'],
       ['Tiempo límite', 'Segundos máximos de corrida; al llegar se detiene.'],
+      ['Velocidad máxima del IT', 'Tope de velocidad (cm/s) de la trayectoria óptima. Solo rige tras la primera vuelta y con el módulo IT encendido; en rectas libres el IT llega a ella y en curvas la baja según el agarre.'],
+      ['Aceleración del IT', 'Cuánto puede subir la velocidad ordenada por segundo (cm/s²). Más alta = arranca y sale de las curvas más rápido, pero patina más.'],
+      ['Rampa de aceleración (%)', 'La misma aceleración expresada como porcentaje de lo que da el motor (350 cm/s² por defecto; 250 → 71 %). Moverla cambia la aceleración y viceversa. Por encima de 100 % el motor no lo cumple.'],
+      ['Rampa de frenado del IT', 'Cuánto puede bajar la velocidad por segundo. 0 = sin rampa (frena libre). No limita la frenada de emergencia.'],
+      ['Gráfica', 'Velocidad frente al tiempo con los valores actuales: sube con la pendiente de la aceleración hasta la máxima, se mantiene y frena. La línea amarilla es la velocidad de crucero del reactivo para comparar.'],
     ],
   },
   'brain.modules': {
