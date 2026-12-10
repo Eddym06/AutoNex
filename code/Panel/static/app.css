@@ -152,6 +152,18 @@ input[type=range]{accent-color:var(--accent);width:100%}
 input[type=password]{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;min-width:0;flex:1}
 .calrow select{flex:1}
 
+/* ayuda («?» de cada recuadro) */
+.qm{flex:none;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--muted);
+  font:700 12px/1 system-ui;cursor:pointer;display:inline-grid;place-items:center;transition:border-color .12s,color .12s}
+.qm:hover,.qm:focus-visible{color:var(--accent);border-color:var(--accent);outline:0}
+.mcard.help{max-width:680px;max-height:84vh;overflow:auto}
+.mcard.help h4{margin:14px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent2)}
+.mcard.help p{margin:0 0 4px;color:var(--ink);white-space:pre-line}
+.mcard.help dl{margin:0;display:grid;grid-template-columns:minmax(120px,.5fr) 1fr;gap:6px 12px}
+.mcard.help dt{font-weight:600;color:var(--ink)}.mcard.help dd{margin:0;color:var(--muted)}
+.mcard.help .hnote{margin-top:12px;padding:8px 10px;border-left:3px solid var(--warn);background:#fbbf2412;border-radius:6px;color:var(--ink)}
+@media (max-width:560px){.mcard.help dl{grid-template-columns:1fr}}
+
 /* simulacion */
 #simFrame{width:100%;height:calc(100vh - 235px);min-height:560px;border:1px solid var(--line);border-radius:var(--r);background:#fff;display:block}
 .toolbar a.btn{text-decoration:none;display:inline-block}

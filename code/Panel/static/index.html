@@ -41,7 +41,7 @@
   <div class="sgrid">
     <article class="card lidar">
       <header>
-        <h2>LiDAR</h2>
+        <h2>LiDAR</h2><button class="qm" data-help="lidar" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button>
         <span class="chip" id="lidChip">sin datos</span>
         <div class="spacer"></div>
         <label class="mini">Alcance
@@ -62,7 +62,7 @@
 
     <div class="stack">
       <article class="card" id="cardImu">
-        <header><h2>IMU</h2><span class="chip ok" id="imuChip">autocalibrado</span><div class="spacer"></div>
+        <header><h2>IMU</h2><button class="qm" data-help="imu" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip ok" id="imuChip">autocalibrado</span><div class="spacer"></div>
           <button class="btn" id="imuReset" title="Vuelve a medir el sesgo del giroscopio y pone el rumbo a 0. Con el robot quieto.">Reset</button></header>
         <div class="imu">
           <canvas id="imuDial" width="120" height="120"></canvas>
@@ -77,7 +77,7 @@
       </article>
 
       <article class="card" id="cardTof">
-        <header><h2>ToF</h2><span class="chip" id="tofChip">–</span><div class="spacer"></div>
+        <header><h2>ToF</h2><button class="qm" data-help="tof" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="tofChip">–</span><div class="spacer"></div>
           <label class="swl" title="Interruptor de compilación: al compilar o flashear se lee este valor. Por defecto apagado."><span id="tofSwTxt">OFF</span>
             <span class="sw"><input type="checkbox" id="tofEnable"><i></i></span></label></header>
         <div class="tof">
@@ -96,7 +96,7 @@
       </article>
 
       <article class="card" id="cardEnc">
-        <header><h2>Encoder</h2><span class="chip" id="encChip">–</span><div class="spacer"></div>
+        <header><h2>Encoder</h2><button class="qm" data-help="enc" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="encChip">–</span><div class="spacer"></div>
           <button class="btn ghost" id="encZero" title="Pone el contador a cero (solo en el panel)">Cero</button></header>
         <div class="enc">
           <div class="encvals">
@@ -122,7 +122,7 @@
 
     <article class="card steer">
       <header>
-        <h2>Dirección Ackermann</h2><span class="chip" id="steerChip">–</span>
+        <h2>Dirección Ackermann</h2><button class="qm" data-help="steer" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="steerChip">–</span>
         <div class="spacer"></div>
         <button class="btn" id="stSweep" title="Mueve el volante de lado a lado, despacio">↔ Lado a lado</button>
         <button class="btn" id="stCenter">Centrar</button>
@@ -159,7 +159,7 @@
   </div>
   <div class="camtop">
     <article class="card" id="cardWifi">
-      <header><h2>Red de la cámara (ESP32-S3 CAM)</h2><span class="chip" id="wifiChip">–</span></header>
+      <header><h2>Red de la cámara (ESP32-S3 CAM)</h2><button class="qm" data-help="camWifi" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="wifiChip">–</span></header>
       <div class="muted small" id="wifiNow">Estado de tu Wi-Fi…</div>
       <div class="calrow">
         <select id="wifiSel" aria-label="Redes Wi-Fi"></select>
@@ -173,7 +173,7 @@
       <p class="muted small">La cámara levanta su propia red <b>AutoNex-Cam</b> (clave <code>autonexcam</code>, IP <code>192.168.4.1</code>). Al conectarte, tu PC <b>sale de su red actual</b> (sin internet) hasta que vuelvas.</p>
     </article>
     <article class="card" id="cardShot">
-      <header><h2>Lo que ve la cámara</h2><span class="chip" id="shotChip">sin imagen</span><div class="spacer"></div>
+      <header><h2>Lo que ve la cámara</h2><button class="qm" data-help="camShot" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="chip" id="shotChip">sin imagen</span><div class="spacer"></div>
         <input id="camUrl" class="url" value="http://192.168.4.1" title="Dirección de la cámara"></header>
       <div class="btnrow" style="margin:0 0 10px">
         <button class="btn accent" id="shotJpg">Solicitar imagen</button>
@@ -200,7 +200,7 @@
     <button class="btn ghost" data-act="psave">Guardar perfil…</button>
   </div>
   <article class="card modes">
-    <header><h2>Corrida</h2><span class="muted small" id="modeHelp"></span></header>
+    <header><h2>Corrida</h2><button class="qm" data-help="modes" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="muted small" id="modeHelp"></span></header>
     <div class="seg" id="modeSeg"></div>
   </article>
   <div id="missionParams"></div>
@@ -224,7 +224,7 @@
 <section id="tab-build" class="tab">
   <div class="bgrid">
     <article class="card">
-      <header><h2>Proyecto</h2></header>
+      <header><h2>Proyecto</h2><button class="qm" data-help="buildProject" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button></header>
       <div id="projList" class="projs"></div>
       <label class="field">Variante <select id="preset"></select></label>
       <label class="field">Puerto para flashear <select id="flashPort"></select></label>
@@ -243,13 +243,13 @@
       <div class="warn small" id="flashWarn"></div>
     </article>
     <article class="card">
-      <header><h2>Opciones de compilación</h2><span class="muted small" id="kcNote"></span></header>
+      <header><h2>Opciones de compilación</h2><button class="qm" data-help="buildOpts" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><span class="muted small" id="kcNote"></span></header>
       <div id="kconfig"></div>
       <div class="btnrow"><button class="btn" id="kcApply">Aplicar opciones</button></div>
     </article>
   </div>
   <article class="card">
-    <header><h2>Consola</h2><div class="spacer"></div><span class="chip" id="buildState">inactivo</span></header>
+    <header><h2>Consola</h2><button class="qm" data-help="buildConsole" title="Qué es y cómo se calibra" aria-label="Ayuda">?</button><div class="spacer"></div><span class="chip" id="buildState">inactivo</span></header>
     <div class="progress"><div id="progBar"></div></div>
     <pre id="buildLog"></pre>
   </article>
@@ -264,6 +264,7 @@
 
 <div id="modal" class="modal" hidden><div class="mcard" id="mcard"></div></div>
 <div id="toast"></div>
+<script src="/static/ayuda.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

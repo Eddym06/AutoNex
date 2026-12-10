@@ -364,7 +364,7 @@ $('#stCal').onclick = () => {
 
 /* ------------------------------------------------------------------ modal */
 function openModal(title, body, actions) {
-  const card = $('#mcard'); card.replaceChildren(el('h3', {}, title), body, el('div', { class: 'btnrow' }, actions.map(([t, fn, cls]) => el('button', { class: 'btn ' + (cls || ''), onclick: fn }, t))));
+  const card = $('#mcard'); card.className = 'mcard'; card.replaceChildren(el('h3', {}, title), body, el('div', { class: 'btnrow' }, actions.map(([t, fn, cls]) => el('button', { class: 'btn ' + (cls || ''), onclick: fn }, t))));
   $('#modal').hidden = false;
 }
 const closeModal = () => { $('#modal').hidden = true; };
@@ -377,6 +377,22 @@ function ask(title, label, value = '') {
     inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') { closeModal(); res(inp.value.trim() || null); } };
   });
 }
+
+/* ------------------------------------------------------------------ ayuda («?») */
+function helpBtn(key) {
+  return HELP[key] ? el('button', { class: 'qm', 'data-help': key, title: 'Qué es y cómo se calibra', 'aria-label': 'Ayuda' }, '?') : null;
+}
+function showHelp(key) {
+  const h = HELP[key]; if (!h) return;
+  const body = el('div', {});
+  const sec = (title, txt) => { if (txt) body.append(el('h4', {}, title), el('p', {}, txt)); };
+  sec('Qué es', h.q); sec('Cómo se calibra o se usa', h.c);
+  if (h.p?.length) body.append(el('h4', {}, 'Qué significa cada cosa'), el('dl', {}, h.p.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
+  if (h.n) body.append(el('div', { class: 'hnote' }, h.n));
+  openModal(h.t, body, [['Cerrar', closeModal, 'accent']]);
+  $('#mcard').classList.add('help');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-help]'); if (b) { e.preventDefault(); showHelp(b.dataset.help); } });
 
 /* ================================================================== PARAMETROS */
 const keyId = (t, k) => t + ':' + k;
@@ -428,13 +444,13 @@ function commit(target, f, v) {
 
 function group(target, g) {
   const box = el('article', { class: 'card group', 'data-scope': g.scope || 'all' },
-    el('header', {}, el('h2', {}, g.title)), ...(g.note ? [el('div', { class: 'gnote' }, g.note)] : []), ...g.fields.map(f => paramRow(target, f)));
+    el('header', {}, el('h2', {}, g.title), helpBtn((target === 'cam' ? 'cam.' : 'brain.') + g.id)), ...(g.note ? [el('div', { class: 'gnote' }, g.note)] : []), ...g.fields.map(f => paramRow(target, f)));
   return box;
 }
 
 function hsvCard(c) {
   const box = el('article', { class: 'card', id: 'hsv-' + c.id });
-  box.append(el('header', {}, el('h3', {}, el('span', { class: 'sw-c', style: `background:${c.swatch}` }), c.name)),
+  box.append(el('header', {}, el('h3', {}, el('span', { class: 'sw-c', style: `background:${c.swatch}` }), c.name), helpBtn('hsv')),
     el('div', { class: 'hue', id: 'hue-' + c.id }), ...c.fields.map(f => paramRow('cam', f)));
   return box;
 }
