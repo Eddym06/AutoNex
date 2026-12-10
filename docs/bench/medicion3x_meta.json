@@ -1,0 +1,52 @@
+{
+    "puerto":  "COM13",
+    "baudrate":  115200,
+    "inicio_local":  "2026-12-10T00:03:09",
+    "duracion_total_s":  122.5,
+    "segundos_x_ronda":  20,
+    "pausa_s":  30,
+    "servo_query":  true,
+    "puerto_cerrado":  true,
+    "rondas":  [
+                   {
+                       "ronda":  1,
+                       "log":  "C:\\Users\\asus\\AutoNex\\docs\\bench\\medicion3x_ronda1.log",
+                       "segundos":  20.05,
+                       "lineas_T":  163,
+                       "lineas_L":  170,
+                       "otras_lineas":  114,
+                       "bytes":  308743,
+                       "P_enviada":  true,
+                       "P_en_t":  1.06,
+                       "respuesta_P":  "$P {\"t\":2720,\"goal\":0.0,\"ok\":1,\"pos\":383,\"deg\":-0.6}",
+                       "nota_final":  ""
+                   },
+                   {
+                       "ronda":  2,
+                       "log":  "C:\\Users\\asus\\AutoNex\\docs\\bench\\medicion3x_ronda2.log",
+                       "segundos":  20.03,
+                       "lineas_T":  191,
+                       "lineas_L":  198,
+                       "otras_lineas":  81,
+                       "bytes":  356079,
+                       "P_enviada":  true,
+                       "P_en_t":  1.05,
+                       "respuesta_P":  "$P {\"t\":51026,\"goal\":0.0,\"ok\":1,\"pos\":383,\"deg\":-0.6}",
+                       "nota_final":  ""
+                   },
+                   {
+                       "ronda":  3,
+                       "log":  "C:\\Users\\asus\\AutoNex\\docs\\bench\\medicion3x_ronda3.log",
+                       "segundos":  20.01,
+                       "lineas_T":  197,
+                       "lineas_L":  202,
+                       "otras_lineas":  81,
+                       "bytes":  367107,
+                       "P_enviada":  true,
+                       "P_en_t":  1.05,
+                       "respuesta_P":  "$P {\"t\":102639,\"goal\":0.0,\"ok\":1,\"pos\":383,\"deg\":-0.6}",
+                       "nota_final":  ""
+                   }
+               ],
+    "fin_local":  "2026-12-10T00:05:13"
+}

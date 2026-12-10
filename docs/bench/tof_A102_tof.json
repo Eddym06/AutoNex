@@ -1,0 +1,23 @@
+{
+  "jsonl": "C:\\Users\\asus\\AutoNex\\docs\\bench\\tof_A102.jsonl",
+  "etiqueta": "A bloque 10 in #2",
+  "nominal_mm": 254.0,
+  "n_t": 192,
+  "duracion_s": 19.8,
+  "hz": 9.64,
+  "hueco_max_ms": 138.0,
+  "validas": 192,
+  "pct_validas": 100.0,
+  "media_mm": 207.3,
+  "sd_mm": 1.5,
+  "mediana_mm": 207.0,
+  "p5_mm": 205.0,
+  "p95_mm": 210.0,
+  "min_mm": 203.0,
+  "max_mm": 211.0,
+  "error_mm": -46.7,
+  "error_pct": -18.4,
+  "spot_mm": 112.6,
+  "cobertura_bloque_pct": 50.2,
+  "veredicto": "NO COINCIDE: -47 mm de error"
+}

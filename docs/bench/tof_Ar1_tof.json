@@ -1,0 +1,37 @@
+{
+  "jsonl": "C:\\Users\\asus\\AutoNex\\docs\\bench\\tof_Ar1.jsonl",
+  "etiqueta": "A bloque 16 in (repetida) #1",
+  "nominal_mm": 406.4,
+  "n_t": 192,
+  "duracion_s": 19.83,
+  "hz": 9.63,
+  "hueco_max_ms": 136.0,
+  "grupos": [
+    {
+      "media_mm": 218.4,
+      "pct": 68.6,
+      "min_mm": 160.0,
+      "max_mm": 225.0
+    },
+    {
+      "media_mm": 82.9,
+      "pct": 31.4,
+      "min_mm": 26.0,
+      "max_mm": 129.0
+    }
+  ],
+  "validas": 172,
+  "pct_validas": 89.6,
+  "media_mm": 175.8,
+  "sd_mm": 65.5,
+  "mediana_mm": 218.0,
+  "p5_mm": 53.5,
+  "p95_mm": 222.4,
+  "min_mm": 26.0,
+  "max_mm": 225.0,
+  "error_mm": -230.6,
+  "error_pct": -56.7,
+  "spot_mm": 180.2,
+  "cobertura_bloque_pct": 19.6,
+  "veredicto": "INESTABLE: 90 % de lecturas validas (<90 %)"
+}

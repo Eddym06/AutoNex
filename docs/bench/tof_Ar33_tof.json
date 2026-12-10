@@ -1,0 +1,23 @@
+{
+  "jsonl": "C:\\Users\\asus\\AutoNex\\docs\\bench\\tof_Ar33.jsonl",
+  "etiqueta": "A bloque 16 in (despejado) #3",
+  "nominal_mm": 406.4,
+  "n_t": 184,
+  "duracion_s": 19.85,
+  "hz": 9.22,
+  "hueco_max_ms": 756.0,
+  "validas": 184,
+  "pct_validas": 100.0,
+  "media_mm": 209.1,
+  "sd_mm": 1.9,
+  "mediana_mm": 209.0,
+  "p5_mm": 206.0,
+  "p95_mm": 212.0,
+  "min_mm": 203.0,
+  "max_mm": 214.0,
+  "error_mm": -197.3,
+  "error_pct": -48.5,
+  "spot_mm": 180.2,
+  "cobertura_bloque_pct": 19.6,
+  "veredicto": "NO COINCIDE: -197 mm de error"
+}

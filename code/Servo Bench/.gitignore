@@ -1,0 +1,5 @@
+build/
+sdkconfig.bench
+sdkconfig.bench.old
+sdkconfig.old
+managed_components/

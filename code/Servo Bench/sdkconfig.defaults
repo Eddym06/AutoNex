@@ -1,0 +1,29 @@
+# Banco de direccion AutoNex (ESP32-S3-CAM N16R8, el cerebro del coche).
+#
+# Solo direccion: servo SCS0009 en UART2 TX=4 RX=5 a 1 Mbaud, ID 1.
+# Consola y datos por el USB nativo (USB-Serial-JTAG): el mismo cable que flashea
+# sirve para que la pagina web hable con el servo.
+
+# Tick de 1 kHz: el bucle del servo duerme 1 ms.
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# Consola por USB-Serial-JTAG (deja libres UART0/1/2 y no ocupa el puerto serie de la placa).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# La placa es N16R8 (16 MB de flash). Sin PSRAM: este banco no la necesita.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# --- Mapa de pines medido en el cerebro ---
+CONFIG_BENCH_SERVO_UART_NUM=2
+CONFIG_BENCH_SERVO_TX_GPIO=4
+CONFIG_BENCH_SERVO_RX_GPIO=5
+CONFIG_BENCH_SERVO_BAUD=1000000
+CONFIG_BENCH_SERVO_ID=1
+CONFIG_BENCH_SERVO_SPEED=200
+CONFIG_BENCH_POS_MIN=0
+CONFIG_BENCH_POS_MAX=1023

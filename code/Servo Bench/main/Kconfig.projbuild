@@ -1,0 +1,47 @@
+menu "Banco de direccion (servo SCS0009)"
+
+    config BENCH_SERVO_UART_NUM
+        int "UART del servo"
+        range 0 2
+        default 2
+        help
+            El S3 solo tiene UART0..2. La 0 es la consola serie de la placa y la 1 el LiDAR;
+            el servo va en la 2 (pines 4/5 en el cerebro actual).
+
+    config BENCH_SERVO_TX_GPIO
+        int "GPIO TX hacia el servo"
+        default 4
+
+    config BENCH_SERVO_RX_GPIO
+        int "GPIO RX desde el servo"
+        default 5
+
+    config BENCH_SERVO_BAUD
+        int "Baudios del SCS0009"
+        range 38400 1000000
+        default 1000000
+
+    config BENCH_SERVO_ID
+        int "ID del servo en el bus SCS"
+        range 0 253
+        default 1
+
+    config BENCH_SERVO_SPEED
+        int "Velocidad de movimiento por defecto (unidades/s, 0 = maxima)"
+        range 0 3400
+        default 200
+        help
+            200 u/s tarda ~5 ms por unidad: suficiente para que las flechas y el play
+            se vean como clics suaves y no como saltos.
+
+    config BENCH_POS_MIN
+        int "Limite software inferior (posicion SCS)"
+        range 0 1023
+        default 0
+
+    config BENCH_POS_MAX
+        int "Limite software superior (posicion SCS)"
+        range 0 1023
+        default 1023
+
+endmenu

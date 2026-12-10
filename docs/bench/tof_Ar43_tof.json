@@ -1,0 +1,23 @@
+{
+  "jsonl": "C:\\Users\\asus\\AutoNex\\docs\\bench\\tof_Ar43.jsonl",
+  "etiqueta": "A bloque 16 in (ToF reapuntado) #3",
+  "nominal_mm": 406.4,
+  "n_t": 192,
+  "duracion_s": 19.82,
+  "hz": 9.64,
+  "hueco_max_ms": 139.0,
+  "validas": 192,
+  "pct_validas": 100.0,
+  "media_mm": 208.2,
+  "sd_mm": 1.8,
+  "mediana_mm": 208.0,
+  "p5_mm": 205.0,
+  "p95_mm": 211.0,
+  "min_mm": 204.0,
+  "max_mm": 213.0,
+  "error_mm": -198.2,
+  "error_pct": -48.8,
+  "spot_mm": 180.2,
+  "cobertura_bloque_pct": 19.6,
+  "veredicto": "NO COINCIDE: -198 mm de error"
+}

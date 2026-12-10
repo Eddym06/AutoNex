@@ -1,0 +1,1775 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AutoNex · Banco de dirección</title>
+<style>
+  :root {
+    --bg: #080c11; --panel: #101821; --panel2: #0c131a; --line: #22303f; --line2: #2d4054;
+    --ink: #e7eef7; --muted: #8a9bad; --accent: #4cc2ff; --blue: #2f81f7; --green: #2ea043;
+    --red: #f85149; --amber: #e3a008; --purple: #a371f7;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(76,194,255,.08), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(163,113,247,.06), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line2); background: #141d27; border-radius: 10px; padding: 9px 14px; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .38; cursor: not-allowed; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  button.danger { border-color: rgba(248,81,73,.5); color: var(--red); }
+  button.danger:hover { border-color: var(--red); }
+  button.ghost { background: transparent; color: var(--muted); }
+  button.ghost:hover { color: var(--ink); }
+  #btnReset.armed { border-color: var(--red); color: var(--red); background: rgba(248,81,73,.14); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 16px 22px 12px; max-width: 1560px; margin: 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(140deg, #4cc2ff, #a371f7); color: #06121c; font-weight: 800; font-size: 15px;
+    letter-spacing: -.5px;
+  }
+  h1 { font-size: 19px; margin: 0; letter-spacing: -.2px; }
+  .sub { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; }
+  .conn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px;
+            background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; padding: 7px 13px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px rgba(248,81,73,.15); }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 3px rgba(46,160,67,.18); }
+  .dot.demo { background: var(--amber); box-shadow: 0 0 0 3px rgba(227,160,8,.18); }
+
+  main {
+    max-width: 1560px; margin: 0 auto; padding: 0 22px 24px;
+    display: grid; gap: 16px; grid-template-columns: minmax(0, 1.06fr) minmax(472px, .94fr);
+    align-items: start;
+  }
+  @media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr); } }
+
+  .panel { background: linear-gradient(180deg, rgba(255,255,255,.018), transparent 40%), var(--panel);
+           border: 1px solid var(--line); border-radius: 16px; }
+  .stage { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+  .stageTop { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; }
+  #btnZero {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    min-width: 132px; padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(76,194,255,.55);
+    background: linear-gradient(180deg, rgba(76,194,255,.16), rgba(76,194,255,.05)); color: var(--accent);
+    font-weight: 800; font-size: 19px; letter-spacing: .14em; text-transform: uppercase;
+  }
+  #btnZero small { font-size: 10px; letter-spacing: .02em; text-transform: none; color: var(--muted); font-weight: 500; }
+  #btnZero:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,194,255,.12); }
+
+  .readouts { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(78px, 1fr)); gap: 8px; }
+  .ro { background: var(--panel2); border: 1px solid var(--line); border-radius: 11px; padding: 7px 11px; min-width: 0; }
+  .ro label { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .ro b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 21px; font-weight: 600; display: block;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ro .unit { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .ro .flag { font-size: 10px; color: var(--amber); }
+
+  .canvasWrap { position: relative; border: 1px solid var(--line); border-radius: 13px; overflow: hidden;
+                background: radial-gradient(700px 300px at 50% 0%, rgba(76,194,255,.05), transparent 70%), #070b10; }
+  #cvAck { display: block; width: 100%; height: clamp(330px, 44vh, 470px); }
+  .canvasBadge { position: absolute; left: 12px; top: 10px; font-family: var(--mono); font-size: 11.5px;
+                 color: var(--muted); background: rgba(8,12,17,.72); border: 1px solid var(--line);
+                 border-radius: 8px; padding: 4px 9px; pointer-events: none; }
+  .canvasBadge b { color: var(--accent); }
+
+  .rulerWrap { border: 1px solid var(--line); border-radius: 13px; background: var(--panel2); padding: 4px 8px 2px; }
+  #cvRuler { display: block; width: 100%; height: 104px; }
+
+  .controls { display: grid; grid-template-columns: 66px minmax(0,1fr) minmax(0,1fr) 66px; gap: 10px; }
+  .arrow { font-size: 26px; font-weight: 700; padding: 0; height: 70px; color: var(--accent);
+           border-color: rgba(76,194,255,.45); background: linear-gradient(180deg, rgba(76,194,255,.10), rgba(76,194,255,.02)); }
+  .arrow:hover:not(:disabled) { border-color: var(--accent); background: rgba(76,194,255,.16); }
+  .arrow:active:not(:disabled) { transform: translateY(1px); }
+  .cap { height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+         font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+  .cap .capState { font-size: 10.5px; font-weight: 500; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+  .cap.armed { background: linear-gradient(180deg, rgba(47,129,247,.9), rgba(47,129,247,.72)); border-color: var(--blue); color: #fff;
+               box-shadow: 0 0 0 3px rgba(47,129,247,.2); }
+  .cap.armed .capState { color: #dce9ff; }
+  .cap.ok { background: linear-gradient(180deg, rgba(46,160,67,.92), rgba(46,160,67,.75)); border-color: var(--green); color: #fff;
+            box-shadow: 0 0 0 3px rgba(46,160,67,.2); }
+  .cap.ok .capState { color: #d8ffe4; }
+
+  .fine { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; }
+  .fine .field { display: inline-flex; align-items: center; gap: 7px; }
+  .fine input[type=number] { width: 62px; background: var(--panel2); border: 1px solid var(--line);
+                             border-radius: 8px; padding: 5px 7px; text-align: center; font-family: var(--mono); }
+  .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .switch input { accent-color: var(--green); width: 16px; height: 16px; }
+  .hint { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+  .hint b { color: var(--ink); font-family: var(--mono); }
+
+  .sidePanel { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .sideTabs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 7px 18px; border-radius: 7px; color: var(--muted); font-weight: 600; }
+  .seg button.active[data-side="R"] { background: rgba(76,194,255,.16); color: var(--accent); }
+  .seg button.active[data-side="L"] { background: rgba(163,113,247,.18); color: var(--purple); }
+  .badge { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; }
+  .badge.done { color: var(--green); border-color: rgba(46,160,67,.5); }
+
+  .guide { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .guide li { display: flex; gap: 9px; align-items: flex-start; font-size: 12.5px; color: var(--muted);
+              padding: 5px 8px; border-radius: 8px; border: 1px solid transparent; }
+  .guide li .n { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--line2);
+                 display: grid; place-items: center; font-size: 10.5px; font-family: var(--mono); margin-top: 1px; }
+  .guide li.done { color: #9fb3c8; }
+  .guide li.done .n { background: rgba(46,160,67,.18); border-color: rgba(46,160,67,.55); color: var(--green); }
+  .guide li.cur { color: var(--ink); background: rgba(76,194,255,.06); border-color: rgba(76,194,255,.28); }
+  .guide li.cur .n { border-color: var(--accent); color: var(--accent); }
+
+  .playbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+             background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+  .playbar .speed { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; color: var(--muted); }
+  .playbar input[type=range] { width: 130px; accent-color: var(--accent); }
+  .playbar b { font-family: var(--mono); color: var(--ink); font-size: 12.5px; }
+  #playInfo { font-size: 11.5px; color: var(--muted); font-family: var(--mono); width: 100%; }
+
+  .tableWrap { border: 1px solid var(--line); border-radius: 12px; overflow: auto; max-height: 330px; background: var(--panel2); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { position: sticky; top: 0; z-index: 1; background: #0f1822; color: var(--muted); text-align: right;
+             font-weight: 600; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; padding: 8px 7px;
+             border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th:nth-child(1), thead th:nth-child(2) { text-align: left; }
+  tbody td { padding: 5px 7px; border-bottom: 1px solid rgba(34,48,63,.55); text-align: right; white-space: nowrap;
+             font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  tbody td:nth-child(1), tbody td:nth-child(2) { text-align: left; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.sideR td:nth-child(1) { color: var(--accent); }
+  tbody tr.sideL td:nth-child(1) { color: var(--purple); }
+  tbody tr.zero td { color: var(--amber); }
+  tbody .pname { font-family: system-ui, "Segoe UI", sans-serif; font-weight: 600; white-space: normal; }
+  tbody .pnote { display: block; font-family: system-ui, "Segoe UI", sans-serif; font-weight: 400;
+                 color: var(--muted); font-size: 11px; }
+  tbody td.empty { white-space: normal; text-align: center; font-family: system-ui, "Segoe UI", sans-serif;
+                   color: var(--muted); font-size: 12.5px; line-height: 1.5; padding: 22px 14px; }
+  .empty { padding: 22px 14px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+  .summary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  @media (min-width: 1500px) { .summary { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  .warnings { border: 1px solid rgba(227,160,8,.45); background: rgba(227,160,8,.08); color: #efc76b;
+              border-radius: 10px; padding: 8px 11px; font-size: 12px; line-height: 1.45; }
+  .warnings:empty { display: none; }
+  .warnings b { color: var(--amber); }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 11px; padding: 8px 11px; min-width: 0; }
+  .stat label { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .stat b { display: block; font-family: var(--mono); font-size: 15.5px; font-weight: 600; margin-top: 1px; }
+  .stat span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  details.settings { max-width: 1560px; margin: 0 auto 18px; padding: 0 22px; }
+  details.settings > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; list-style: none; padding: 10px 0; }
+  details.settings > summary::-webkit-details-marker { display: none; }
+  details.settings > summary::before { content: "▸ "; }
+  details.settings[open] > summary::before { content: "▾ "; }
+  .cfgGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px;
+             background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .cfgGrid label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .cfgGrid input { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+                   font-family: var(--mono); }
+  .cfgGrid .actions { display: flex; align-items: end; gap: 8px; }
+  .cfgNote { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; }
+
+  details.logbox { max-width: 1560px; margin: 0 auto 24px; padding: 0 22px; }
+  details.logbox pre { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+                       max-height: 150px; overflow: auto; font: 11.5px/1.45 var(--mono); color: var(--muted); white-space: pre-wrap; margin: 6px 0 0; }
+  footer.note { max-width: 1560px; margin: 0 auto 30px; padding: 0 22px; color: var(--muted); font-size: 12px; }
+
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+           background: #18222d; border: 1px solid var(--line2); color: var(--ink); padding: 10px 16px; border-radius: 10px;
+           font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; max-width: 90vw; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.bad { border-color: rgba(248,81,73,.6); }
+
+  .modal { position: fixed; inset: 0; background: rgba(3,7,12,.72); display: grid; place-items: center; z-index: 60; padding: 18px; }
+  .modal[hidden] { display: none; }
+  .modalCard { width: min(780px, 96vw); max-height: 88vh; display: flex; flex-direction: column; gap: 10px;
+               background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 14px;
+               box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  .modalHead { display: flex; justify-content: space-between; align-items: center; }
+  .modalHead b { font-size: 15px; }
+  #expText { flex: 1; min-height: 320px; resize: vertical; background: var(--panel2); border: 1px solid var(--line);
+             border-radius: 10px; padding: 10px; font: 12px/1.5 var(--mono); color: var(--ink); }
+  .modalActions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">AN</div>
+    <div>
+      <h1>Banco de dirección</h1>
+      <p class="sub">AutoNex · servo SCS0009 · medición con el coche en el piso</p>
+    </div>
+  </div>
+  <div class="conn">
+    <span class="status"><span id="dot" class="dot"></span><span id="statusTxt">Sin conexión</span></span>
+    <button id="btnConnect" class="primary">Conectar ESP32 S3</button>
+    <button id="btnDemo" class="ghost" title="Simula la placa en el navegador, sin hardware">Modo demo</button>
+    <button id="btnExport" class="ghost" title="Resumen, tabla y bloque Kconfig para pasarlo al firmware">Exportar</button>
+    <button id="btnReset" class="ghost" title="Borra el cero, los desfases, las carreras y las tablas de los dos lados">Empezar de cero</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel stage">
+    <div class="stageTop">
+      <button id="btnZero" title="Las ruedas están centradas físicamente: fija aquí el grado cero">
+        Zero<small>ruedas centradas</small>
+      </button>
+      <div class="readouts">
+        <div class="ro"><label>Posición SCS</label><b id="roPos">—</b></div>
+        <div class="ro"><label>Servo</label><b id="roServo">—</b><span class="unit" id="roServoU">° desde cero</span></div>
+        <div class="ro"><label>Rueda</label><b id="roWheel">—</b><span class="unit" id="roWheelU">°</span></div>
+        <div class="ro"><label>Radio de giro</label><b id="roRadius">—</b><span class="unit">mm</span></div>
+      </div>
+    </div>
+
+    <div class="canvasWrap">
+      <canvas id="cvAck"></canvas>
+      <div class="canvasBadge" id="cvBadge">Ackermann · <b>0.0°</b></div>
+    </div>
+
+    <div class="rulerWrap"><canvas id="cvRuler"></canvas></div>
+
+    <div class="controls">
+      <button id="btnLeft" class="arrow" title="Mover el servo a la izquierda (una unidad)" aria-label="Izquierda">◀</button>
+      <button id="btnDesfase" class="cap">Desfase del Servo<span class="capState" id="desfaseState">listo</span></button>
+      <button id="btnPosicion" class="cap">Posición de Rueda<span class="capState" id="posicionState">listo</span></button>
+      <button id="btnRight" class="arrow" title="Mover el servo a la derecha (una unidad)" aria-label="Derecha">▶</button>
+    </div>
+
+    <div class="fine">
+      <span class="field">Paso <input id="stepNum" type="number" min="1" max="20" step="1" value="1"> u</span>
+      <button id="btnCenter" class="ghost">Centrar (volver a cero)</button>
+      <label class="switch"><input type="checkbox" id="chkTorque"> Par del servo</label>
+      <span class="hint" id="precHint"></span>
+    </div>
+  </section>
+
+  <section class="panel sidePanel">
+    <div class="sideTabs">
+      <div class="seg">
+        <button data-side="R" class="active">Derecha</button>
+        <button data-side="L">Izquierda</button>
+      </div>
+      <span class="badge" id="sideBadge">lado derecho</span>
+      <span class="badge" id="connDetail">—</span>
+    </div>
+
+    <ol class="guide" id="guide"></ol>
+
+    <div class="playbar">
+      <button id="btnPlay" class="primary">▶ Play</button>
+      <button id="btnStop" class="danger">■ Stop</button>
+      <label class="speed">Velocidad
+        <input id="speedRng" type="range" min="0" max="100" value="30">
+        <b id="speedTxt">1.0×</b>
+      </label>
+      <div id="playInfo">sin recorrido grabado</div>
+    </div>
+
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lado</th><th>Punto</th><th>SCS</th><th>Δ u</th><th>Servo °</th><th>Rueda °</th><th>R mm</th>
+          </tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+
+    <div class="summary" id="summary"></div>
+    <div class="warnings" id="warnings"></div>
+  </section>
+</main>
+
+<details class="settings">
+  <summary>Ajustes de medida y geometría</summary>
+  <div class="cfgGrid">
+    <label>Tope de rueda DERECHA (°)<input data-cfg="maxDegR" type="number" min="1" max="60" step="0.1"></label>
+    <label>Tope de rueda IZQUIERDA (°)<input data-cfg="maxDegL" type="number" min="1" max="60" step="0.1"></label>
+    <label>Batalla (mm)<input data-cfg="wheelbase" type="number" min="50" max="400" step="0.5"></label>
+    <label>Ancho de vía (mm)<input data-cfg="track" type="number" min="50" max="300" step="0.5"></label>
+    <label>Diámetro de rueda (mm)<input data-cfg="wheelDia" type="number" min="20" max="150" step="0.5"></label>
+    <label>Ancho de rueda (mm)<input data-cfg="wheelWidth" type="number" min="5" max="60" step="0.5"></label>
+    <label>Largo del chasis (mm)<input data-cfg="carLength" type="number" min="150" max="450" step="1"></label>
+    <label>Escala rueda/servo sin medir<input data-cfg="ratio" type="number" min="1" max="6" step="0.01"></label>
+    <label>Margen del centro (u)<input data-cfg="centerTol" type="number" min="1" max="60" step="1"></label>
+    <label>Velocidad del servo (u/s)<input data-cfg="servoSpeed" type="number" min="0" max="3400" step="10"></label>
+    <label>Pausa entre puntos (ms)<input data-cfg="pauseMs" type="number" min="0" max="3000" step="50"></label>
+    <div class="actions">
+      <button id="btnCsv">Exportar tabla (CSV)</button>
+    </div>
+    <p class="cfgNote">
+      Los topes de rueda son el ángulo real que gira la rueda a tope (se mide aparte con un transportador;
+      por defecto 28,5° derecha y 29,5° izquierda, lo medido en el banco del 9-dic). El resto es geometría del
+      coche (DESIGN.md: batalla 163 mm). Todo se guarda en este navegador.
+    </p>
+  </div>
+</details>
+
+<details class="logbox">
+  <summary class="sub">Registro del puerto</summary>
+  <pre id="log"></pre>
+</details>
+
+<footer class="note">
+  Web Serial funciona en Chrome o Edge. El coche debe estar en el piso y con la batería puesta; este firmware
+  <b>no mueve los motores</b>. Al conectar, el par del servo queda apagado: centra las ruedas a mano y pulsa Zero.
+</footer>
+
+<div id="toast"></div>
+
+<div id="exportModal" class="modal" hidden>
+  <div class="modalCard">
+    <div class="modalHead">
+      <b>Medidas para el código</b>
+      <button id="expClose" class="ghost" aria-label="Cerrar">✕</button>
+    </div>
+    <textarea id="expText" readonly spellcheck="false"></textarea>
+    <div class="modalActions">
+      <button id="expCopy">Copiar</button>
+      <button id="expDownload" class="primary">Descargar .txt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================================
+   * Utilidades
+   * ========================================================================================== */
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+  const U2DEG = 360 / 1024;
+  const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '—' : v.toFixed(d);
+  const sgn = (v, d = 1) => (v == null || !isFinite(v)) ? '—' : (v > 0 ? '+' : '') + v.toFixed(d);
+  let toastTimer = 0;
+  function toast(msg, bad = false) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.toggle('bad', bad);
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+  function log(s) {
+    const el = $('log');
+    el.textContent += s + '\n';
+    const L = el.textContent.split('\n');
+    if (L.length > 220) el.textContent = L.slice(-180).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /* ==========================================================================================
+   * Estado persistente
+   * ========================================================================================== */
+  const DEFAULT_CFG = {
+    step: 1, maxDegR: 28.5, maxDegL: 29.5, wheelbase: 163, track: 120,
+    wheelDia: 65, wheelWidth: 20, carLength: 260, ratio: 2.0,
+    servoSpeed: 200, pauseMs: 350, speedPct: 30, centerTol: 12,
+  };
+  const CFG_KEY = 'autonex.servoBench.cfg.v1';
+  const DATA_KEY = 'autonex.servoBench.data.v1';
+
+  function loadCfg() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      return Object.assign({}, DEFAULT_CFG, raw && typeof raw === 'object' ? raw : {});
+    } catch (e) { return Object.assign({}, DEFAULT_CFG); }
+  }
+  function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+  function emptyData() {
+    return {
+      zero: { pos: null, seq: 0, t: 0, prev: null },
+      sides: {
+        R: { deadbands: [], travel: null, travelBack: null },
+        L: { deadbands: [], travel: null, travelBack: null },
+      },
+      seq: 0,
+    };
+  }
+  function loadData() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+      if (!raw || typeof raw !== 'object' || !raw.sides || !raw.zero) return emptyData();
+      const d = emptyData();
+      d.zero = Object.assign(d.zero, raw.zero);
+      d.seq = Number(raw.seq) || 0;
+      for (const sd of ['R', 'L']) {
+        const s = raw.sides[sd] || {};
+        d.sides[sd].deadbands = Array.isArray(s.deadbands) ? s.deadbands.filter(p => p && isFinite(p.a) && isFinite(p.b)) : [];
+        d.sides[sd].travel = (s.travel && isFinite(s.travel.a) && isFinite(s.travel.b)) ? s.travel : null;
+        d.sides[sd].travelBack = (s.travelBack && isFinite(s.travelBack.a) && isFinite(s.travelBack.b)) ? s.travelBack : null;
+      }
+      return d;
+    } catch (e) { return emptyData(); }
+  }
+  function saveData() { try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {} }
+
+  let cfg = loadCfg();
+  let data = loadData();
+  let side = 'R';
+
+  /* ==========================================================================================
+   * Medidas derivadas
+   * ========================================================================================== */
+  function hasTravel(sd) { return !!data.sides[sd].travel; }
+
+  // Ángulo de rueda para una posición SCS, usando la carrera medida del lado. Si no hay carrera,
+  // estima con la escala rueda/servo (2,0 por defecto: ±48 u del banco son ±28,5/29,5° de rueda).
+  function wheelDegAt(pos, sd) {
+    if (pos == null || data.zero.pos == null) return null;
+    const maxDeg = sd === 'R' ? cfg.maxDegR : cfg.maxDegL;
+    const sign = sd === 'R' ? 1 : -1;
+    const tr = data.sides[sd].travel;
+    if (tr) {
+      const span = tr.b - tr.a;
+      if (Math.abs(span) < 1) return 0;
+      const f = clamp((pos - tr.a) / span, 0, 1);
+      return sign * f * maxDeg;
+    }
+    const est = (pos - data.zero.pos) * U2DEG * cfg.ratio;
+    return clamp(est, -cfg.maxDegL, cfg.maxDegR);
+  }
+
+  // Ángulo que se dibuja en vivo. Usa la carrera medida de cada lado; si la posición está entre
+  // los dos puntos donde la rueda empieza a girar (zona muerta central) la rueda está recta,
+  // aunque el servo se haya pasado un poco del cero al centrar.
+  function wheelDegNow(pos) {
+    if (pos == null || data.zero.pos == null) return 0;
+    const z = data.zero.pos;
+    const r = data.sides.R.travel, l = data.sides.L.travel;
+    if (r) {
+      const rStart = Math.min(r.a, r.b);
+      if (pos >= rStart) return wheelDegAt(pos, 'R') ?? 0;
+    }
+    if (l) {
+      const lStart = Math.max(l.a, l.b);
+      if (pos <= lStart) return wheelDegAt(pos, 'L') ?? 0;
+    }
+    if (!r && pos >= z) return wheelDegAt(pos, 'R') ?? 0;
+    if (!l && pos <= z) {
+      const tol = Math.max(1, Number(cfg.centerTol) || 12);
+      if (z - pos > tol) return wheelDegAt(pos, 'L') ?? 0;
+    }
+    return 0;
+  }
+  function turnRadius(deg) {
+    const d = Math.abs(deg || 0);
+    if (d < 0.15) return null;
+    return cfg.wheelbase / Math.tan(d * Math.PI / 180);
+  }
+  function deadbandUnits(p) { return p ? Math.abs(p.b - p.a) : null; }
+
+  /* ==========================================================================================
+   * Geometría Ackermann
+   * ========================================================================================== */
+  function ackermann(baseDeg) {
+    const sign = baseDeg > 0 ? 1 : -1;
+    const d = Math.abs(baseDeg);
+    if (d < 0.05) return { inner: 0, outer: 0, R: Infinity };
+    const L = cfg.wheelbase, t = cfg.track;
+    const R = L / Math.tan(d * Math.PI / 180);
+    const inner = Math.atan2(L, Math.max(12, R - t / 2)) * 180 / Math.PI;
+    const outer = Math.atan2(L, R + t / 2) * 180 / Math.PI;
+    return { inner: sign * Math.min(inner, 58), outer: sign * Math.min(outer, 58), R: sign * R };
+  }
+
+  /* ==========================================================================================
+   * Dibujo: coche y Ackermann
+   * ========================================================================================== */
+  const C = {
+    grid: 'rgba(76,194,255,.055)', body: 'rgba(76,194,255,.05)', bodyLine: '#2b3f55',
+    tyreFill: '#0b1219', tyre: '#3c5168', inner: '#e3a008', outer: '#4cc2ff',
+    muted: '#8a9bad', ink: '#e7eef7', ic: 'rgba(227,160,8,.5)', axis: 'rgba(138,155,173,.28)',
+  };
+  const view = { pos: null };
+  let lastFrame = 0, lastText = 0;
+
+  function rrect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+
+  function drawCar(dt) {
+    const c = $('cvAck');
+    const rect = c.getBoundingClientRect();
+    if (rect.width < 20) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(rect.width * dpr) || c.height !== Math.round(rect.height * dpr)) {
+      c.width = Math.round(rect.width * dpr);
+      c.height = Math.round(rect.height * dpr);
+    }
+    const g = c.getContext('2d');
+    const w = rect.width, h = rect.height;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    const target = state.pos >= 0 ? state.pos : (data.zero.pos ?? 384);
+    if (view.pos == null) view.pos = target;
+    view.pos += (target - view.pos) * Math.min(1, dt * 9);
+
+    const L = cfg.wheelbase, t = cfg.track, dia = cfg.wheelDia, wid = cfg.wheelWidth;
+    const pad = 16;
+    const s = Math.min((w - 2 * pad) / 232, (h - 2 * pad) / (cfg.carLength + 26));
+    const cx = w / 2, cy = h / 2 + 6;
+    const X = x => cx + x * s, Y = y => cy + y * s;
+    const base = wheelDegNow(view.pos);
+    const ac = ackermann(base);
+
+    /* rejilla de 10 mm */
+    g.strokeStyle = C.grid;
+    g.lineWidth = 1;
+    const step = 10 * s;
+    const offX = ((cx % step) + step) % step, offY = ((cy % step) + step) % step;
+    g.beginPath();
+    for (let x = offX; x < w; x += step) { g.moveTo(x, 0); g.lineTo(x, h); }
+    for (let y = offY; y < h; y += step) { g.moveTo(0, y); g.lineTo(w, y); }
+    g.stroke();
+
+    /* círculo de giro y centro instantáneo */
+    const icx = ac.R, icy = L / 2;
+    if (isFinite(icx) && Math.abs(icx) < 4000) {
+      g.save();
+      g.strokeStyle = 'rgba(76,194,255,.20)';
+      g.setLineDash([5, 6]);
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(X(icx), Y(icy), Math.abs(ac.R) * s, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
+
+    /* líneas de eje: las dos ruedas delanteras apuntan al mismo centro */
+    if (isFinite(icx) && Math.abs(ac.R) < 2600) {
+      g.save();
+      g.setLineDash([7, 7]);
+      g.lineWidth = 1.4;
+      g.strokeStyle = 'rgba(227,160,8,.38)';
+      g.beginPath(); g.moveTo(X(t / 2), Y(-L / 2)); g.lineTo(X(icx), Y(icy)); g.stroke();
+      g.strokeStyle = 'rgba(76,194,255,.30)';
+      g.beginPath(); g.moveTo(X(-t / 2), Y(-L / 2)); g.lineTo(X(icx), Y(icy)); g.stroke();
+      g.restore();
+      /* punto del centro instantáneo si cabe en pantalla */
+      if (X(icx) > 6 && X(icx) < w - 6 && Y(icy) > 6 && Y(icy) < h - 6) {
+        g.fillStyle = C.inner;
+        g.beginPath(); g.arc(X(icx), Y(icy), 3.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    /* ejes del coche */
+    g.save();
+    g.strokeStyle = C.axis;
+    g.setLineDash([3, 5]);
+    g.beginPath();
+    g.moveTo(X(-t / 2 - 14), Y(-L / 2)); g.lineTo(X(t / 2 + 14), Y(-L / 2));
+    g.moveTo(X(-t / 2 - 14), Y(L / 2)); g.lineTo(X(t / 2 + 14), Y(L / 2));
+    g.stroke();
+    g.restore();
+
+    /* chasis */
+    const bw = 118, bl = cfg.carLength;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+    rrect(g, X(-bw / 2), Y(-bl / 2), bw * s, bl * s, 9 * s / 2);
+    const grad = g.createLinearGradient(0, Y(-bl / 2), 0, Y(bl / 2));
+    grad.addColorStop(0, 'rgba(76,194,255,.11)');
+    grad.addColorStop(1, 'rgba(76,194,255,.03)');
+    g.fillStyle = grad; g.fill();
+    g.restore();
+    g.strokeStyle = C.bodyLine; g.lineWidth = 1.6;
+    rrect(g, X(-bw / 2), Y(-bl / 2), bw * s, bl * s, 9 * s / 2);
+    g.stroke();
+
+    /* morro / sentido de avance */
+    g.fillStyle = 'rgba(76,194,255,.55)';
+    g.beginPath();
+    g.moveTo(X(0), Y(-bl / 2) - 10);
+    g.lineTo(X(-9), Y(-bl / 2) - 1);
+    g.lineTo(X(9), Y(-bl / 2) - 1);
+    g.closePath(); g.fill();
+
+    /* línea central */
+    g.strokeStyle = 'rgba(138,155,173,.18)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(0), Y(-bl / 2 + 16)); g.lineTo(X(0), Y(bl / 2 - 16)); g.stroke();
+
+    /* ruedas */
+    const innerIsRight = base >= 0;
+    const rightDeg = innerIsRight ? ac.inner : ac.outer;
+    const leftDeg = innerIsRight ? ac.outer : ac.inner;
+    const wheel = (x, y, deg, isInner) => {
+      g.save();
+      g.translate(X(x), Y(y));
+      g.rotate(deg * Math.PI / 180);
+      const ww = wid * s, dd = dia * s;
+      rrect(g, -ww / 2, -dd / 2, ww, dd, Math.max(2, ww / 2));
+      g.fillStyle = C.tyreFill; g.fill();
+      g.strokeStyle = isInner ? C.inner : C.tyre;
+      g.lineWidth = isInner ? 2.2 : 1.5;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(0, -dd / 2 + 3);
+      g.lineTo(0, dd / 2 - 3);
+      g.strokeStyle = isInner ? 'rgba(227,160,8,.55)' : 'rgba(60,81,104,.75)';
+      g.lineWidth = 1;
+      g.stroke();
+      g.restore();
+    };
+    wheel(-t / 2, L / 2, 0, false);
+    wheel(t / 2, L / 2, 0, false);
+    wheel(-t / 2, -L / 2, leftDeg, !innerIsRight && Math.abs(base) > .05);
+    wheel(t / 2, -L / 2, rightDeg, innerIsRight && Math.abs(base) > .05);
+
+    /* etiquetas de ángulo junto a cada rueda delantera */
+    g.font = '600 11.5px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillStyle = innerIsRight ? C.inner : C.outer;
+    g.fillText(rightDeg.toFixed(1) + '°', X(t / 2), Y(-L / 2) + dia * s / 2 + 17);
+    g.fillStyle = innerIsRight ? C.outer : C.inner;
+    g.fillText(leftDeg.toFixed(1) + '°', X(-t / 2), Y(-L / 2) + dia * s / 2 + 17);
+
+    /* radio y estado */
+    g.textAlign = 'left';
+    g.font = '600 11.5px ui-monospace, Consolas, monospace';
+    g.fillStyle = C.muted;
+    const R = turnRadius(base);
+    g.fillText('R ' + (R == null ? '∞ (recto)' : Math.round(R) + ' mm'), 12, h - 12);
+    if (Math.abs(base) > 0.2) {
+      g.fillStyle = base > 0 ? C.inner : C.outer;
+      g.textAlign = 'right';
+      g.fillText(base > 0 ? 'giro a la DERECHA' : 'giro a la IZQUIERDA', w - 12, h - 12);
+    }
+
+    /* badge en vivo */
+    const shownBase = Math.abs(base) < 0.05 ? 0 : base;
+    $('cvBadge').innerHTML = 'Ackermann · <b>' + fmt(shownBase, 1) + '°</b> rueda · int ' +
+      Math.abs(innerIsRight ? rightDeg : leftDeg).toFixed(1) + '° / ext ' +
+      Math.abs(innerIsRight ? leftDeg : rightDeg).toFixed(1) + '°';
+  }
+
+  /* ==========================================================================================
+   * Dibujo: regla del recorrido
+   * ========================================================================================== */
+  function allRecordedPositions() {
+    const out = [];
+    if (data.zero.pos != null) out.push(data.zero.pos);
+    for (const sd of ['R', 'L']) {
+      const s = data.sides[sd];
+      for (const d of s.deadbands) out.push(d.a, d.b);
+      if (s.travel) out.push(s.travel.a, s.travel.b);
+    }
+    return out;
+  }
+
+  function drawRuler() {
+    const c = $('cvRuler');
+    const rect = c.getBoundingClientRect();
+    if (rect.width < 20) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(rect.width * dpr) || c.height !== Math.round(rect.height * dpr)) {
+      c.width = Math.round(rect.width * dpr);
+      c.height = Math.round(rect.height * dpr);
+    }
+    const g = c.getContext('2d');
+    const w = rect.width, h = rect.height;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    const pts = allRecordedPositions();
+    if (state.pos >= 0) pts.push(state.pos);
+    if (data.zero.pos != null) pts.push(data.zero.pos);
+    let lo = 0, hi = 1023;
+    if (pts.length) {
+      lo = Math.min(...pts); hi = Math.max(...pts);
+      const span = Math.max(70, hi - lo);
+      const mid = (lo + hi) / 2;
+      lo = Math.max(0, Math.floor(mid - span / 2 - 10));
+      hi = Math.min(1023, Math.ceil(mid + span / 2 + 10));
+      if (hi - lo < 70) { const m = (70 - (hi - lo)) / 2; lo = Math.max(0, lo - m); hi = Math.min(1023, hi + m); }
+    }
+    const padX = 10;
+    const X = p => padX + (p - lo) / Math.max(1, hi - lo) * (w - 2 * padX);
+    const yBase = 62;
+
+    /* banda de rango */
+    g.fillStyle = 'rgba(76,194,255,.045)';
+    g.fillRect(padX, yBase - 16, w - 2 * padX, 32);
+
+    /* zona de carrera de cada lado */
+    for (const sd of ['R', 'L']) {
+      const tr = data.sides[sd].travel;
+      if (!tr) continue;
+      const x1 = X(Math.min(tr.a, tr.b)), x2 = X(Math.max(tr.a, tr.b));
+      g.fillStyle = sd === 'R' ? 'rgba(76,194,255,.14)' : 'rgba(163,113,247,.14)';
+      g.fillRect(x1, yBase - 9, Math.max(2, x2 - x1), 18);
+    }
+
+    /* zonas de desfase */
+    for (const sd of ['R', 'L']) {
+      for (const d of data.sides[sd].deadbands) {
+        const x1 = X(Math.min(d.a, d.b)), x2 = X(Math.max(d.a, d.b));
+        g.fillStyle = 'rgba(227,160,8,.20)';
+        g.fillRect(x1, yBase - 9, Math.max(2, x2 - x1), 18);
+      }
+    }
+
+    /* línea base y marcas */
+    g.strokeStyle = 'rgba(138,155,173,.35)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padX, yBase); g.lineTo(w - padX, yBase); g.stroke();
+
+    const span = hi - lo;
+    const tickStep = span > 400 ? 64 : span > 180 ? 32 : span > 80 ? 16 : 8;
+    g.font = '10px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(138,155,173,.75)';
+    const start = Math.ceil(lo / tickStep) * tickStep;
+    for (let p = start; p <= hi; p += tickStep) {
+      const x = X(p);
+      const major = p % (tickStep * 2) === 0;
+      g.strokeStyle = major ? 'rgba(138,155,173,.5)' : 'rgba(138,155,173,.22)';
+      g.beginPath(); g.moveTo(x, yBase - (major ? 5 : 3)); g.lineTo(x, yBase + (major ? 5 : 3)); g.stroke();
+      if (major) g.fillText(String(p), x, yBase + 20);
+    }
+
+    /* marcas de los puntos grabados */
+    const marks = [];
+    if (data.zero.pos != null) marks.push({ p: data.zero.pos, c: '#e3a008', t: '0' });
+    for (const sd of ['R', 'L']) {
+      const s = data.sides[sd];
+      for (const d of s.deadbands) marks.push({ p: d.b, c: 'rgba(227,160,8,.9)', t: 'd' });
+      if (s.travel) marks.push({ p: s.travel.b, c: sd === 'R' ? '#4cc2ff' : '#a371f7', t: 'T' });
+    }
+    g.font = '700 9.5px ui-monospace, Consolas, monospace';
+    for (const m of marks) {
+      const x = X(m.p);
+      if (x < padX - 2 || x > w - padX + 2) continue;
+      g.fillStyle = m.c;
+      g.beginPath();
+      g.moveTo(x, yBase - 12); g.lineTo(x - 5, yBase - 20); g.lineTo(x + 5, yBase - 20);
+      g.closePath(); g.fill();
+    }
+
+    /* cero */
+    if (data.zero.pos != null && data.zero.pos >= lo && data.zero.pos <= hi) {
+      const x = X(data.zero.pos);
+      g.strokeStyle = 'rgba(227,160,8,.65)';
+      g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(x, yBase - 26); g.lineTo(x, yBase + 10); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = '#e3a008';
+      g.textAlign = 'left';
+      g.font = '600 10px ui-monospace, Consolas, monospace';
+      g.fillText('0°', x + 5, yBase - 20);
+    }
+
+    /* cursor de la posición real */
+    if (state.pos >= 0) {
+      const x = X(state.pos);
+      g.fillStyle = '#e7eef7';
+      g.beginPath();
+      g.moveTo(x, yBase + 30); g.lineTo(x - 6, yBase + 40); g.lineTo(x + 6, yBase + 40);
+      g.closePath(); g.fill();
+      g.fillRect(x - 1, yBase + 30, 2, 6);
+      const txt = String(state.pos);
+      g.font = '700 12px ui-monospace, Consolas, monospace';
+      const tw = g.measureText(txt).width;
+      const bx = clamp(x - tw / 2 - 7, 2, w - tw - 16);
+      g.fillStyle = 'rgba(16,24,33,.95)';
+      g.strokeStyle = 'rgba(76,194,255,.6)';
+      rrect(g, bx, 8, tw + 14, 20, 6);
+      g.fill(); g.stroke();
+      g.fillStyle = '#e7eef7';
+      g.textAlign = 'left';
+      g.fillText(txt, bx + 7, 22);
+    }
+
+    /* objetivo pedido: el servo mueve en saltos (zona muerta), asi que el objetivo puede ir
+     * por delante de la posicion real; se dibuja como marca discontinua. */
+    if (state.target >= 0 && state.pos >= 0 && Math.abs(state.target - state.pos) > 0.5) {
+      const xt = X(state.target);
+      g.save();
+      g.strokeStyle = 'rgba(76,194,255,.75)';
+      g.setLineDash([3, 3]);
+      g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(xt, yBase - 22); g.lineTo(xt, yBase + 24); g.stroke();
+      g.restore();
+      g.fillStyle = 'rgba(76,194,255,.9)';
+      g.font = '9px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.fillText('obj', xt, yBase + 52);
+    }
+
+    /* extremos */
+    g.fillStyle = 'rgba(138,155,173,.65)';
+    g.font = '9.5px ui-monospace, Consolas, monospace';
+    g.textAlign = 'left';
+    g.fillText('izq', padX, 12);
+    g.textAlign = 'right';
+    g.fillText('der', w - padX, 12);
+    g.textAlign = 'center';
+    g.fillText(lo + ' … ' + hi, w / 2, 12);
+  }
+
+  /* ==========================================================================================
+   * Estado en vivo
+   * ========================================================================================== */
+  const state = { pos: -1, target: -1, speed: 0, load: 0, torque: 0, errs: 0, t: 0 };
+  const samples = [];
+
+  function onStateLine(parts) {
+    const pos = Number(parts[1]);
+    if (!isFinite(pos)) return;
+    state.pos = pos >= 0 ? pos : -1;
+    state.target = Number(parts[2]);
+    state.speed = Number(parts[3]) || 0;
+    state.load = Number(parts[4]) || 0;
+    state.torque = Number(parts[5]) ? 1 : 0;
+    state.errs = Number(parts[6]) || 0;
+    state.t = performance.now();
+    if (state.pos >= 0) {
+      samples.push({ t: state.t, pos: state.pos });
+      while (samples.length > 24) samples.shift();
+    }
+    const chk = $('chkTorque');
+    if (document.activeElement !== chk) chk.checked = !!state.torque;
+    updateEnabled();
+  }
+
+  function stablePos() {
+    const now = performance.now();
+    /* La lectura mas reciente (menos de 400 ms): si el usuario acaba de mover una unidad,
+     * una media larga devolveria la posicion anterior. */
+    for (let i = samples.length - 1; i >= 0; i--) {
+      if (now - samples[i].t < 400) return samples[i].pos;
+    }
+    return state.pos >= 0 ? state.pos : null;
+  }
+  function isMoving() {
+    const now = performance.now();
+    const recent = samples.filter(s => now - s.t < 400).map(s => s.pos);
+    if (Math.abs(state.speed) > 60) return true;
+    if (recent.length > 2) return Math.max(...recent) - Math.min(...recent) > 2;
+    return false;
+  }
+
+  /* ==========================================================================================
+   * Enlace: Web Serial / demo
+   * ========================================================================================== */
+  const link = { kind: null, connected: false, port: null, writer: null, reader: null, busy: false, disconnecting: false };
+
+  const demo = {
+    pos: 384, target: 384, torque: 1, rate: 25, speed: 200,
+    timer: null, emitTimer: null,
+    start() {
+      this.pos = 384; this.target = 384; this.torque = 1; this.rate = 25; this.speed = 200;
+      clearInterval(this.timer); clearInterval(this.emitTimer);
+      this.timer = setInterval(() => this.step(), 16);
+      this.emitTimer = setInterval(() => this.emit(), 40);
+      this.info();
+    },
+    stop() { clearInterval(this.timer); clearInterval(this.emitTimer); this.timer = this.emitTimer = null; },
+    info() {
+      onLine('# INFO fw=1 id=1 uart=2 tx=4 rx=5 baud=1000000 min=0 max=1023');
+      onLine('# SERVO OK id=1 pos=' + Math.round(this.pos));
+    },
+    step() {
+      if (!this.torque) return;
+      const d = this.target - this.pos;
+      if (Math.abs(d) < 0.25) return;
+      const v = this.speed > 0 ? this.speed : 2000;
+      const move = Math.max(1, v * 0.016);
+      this.pos += Math.sign(d) * Math.min(Math.abs(d), move);
+    },
+    emit() {
+      const p = Math.round(this.pos);
+      const sp = Math.round((this.target - this.pos) * 12);
+      onLine('S ' + p + ' ' + this.target + ' ' + (this.torque ? sp : 0) + ' 0 ' + this.torque + ' 0');
+    },
+    send(text) {
+      const parts = String(text).trim().split(/\s+/);
+      const cmd = (parts[0] || '').toUpperCase();
+      if (cmd === 'M') {
+        const p = Number(parts[1]);
+        if (isFinite(p)) this.target = clamp(Math.round(p), 0, 1023);
+        if (parts[2] !== undefined) this.speed = clamp(Number(parts[2]) || 0, 0, 3400);
+      } else if (cmd === 'D') {
+        const d = Number(parts[1]);
+        if (isFinite(d)) this.target = clamp(this.target + Math.round(d), 0, 1023);
+        if (parts[2] !== undefined) this.speed = clamp(Number(parts[2]) || 0, 0, 3400);
+      } else if (cmd === 'N') {
+        this.target = Math.round(this.pos);
+      } else if (cmd === 'E') {
+        this.torque = Number(parts[1]) ? 1 : 0;
+      } else if (cmd === 'R') {
+        this.rate = clamp(Number(parts[1]) || 25, 0, 100);
+      } else if (cmd === 'V') {
+        this.speed = clamp(Number(parts[1]) || 0, 0, 3400);
+      } else if (cmd === 'Q') {
+        this.info();
+      } else if (cmd === 'X') {
+        this.torque = 0;
+      }
+    },
+  };
+
+  async function send(text) {
+    if (!link.connected) return;
+    if (link.kind === 'demo') { demo.send(text); return; }
+    if (!link.writer) return;
+    try { await link.writer.write(new TextEncoder().encode(text + '\n')); }
+    catch (e) { log('Error al enviar "' + text + '": ' + e.message); }
+  }
+
+  function onLine(raw) {
+    const ln = raw.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r$/, '');
+    if (!ln.trim()) return;
+    if (ln.startsWith('S ')) { onStateLine(ln.split(/\s+/)); return; }
+    if (ln.startsWith('#')) {
+      if (ln.indexOf('INFO') >= 0) $('connDetail').textContent = ln.replace(/^#\s*/, '');
+      if (ln.indexOf('ERR') >= 0) { toast(ln.replace(/^#\s*/, ''), true); }
+      log(ln);
+      return;
+    }
+    log(ln);
+  }
+
+  async function readLoop() {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      while (link.reader) {
+        const { value, done } = await link.reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const ln = buf.slice(0, i); buf = buf.slice(i + 1);
+          onLine(ln);
+        }
+      }
+    } catch (e) {
+      log('Lectura interrumpida: ' + e.message);
+    }
+    if (link.connected) disconnect();
+  }
+
+  function setConnected(on, kind, label) {
+    link.connected = on;
+    link.kind = on ? kind : null;
+    $('btnConnect').textContent = on ? 'Desconectar' : 'Conectar ESP32 S3';
+    $('btnConnect').classList.toggle('primary', !on);
+    $('dot').classList.toggle('on', on && kind === 'serial');
+    $('dot').classList.toggle('demo', on && kind === 'demo');
+    $('statusTxt').textContent = on ? label : 'Sin conexión';
+    $('connDetail').textContent = on && kind === 'demo' ? 'simulador' : '—';
+    if (!on) { state.pos = -1; samples.length = 0; }
+    updateEnabled();
+    renderData();
+  }
+
+  async function connectSerial() {
+    if (!('serial' in navigator)) {
+      toast('Este navegador no tiene Web Serial: abre la página en Chrome o Edge', true);
+      return;
+    }
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+      link.port = port;
+      link.writer = port.writable.getWriter();
+      link.reader = port.readable.getReader();
+      setConnected(true, 'serial', 'Conectado');
+      log('Conectado al puerto USB. Enviando Q y R 25.');
+      await send('Q');
+      await send('R 25');
+      readLoop();
+    } catch (e) {
+      log('No se pudo conectar: ' + e.message);
+      toast('No se pudo abrir el puerto: ' + e.message, true);
+      try { if (link.reader) { link.reader.releaseLock(); link.reader = null; } } catch (e2) {}
+      try { if (link.writer) { link.writer.releaseLock(); link.writer = null; } } catch (e2) {}
+      try { if (link.port) { await link.port.close(); link.port = null; } } catch (e2) {}
+    }
+  }
+
+  async function disconnect() {
+    if (link.disconnecting) return;
+    link.disconnecting = true;
+    link.connected = false;   /* corta ya el bucle de lectura (evita el disconnect doble) */
+    stopPlay();
+    if (link.kind === 'demo') demo.stop();
+    const wasSerial = link.kind === 'serial';
+    try { if (link.reader) await link.reader.cancel(); } catch (e) {}
+    try { if (link.reader) link.reader.releaseLock(); } catch (e) {}
+    try { if (link.writer) link.writer.releaseLock(); } catch (e) {}
+    link.reader = link.writer = null;
+    try { if (wasSerial && link.port) await link.port.close(); } catch (e) {}
+    link.port = null;
+    setConnected(false, null, '');
+    link.disconnecting = false;
+  }
+
+  function connectDemo() {
+    demo.start();
+    setConnected(true, 'demo', 'Demo (sin placa)');
+    log('Modo demo: la placa se simula en el navegador.');
+  }
+
+  $('btnConnect').onclick = () => (link.connected ? disconnect() : connectSerial());
+  $('btnDemo').onclick = () => (link.connected ? disconnect() : connectDemo());
+
+  /* ==========================================================================================
+   * Capturas
+   * ========================================================================================== */
+  const cap = {
+    desfase: { armed: false, a: null, aT: 0, t: 0 },
+    posicion: { armed: false, a: null, aT: 0, t: 0 },
+  };
+  const greenTimers = { desfase: 0, posicion: 0 };
+
+  function capButton(kind) { return kind === 'desfase' ? $('btnDesfase') : $('btnPosicion'); }
+  function capLabel(kind) { return kind === 'desfase' ? $('desfaseState') : $('posicionState'); }
+
+  function setCapState(kind, cls, text) {
+    const b = capButton(kind);
+    b.classList.remove('armed', 'ok');
+    if (cls) b.classList.add(cls);
+    capLabel(kind).textContent = text;
+    clearTimeout(greenTimers[kind]);
+    if (cls === 'ok') {
+      greenTimers[kind] = setTimeout(() => { setCapState(kind, null, 'listo'); }, 1000);
+    }
+  }
+
+  function toggleCapture(kind) {
+    if (!link.connected) { toast('Conecta primero el ESP32 S3', true); return; }
+    if (state.pos < 0) { toast('El servo no responde: revisa la conexión o la alimentación', true); return; }
+    const c = cap[kind];
+    const pos = stablePos();
+    if (pos == null) { toast('Sin lectura estable del servo', true); return; }
+
+    if (!c.armed) {
+      c.armed = true; c.a = pos; c.aT = performance.now(); c.moving = isMoving();
+      setCapState(kind, 'armed', 'capturando…');
+      const what = kind === 'desfase'
+        ? 'Desfase: inicio en ' + pos + ' u. Mueve con ◀ ▶ hasta que la rueda empiece a girar y vuelve a pulsar (Esc cancela).'
+        : 'Carrera: inicio en ' + pos + ' u. Mueve con ◀ ▶ hasta el tope de la rueda y vuelve a pulsar (Esc cancela).';
+      toast(what);
+      renderData();
+      return;
+    }
+
+    // segundo clic: cierra la pareja
+    const b = pos;
+    const moving = isMoving();
+    const du = b - c.a;
+
+    if (du === 0) {
+      toast('El servo no se movió: mueve con ◀ ▶ antes de cerrar la captura', true);
+      return;
+    }
+
+    /* El lado lo decide el CERO, no el sentido del movimiento: volver desde el tope derecho
+     * hacia el centro sigue siendo una medida del lado derecho. Se admite un margen alrededor
+     * del cero (cfg.centerTol) porque al volver el servo se pasa un poco; solo se rechaza si
+     * la pareja se aleja mas que ese margen hacia el otro lado. */
+    const z = data.zero.pos;
+    if (z != null) {
+      const tol = Math.max(1, Number(cfg.centerTol) || 12);
+      const lo = Math.min(c.a, b), hi = Math.max(c.a, b);
+      if (side === 'R' && lo < z - tol) {
+        toast('Ese punto quedó a más de ' + tol + ' u a la izquierda del cero y estás midiendo el lado derecho. Centra y repite, sube el margen del centro o cambia de pestaña.', true);
+        return;
+      }
+      if (side === 'L' && hi > z + tol) {
+        toast('Ese punto quedó a más de ' + tol + ' u a la derecha del cero y estás midiendo el lado izquierdo. Centra y repite, sube el margen del centro o cambia de pestaña.', true);
+        return;
+      }
+    }
+
+    const pair = {
+      a: c.a, b, tA: c.aT, tB: performance.now(),
+      seqA: ++data.seq, seqB: ++data.seq, moving,
+    };
+    c.armed = false; c.a = null;
+    const warn = moving ? ' (el servo se movía al capturar; repite el punto si no cuadra)' : '';
+
+    setCapState(kind, 'ok', 'guardado');
+    if (kind === 'desfase') {
+      data.sides[side].deadbands.push(pair);
+      toast('Desfase guardado: ' + Math.abs(b - pair.a) + ' u = ' +
+        (Math.abs(b - pair.a) * U2DEG).toFixed(2) + '° de servo (lado ' + (side === 'R' ? 'derecho' : 'izquierdo') + ')' + warn);
+    } else {
+      /* Si la pareja se aleja del cero es la carrera; si vuelve hacia el cero es el regreso
+       * (se guarda aparte y NO pisa la carrera ya medida). */
+      const outward = z == null || Math.abs(b - z) >= Math.abs(pair.a - z);
+      if (outward) {
+        data.sides[side].travel = pair;
+        toast('Carrera guardada: ' + Math.abs(b - pair.a) + ' u → ' +
+          (side === 'R' ? cfg.maxDegR : cfg.maxDegL).toFixed(1) + '° de rueda' + warn);
+      } else {
+        data.sides[side].travelBack = pair;
+        toast('Regreso de rueda guardado: ' + Math.abs(b - pair.a) + ' u. La carrera no cambia.' + warn);
+      }
+    }
+    saveData();
+    renderData();
+  }
+
+  $('btnDesfase').onclick = () => toggleCapture('desfase');
+  $('btnPosicion').onclick = () => toggleCapture('posicion');
+
+  function cancelCaptures() {
+    for (const k of ['desfase', 'posicion']) {
+      if (cap[k].armed) {
+        cap[k].armed = false;
+        cap[k].a = null;
+        setCapState(k, null, 'listo');
+      }
+    }
+    toast('Captura cancelada');
+  }
+
+  function ensureTorque() {
+    if (state.torque) return;
+    send('N');
+    send('E 1');
+    setTimeout(() => send('E 1'), 60);
+  }
+
+  async function nudge(dir) {
+    if (!link.connected) { toast('Conecta primero el ESP32 S3', true); return; }
+    if (state.pos < 0) { toast('El servo no responde', true); return; }
+    if (play.on) return;
+    const step = Math.max(1, Math.round(cfg.step));
+    const wasOff = !state.torque;
+    ensureTorque();
+    if (wasOff) {
+      await send('M ' + clamp(state.pos + dir * step, 0, 1023) + ' ' + cfg.servoSpeed);
+    } else {
+      await send('D ' + (dir * step) + ' ' + cfg.servoSpeed);
+    }
+  }
+  $('btnLeft').onclick = () => nudge(-1);
+  $('btnRight').onclick = () => nudge(1);
+
+  $('btnCenter').onclick = () => {
+    if (!link.connected) { toast('Conecta primero el ESP32 S3', true); return; }
+    if (data.zero.pos == null) { toast('Pulsa Zero cuando las ruedas estén centradas', true); return; }
+    ensureTorque();
+    send('M ' + data.zero.pos + ' ' + Math.max(60, cfg.servoSpeed));
+    toast('Volviendo al cero (' + data.zero.pos + ' u)');
+  };
+
+  $('btnZero').onclick = () => {
+    if (!link.connected) { toast('Conecta primero el ESP32 S3', true); return; }
+    const pos = stablePos();
+    if (pos == null) { toast('Sin lectura del servo: no se puede fijar el cero', true); return; }
+    const prev = data.zero.pos;
+    if (prev != null && prev !== pos) {
+      toast('Cero actualizado: ' + prev + ' → ' + pos + ' u. Las medidas se recalculan.');
+    } else {
+      toast('Cero fijado en ' + pos + ' u (0,000°)');
+    }
+    data.zero.prev = prev;
+    data.zero.pos = pos;
+    data.zero.seq = ++data.seq;
+    data.zero.t = performance.now();
+    saveData();
+    renderData();
+  };
+
+  /* ==========================================================================================
+   * Play / Stop
+   * ========================================================================================== */
+  const play = { on: false, timer: null, cur: null, seg: 0, waitUntil: 0, path: [] };
+
+  function speedFactor() { return 0.25 * Math.pow(80, cfg.speedPct / 100); }
+  function playStepUnits() {
+    const f = speedFactor();
+    return f > 4 ? Math.min(16, Math.round(f / 4)) : 1;
+  }
+  function playSpeed() {
+    const ms = 70 / speedFactor();
+    return clamp(Math.round(playStepUnits() * 1000 / Math.max(2, ms)), 40, 3400);
+  }
+
+  function buildPath() {
+    const pts = [];
+    if (data.zero.pos != null) pts.push({ seq: data.zero.seq, pos: data.zero.pos });
+    for (const sd of ['R', 'L']) {
+      const s = data.sides[sd];
+      for (const d of s.deadbands) pts.push({ seq: d.seqA, pos: d.a }, { seq: d.seqB, pos: d.b });
+      if (s.travel) pts.push({ seq: s.travel.seqA, pos: s.travel.a }, { seq: s.travel.seqB, pos: s.travel.b });
+      if (s.travelBack) pts.push({ seq: s.travelBack.seqA, pos: s.travelBack.a }, { seq: s.travelBack.seqB, pos: s.travelBack.b });
+    }
+    pts.sort((a, b) => a.seq - b.seq);
+    const out = [];
+    for (const p of pts) if (!out.length || out[out.length - 1] !== p.pos) out.push(p.pos);
+    return out;
+  }
+
+  function startPlay() {
+    if (!link.connected) { toast('Conecta primero el ESP32 S3', true); return; }
+    const path = buildPath();
+    if (path.length < 2) { toast('Todavía no hay un recorrido grabado', true); return; }
+    stopPlay(true);
+    play.on = true;
+    play.path = path;
+    play.seg = 0;
+    play.cur = state.pos >= 0 ? state.pos : path[0];
+    play.waitUntil = 0;
+    ensureTorque();
+    send('V 0');
+    $('btnPlay').textContent = '▶ Reproduciendo';
+    $('btnPlay').disabled = true;
+    $('btnStop').disabled = false;
+    updateEnabled();
+    play.timer = setTimeout(playTick, 30);
+  }
+
+  function playTick() {
+    if (!play.on) return;
+    const now = performance.now();
+    if (now < play.waitUntil) { play.timer = setTimeout(playTick, Math.max(10, play.waitUntil - now)); return; }
+    if (play.seg >= play.path.length) play.seg = 0;
+    const target = play.path[play.seg];
+    if (play.cur === target) {
+      const pause = Math.max(40, cfg.pauseMs / Math.min(4, Math.max(0.5, speedFactor())));
+      play.waitUntil = now + pause;
+      play.seg = (play.seg + 1) % play.path.length;
+      play.timer = setTimeout(playTick, pause);
+      return;
+    }
+    const dir = Math.sign(target - play.cur);
+    const step = playStepUnits();
+    play.cur = dir > 0 ? Math.min(target, play.cur + step) : Math.max(target, play.cur - step);
+    send('M ' + play.cur + ' ' + playSpeed());
+    play.timer = setTimeout(playTick, Math.max(2, 70 / speedFactor()));
+  }
+
+  function stopPlay(silent) {
+    if (play.timer) clearTimeout(play.timer);
+    play.timer = null;
+    play.on = false;
+    $('btnPlay').textContent = '▶ Play';
+    $('btnPlay').disabled = false;
+    $('btnStop').disabled = true;
+    $('playInfo').textContent = 'detenido';
+    if (!silent && link.connected && state.pos >= 0) send('M ' + state.pos + ' ' + Math.max(60, cfg.servoSpeed));
+    updateEnabled();
+  }
+
+  $('btnPlay').onclick = startPlay;
+  $('btnStop').onclick = () => stopPlay(false);
+
+  $('speedRng').value = cfg.speedPct;
+  $('speedRng').oninput = () => {
+    cfg.speedPct = Number($('speedRng').value);
+    saveCfg();
+    updateSpeedText();
+  };
+
+  function updateSpeedText() {
+    const f = speedFactor();
+    $('speedTxt').textContent = (f < 10 ? f.toFixed(2) : f.toFixed(1)) + '×';
+    const step = playStepUnits();
+    const ms = 70 / f;
+    $('playInfo').textContent = play.on
+      ? 'reproduciendo · ' + (play.seg + 1) + '/' + play.path.length + ' · ' + step + ' u cada ' + Math.max(2, Math.round(ms)) + ' ms'
+      : 'paso ' + step + ' u cada ' + Math.max(2, Math.round(ms)) + ' ms';
+  }
+
+  /* ==========================================================================================
+   * Tabla y resumen
+   * ========================================================================================== */
+  function tableRows() {
+    const rows = [];
+    const z = data.zero.pos;
+    const uOf = p => (p == null || z == null) ? null : p - z;
+    const push = (sd, name, note, pos, seq, cls) => {
+      const u = uOf(pos);
+      const sdForWheel = sd === 'R' || sd === 'L' ? sd : (pos != null && z != null && pos < z ? 'L' : 'R');
+      const wd = wheelDegAt(pos, sdForWheel);
+      const R = turnRadius(wd);
+      rows.push({ sd, name, note, pos, seq, cls, u, servo: u == null ? null : u * U2DEG, wheel: wd, R });
+    };
+    if (z != null) push('—', 'CERO', 'referencia de 0° (ruedas centradas)', z, data.zero.seq, 'zero');
+    for (const sd of ['R', 'L']) {
+      const s = data.sides[sd];
+      s.deadbands.forEach((d, i) => {
+        const name = i === 0 ? 'Desfase de salida' : i === 1 ? 'Desfase de regreso' : 'Desfase ' + (i + 1);
+        const du = d.b - d.a;
+        push(sd, name + ' · A', 'inicio', d.a, d.seqA);
+        push(sd, name + ' · B', 'desfase ' + sgn(du, 0) + ' u = ' + fmt(Math.abs(du) * U2DEG, 2) + '° servo', d.b, d.seqB);
+      });
+      if (s.travel) {
+        push(sd, 'Inicio de rueda', 'la rueda empieza a girar', s.travel.a, s.travel.seqA);
+        push(sd, 'Tope de rueda', 'carrera ' + sgn(s.travel.b - s.travel.a, 0) + ' u', s.travel.b, s.travel.seqB);
+      }
+      if (s.travelBack) {
+        push(sd, 'Regreso de rueda · A', 'desde el tope', s.travelBack.a, s.travelBack.seqA);
+        push(sd, 'Regreso de rueda · B', 'vuelta ' + sgn(s.travelBack.b - s.travelBack.a, 0) + ' u', s.travelBack.b, s.travelBack.seqB);
+      }
+    }
+    rows.sort((a, b) => a.seq - b.seq);
+    return rows;
+  }
+
+  function renderTable() {
+    const rows = tableRows();
+    const tb = $('tblBody');
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="7" class="empty">Todavía no hay puntos. Pulsa <b>Zero</b> con las ruedas centradas y empieza por el <b>Desfase del Servo</b>.</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(r => {
+      const cls = (r.sd === 'R' ? 'sideR ' : r.sd === 'L' ? 'sideL ' : '') + (r.cls || '');
+      return '<tr class="' + cls + '">' +
+        '<td>' + (r.sd === 'R' ? 'Der' : r.sd === 'L' ? 'Izq' : '—') + '</td>' +
+        '<td><span class="pname">' + r.name + '</span><span class="pnote">' + r.note + '</span></td>' +
+        '<td>' + (r.pos == null ? '—' : r.pos) + '</td>' +
+        '<td>' + (r.u == null ? '—' : sgn(r.u, 0)) + '</td>' +
+        '<td>' + (r.servo == null ? '—' : sgn(r.servo, 2)) + '</td>' +
+        '<td>' + (r.wheel == null ? '—' : sgn(r.wheel, 2)) + '</td>' +
+        '<td>' + (r.R == null ? '—' : Math.round(r.R)) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function summaryFor(sd) {
+    const s = data.sides[sd];
+    const z = data.zero.pos;
+    const maxDeg = sd === 'R' ? cfg.maxDegR : cfg.maxDegL;
+    const db0 = s.deadbands[0] || null;
+    const db1 = s.deadbands[1] || null;
+    const tr = s.travel;
+    const span = tr ? Math.abs(tr.b - tr.a) : null;
+    const degPerU = span ? maxDeg / span : null;
+    const Rtop = turnRadius(maxDeg);
+    let dR = null;
+    if (degPerU != null && maxDeg - degPerU > 0.2) {
+      dR = cfg.wheelbase / Math.tan((maxDeg - degPerU) * Math.PI / 180) - Rtop;
+    }
+    const total = (deadbandUnits(db0) || 0) + (deadbandUnits(db1) || 0);
+    return { sd, z, maxDeg, db0, db1, tr, span, degPerU, Rtop, dR, total };
+  }
+
+  function renderSummary() {
+    const a = summaryFor(side);
+    const sdName = side === 'R' ? 'Derecha' : 'Izquierda';
+    const chip = (label, big, small) =>
+      '<div class="stat"><label>' + label + '</label><b>' + big + '</b><span>' + (small || '&nbsp;') + '</span></div>';
+    const uTxt = p => p == null ? '—' : Math.abs(p.b - p.a) + ' u';
+    const dTxt = p => p == null ? '—' : fmt(Math.abs(p.b - p.a) * U2DEG, 2) + '° servo';
+    const html = [];
+    html.push(chip('Lado ' + sdName, a.z == null ? 'sin cero' : a.z + ' u', a.z == null ? 'pulsa Zero' : 'cero'));
+    html.push(chip('Desfase de salida', uTxt(a.db0), dTxt(a.db0)));
+    html.push(chip('Carrera de la rueda', a.span == null ? '—' : a.span + ' u',
+      a.span == null ? 'sin medir' : fmt(a.span * U2DEG, 2) + '° servo → ' + a.maxDeg.toFixed(1) + '° rueda'));
+    html.push(chip('Desfase de regreso', uTxt(a.db1), dTxt(a.db1)));
+    html.push(chip('Juego total (ida+vuelta)', a.total ? a.total + ' u' : '—',
+      a.total ? fmt(a.total * U2DEG, 2) + '° servo' : 'sin medir'));
+    html.push(chip('Radio al tope', a.Rtop == null ? '—' : Math.round(a.Rtop) + ' mm',
+      a.dR == null ? 'sin carrera' : '1 u ≈ ' + a.dR.toFixed(1) + ' mm de R'));
+    $('summary').innerHTML = html.join('');
+  }
+
+  /* Comprobaciones de coherencia: avisan de medidas que no cuadran entre lados. */
+  function measurementWarnings() {
+    const out = [];
+    const z = data.zero.pos;
+    const rt = data.sides.R.travel, lt = data.sides.L.travel;
+    if (z == null) out.push('Falta el cero: centra las ruedas y pulsa Zero.');
+    if (!rt) out.push('Falta la carrera del lado derecho.');
+    if (!lt) out.push('Falta la carrera del lado izquierdo.');
+    if (rt && lt) {
+      const tr = Math.abs(rt.b - rt.a), tl = Math.abs(lt.b - lt.a);
+      if (tr > 0 && tl > 0 && Math.max(tr, tl) / Math.min(tr, tl) > 1.3) {
+        const big = tr > tl ? 'derecha' : 'izquierda';
+        out.push('Carreras muy distintas: derecha ' + tr + ' u, izquierda ' + tl + ' u (×' +
+          (Math.max(tr, tl) / Math.min(tr, tl)).toFixed(1) + '). Revisa el tope de la ' + big +
+          ': la rueda puede haberse parado antes de que el servo llegara al final. Baja el paso y captura el tope donde la rueda deja de girar.');
+      }
+      if (z != null) {
+        const rStart = Math.min(rt.a, rt.b), lStart = Math.max(lt.a, lt.b);
+        const tol = Math.max(1, Number(cfg.centerTol) || 12);
+        if (rStart < z - tol || lStart > z + tol) {
+          out.push('El cero no cae entre los dos inicios de rueda (R ' + rStart + ', I ' + lStart + ', cero ' + z + '). Revisa el cero o los inicios.');
+        }
+      }
+    }
+    for (const sd of ['R', 'L']) {
+      const s = data.sides[sd];
+      const nm = sd === 'R' ? 'derecho' : 'izquierdo';
+      if (s.deadbands.length === 0) out.push('Falta el desfase de salida del lado ' + nm + '.');
+      if (!s.travelBack && s.deadbands.length < 2) out.push('Falta el desfase de regreso del lado ' + nm + '.');
+    }
+    if (data.sides.R.deadbands.length > 2 || data.sides.L.deadbands.length > 2) {
+      out.push('Hay desfases extra (más de dos por lado): son medidas de prueba y no entran en el resumen ni en el código.');
+    }
+    return out;
+  }
+
+  function renderWarnings() {
+    const w = measurementWarnings();
+    $('warnings').innerHTML = w.length ? '<b>Revisar</b>' + w.map(x => '<div>· ' + x + '</div>').join('') : '';
+  }
+
+  function sideComplete(sd) {
+    const s = data.sides[sd];
+    return s.deadbands.length >= 1 && !!s.travel && (s.deadbands.length >= 2 || !!s.travelBack);
+  }
+
+  function renderGuide() {
+    const s = data.sides[side];
+    const steps = [
+      { done: data.zero.pos != null, txt: 'Centra las ruedas a mano y pulsa <b>Zero</b> (fija el 0°).' },
+      { done: s.deadbands.length >= 1, txt: 'Desfase de salida: <b>Desfase</b> (azul) → ◀ ▶ hasta que la rueda empiece a girar → <b>Desfase</b> (verde).' },
+      { done: !!s.travel, txt: 'Carrera: <b>Posición de Rueda</b> (azul) → ◀ ▶ hasta el tope → <b>Posición</b> (verde).' },
+      { done: s.deadbands.length >= 2 || !!s.travelBack, txt: 'Desfase de regreso: <b>Desfase</b> (azul) → ◀ ▶ hacia el centro hasta que la rueda pare → <b>Desfase</b> (verde).' },
+    ];
+    const thisDone = steps.every(st => st.done);
+    const other = side === 'R' ? 'L' : 'R';
+    if (thisDone) {
+      const otherDone = sideComplete(other);
+      steps.push({
+        done: otherDone,
+        txt: otherDone
+          ? 'Los dos lados están medidos: pulsa <b>Play</b> para comprobar el recorrido, o <b>Exportar</b> para pasarlo al código.'
+          : 'Lado ' + (side === 'R' ? 'derecho' : 'izquierdo') + ' completo: pulsa <b>Centrar</b>, cambia a la pestaña <b>' +
+            (other === 'R' ? 'Derecha' : 'Izquierda') + '</b> y repite los pasos 2–4 (con el cero ya hecho).',
+      });
+    }
+    const cur = steps.findIndex(st => !st.done);
+    $('guide').innerHTML = steps.map((st, i) =>
+      '<li class="' + (st.done ? 'done' : i === cur ? 'cur' : '') + '"><span class="n">' +
+      (st.done ? '✓' : (i + 1)) + '</span><span>' + st.txt + '</span></li>').join('');
+    $('sideBadge').textContent = thisDone
+      ? 'lado ' + (side === 'R' ? 'derecho' : 'izquierdo') + ' · completo'
+      : 'lado ' + (side === 'R' ? 'derecho' : 'izquierdo');
+    $('sideBadge').classList.toggle('done', thisDone);
+  }
+
+  function renderPrecHint() {
+    const a = summaryFor(side);
+    let txt = '1 u = <b>0,352°</b> de servo';
+    if (a.degPerU != null) txt += ' = <b>' + a.degPerU.toFixed(2) + '°</b> de rueda (medido)';
+    else txt += ' · rueda estimada';
+    if (a.dR != null) txt += ' · 1 u ≈ <b>' + a.dR.toFixed(1) + ' mm</b> de R al tope';
+    $('precHint').innerHTML = txt;
+  }
+
+  function renderData() {
+    renderTable();
+    renderSummary();
+    renderWarnings();
+    renderGuide();
+    renderPrecHint();
+    updateEnabled();
+  }
+
+  function updateEnabled() {
+    const live = link.connected && state.pos >= 0 && !play.on;
+    $('btnLeft').disabled = !live;
+    $('btnRight').disabled = !live;
+    $('btnZero').disabled = !link.connected;
+    $('btnCenter').disabled = !(link.connected && data.zero.pos != null);
+    $('btnDesfase').disabled = !live;
+    $('btnPosicion').disabled = !live;
+    $('btnPlay').disabled = play.on || buildPath().length < 2;
+    $('btnStop').disabled = !play.on;
+    $('stepNum').disabled = !link.connected;
+    $('chkTorque').disabled = !link.connected;
+  }
+
+  /* ==========================================================================================
+   * Ajustes de la interfaz
+   * ========================================================================================== */
+  function bindCfg() {
+    document.querySelectorAll('[data-cfg]').forEach(el => {
+      const k = el.dataset.cfg;
+      el.value = cfg[k];
+      el.addEventListener('input', () => {
+        const v = Number(el.value);
+        if (!isFinite(v)) return;
+        cfg[k] = v;
+        saveCfg();
+        renderData();
+      });
+    });
+  }
+
+  $('stepNum').addEventListener('input', () => {
+    const v = clamp(Number($('stepNum').value) || 1, 1, 20);
+    cfg.step = v;
+    $('stepNum').value = v;
+    saveCfg();
+    renderPrecHint();
+  });
+
+  $('chkTorque').addEventListener('change', () => {
+    if (!link.connected) { $('chkTorque').checked = false; return; }
+    if ($('chkTorque').checked) { ensureTorque(); } else { send('E 0'); }
+  });
+
+  document.querySelectorAll('.seg button').forEach(b => {
+    b.onclick = () => {
+      const prev = side;
+      side = b.dataset.side;
+      document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('active', x === b));
+      $('sideBadge').textContent = 'lado ' + (side === 'R' ? 'derecho' : 'izquierdo');
+      if (side !== prev && data.zero.pos != null && !data.sides[side].deadbands.length && !data.sides[side].travel) {
+        toast('Lado ' + (side === 'R' ? 'derecho' : 'izquierdo') + ': pulsa Centrar para partir del cero antes de medir.');
+      }
+      renderData();
+    };
+  });
+
+  $('btnCsv').onclick = () => {
+    const rows = tableRows();
+    if (!rows.length) { toast('No hay medidas que exportar', true); return; }
+    const head = '#;Lado;Punto;SCS;Delta_u;Servo_deg;Rueda_deg;R_mm;Nota';
+    const lines = rows.map(r => [r.seq, r.sd, r.name.replace(/;/g, ','), r.pos,
+      r.u == null ? '' : r.u.toFixed(1), r.servo == null ? '' : r.servo.toFixed(3),
+      r.wheel == null ? '' : r.wheel.toFixed(3), r.R == null ? '' : r.R.toFixed(1),
+      r.note.replace(/;/g, ',')].join(';'));
+    const blob = new Blob(['\ufeff' + [head].concat(lines).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'medidas_direccion_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  /* Resumen legible + tabla + bloque Kconfig: es lo que se lleva al firmware de mision. */
+  function buildExportText() {
+    const z = data.zero.pos;
+    const now = new Date();
+    const stamp = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()) + ' ' +
+      pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+    const L = [];
+    L.push('AutoNex - banco de direccion (SCS0009)');
+    L.push('Fecha: ' + stamp);
+    L.push('Coche en el piso. 1 unidad SCS = 0,3516 grados de servo.');
+    L.push('Zona muerta interna del servo: 4 unidades (medida en banco).');
+    L.push('');
+    L.push('CERO (ruedas centradas): ' + (z == null ? 'SIN MEDIR' : z));
+    L.push('');
+    for (const sd of ['R', 'L']) {
+      const a = summaryFor(sd);
+      const db0 = a.db0, db1 = a.db1, tr = a.tr;
+      L.push(sd === 'R' ? 'DERECHA' : 'IZQUIERDA');
+      if (db0) L.push('  desfase de salida : ' + db0.a + ' -> ' + db0.b + '  (' + Math.abs(db0.b - db0.a) + ' u = ' + fmt(Math.abs(db0.b - db0.a) * U2DEG, 2) + ' grados servo)');
+      if (tr) L.push('  inicio de rueda   : ' + tr.a);
+      if (tr) L.push('  tope de rueda     : ' + tr.b + '  (carrera ' + Math.abs(tr.b - tr.a) + ' u = ' + fmt(Math.abs(tr.b - tr.a) * U2DEG, 2) + ' grados servo -> ' + a.maxDeg.toFixed(1) + ' grados rueda)');
+      if (db1) L.push('  desfase de regreso: ' + db1.a + ' -> ' + db1.b + '  (' + Math.abs(db1.b - db1.a) + ' u = ' + fmt(Math.abs(db1.b - db1.a) * U2DEG, 2) + ' grados servo)');
+      L.push('  juego total       : ' + a.total + ' u = ' + fmt(a.total * U2DEG, 2) + ' grados servo');
+      if (a.Rtop != null) L.push('  radio al tope     : ' + Math.round(a.Rtop) + ' mm');
+      L.push('');
+    }
+    const warns = measurementWarnings();
+    if (warns.length) {
+      L.push('REVISAR');
+      for (const w of warns) L.push('  ! ' + w);
+      L.push('');
+    }
+    L.push('TABLA');
+    L.push('Lado;Punto;SCS;Delta_u;Servo_deg;Rueda_deg;R_mm;Nota');
+    for (const r of tableRows()) {
+      L.push([r.sd, r.name, r.pos, r.u == null ? '' : r.u.toFixed(0),
+        r.servo == null ? '' : r.servo.toFixed(3),
+        r.wheel == null ? '' : r.wheel.toFixed(3),
+        r.R == null ? '' : r.R.toFixed(0), r.note].join(';'));
+    }
+    L.push('');
+    L.push('PARA EL FIRMWARE DE MISION (Kconfig.projbuild)');
+    const leftTope = data.sides.L.travel ? data.sides.L.travel.b : null;
+    const rightTope = data.sides.R.travel ? data.sides.R.travel.b : null;
+    L.push('# posicion SCS con las ruedas rectas y topes medidos');
+    L.push('CONFIG_WRO_SERVO_CENTER_POS=' + (z == null ? -1 : z));
+    L.push('CONFIG_WRO_SERVO_LEFT_POS=' + (leftTope == null ? -1 : leftTope));
+    L.push('CONFIG_WRO_SERVO_RIGHT_POS=' + (rightTope == null ? -1 : rightTope));
+    L.push('CONFIG_WRO_SERVO_LEFT_DEG=' + Math.round(cfg.maxDegL));
+    L.push('CONFIG_WRO_SERVO_RIGHT_DEG=' + Math.round(cfg.maxDegR));
+    if (leftTope == null) L.push('# ojo: falta medir el lado izquierdo (LEFT_POS queda en -1)');
+    if (rightTope == null) L.push('# ojo: falta medir el lado derecho (RIGHT_POS queda en -1)');
+    L.push('');
+    L.push('# El firmware actual mapea los grados de forma lineal y no compensa');
+    L.push('# la zona muerta del servo (4 u) ni el desfase mecanico medido.');
+    return L.join('\n');
+  }
+
+  function openExport() {
+    $('expText').value = buildExportText();
+    $('exportModal').hidden = false;
+    $('expText').focus();
+    $('expText').setSelectionRange(0, 0);
+    $('expText').scrollTop = 0;
+  }
+  $('btnExport').onclick = openExport;
+  $('expClose').onclick = () => { $('exportModal').hidden = true; };
+  $('exportModal').addEventListener('click', e => { if (e.target === $('exportModal')) $('exportModal').hidden = true; });
+  $('expText').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); $('exportModal').hidden = true; }
+  });
+  $('expCopy').onclick = async () => {
+    const t = $('expText');
+    try {
+      await navigator.clipboard.writeText(t.value);
+      toast('Medidas copiadas al portapapeles');
+    } catch (e) {
+      t.select();
+      try { document.execCommand('copy'); toast('Medidas copiadas'); }
+      catch (e2) { toast('No se pudo copiar: selecciona el texto y copia a mano', true); }
+    }
+  };
+  $('expDownload').onclick = () => {
+    const now = new Date();
+    const name = 'direccion_' + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + '_' +
+      pad2(now.getHours()) + pad2(now.getMinutes()) + '.txt';
+    const blob = new Blob([$('expText').value], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Descargando ' + name);
+  };
+
+  let resetTimer = 0;
+
+  function resetAll() {
+    stopPlay(true);
+    data = emptyData();
+    saveData();
+    for (const k of ['desfase', 'posicion']) {
+      cap[k].armed = false;
+      cap[k].a = null;
+      setCapState(k, null, 'listo');
+    }
+    side = 'R';
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('active', x.dataset.side === 'R'));
+    $('sideBadge').textContent = 'lado derecho';
+    renderData();
+    toast('Datos borrados. Centra las ruedas, pulsa Zero y empieza de nuevo. Los ajustes se conservan.');
+  }
+
+  $('btnReset').onclick = () => {
+    const b = $('btnReset');
+    if (!resetTimer) {
+      b.textContent = '¿Seguro? Pulsa otra vez';
+      b.classList.add('armed');
+      resetTimer = setTimeout(() => {
+        resetTimer = 0;
+        b.textContent = 'Empezar de cero';
+        b.classList.remove('armed');
+      }, 10000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetTimer = 0;
+    b.textContent = 'Empezar de cero';
+    b.classList.remove('armed');
+    resetAll();
+  };
+
+  /* ==========================================================================================
+   * Lectura en vivo y bucle de dibujo
+   * ========================================================================================== */
+  function renderLive() {
+    const pos = state.pos;
+    const z = data.zero.pos;
+    $('roPos').textContent = pos >= 0 ? pos : '—';
+    const u = (pos >= 0 && z != null) ? pos - z : null;
+    $('roServo').textContent = u == null ? '—' : sgn(u * U2DEG, 2) + '°';
+    $('roServoU').textContent = u == null ? 'sin cero' : sgn(u, 0) + ' u';
+    const wd = (pos >= 0 && z != null) ? wheelDegNow(pos) : null;
+    $('roWheel').textContent = wd == null ? '—' : sgn(wd, 1) + '°';
+    const tr = hasTravel(pos >= 0 && z != null && pos < z ? 'L' : 'R');
+    $('roWheelU').innerHTML = wd == null ? 'sin cero' : (tr ? 'medido' : '<span class="flag">estimado</span>');
+    const R = turnRadius(wd);
+    $('roRadius').textContent = R == null ? '—' : Math.round(R);
+    $('chkTorque').checked = !!state.torque;
+    $('btnPlay').textContent = play.on ? '▶ Reproduciendo' : '▶ Play';
+    if (play.on) updateSpeedText();
+  }
+
+  function frame(ts) {
+    const dt = lastFrame ? Math.min(0.1, (ts - lastFrame) / 1000) : 0.016;
+    lastFrame = ts;
+    drawCar(dt);
+    drawRuler();
+    if (ts - lastText > 90) { lastText = ts; renderLive(); }
+    requestAnimationFrame(frame);
+  }
+
+  /* ==========================================================================================
+   * Teclado
+   * ========================================================================================== */
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); nudge(1); }
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!$('exportModal').hidden) $('exportModal').hidden = true;
+      else cancelCaptures();
+    }
+    else if (e.key === ' ') { e.preventDefault(); play.on ? stopPlay(false) : startPlay(); }
+  });
+
+  /* ==========================================================================================
+   * Arranque
+   * ========================================================================================== */
+  bindCfg();
+  $('stepNum').value = cfg.step;
+  $('speedRng').value = cfg.speedPct;
+  updateSpeedText();
+  renderData();
+  requestAnimationFrame(frame);
+
+  window.addEventListener('beforeunload', () => { if (link.connected) send('X'); });
+})();
+</script>
+</body>
+</html>
