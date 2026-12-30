@@ -1,5 +1,14 @@
 # AutoNex electronics
 
+> **Project completed · WRO 2026.** The assembled vehicle and its wiring are documented below and in the [closing gallery](WRO_2026.md). The technical descriptions and open measurements that follow are the development record; the new photos are not a wiring schematic or proof that every listed test passed.
+
+## Physical integration · project closure
+
+<img src="../v-photos/wro-2026/electronics-integration.jpg" alt="AutoNex electronics and wiring during integration" width="460">
+<img src="../v-photos/wro-2026/assembled-vehicle.jpg" alt="The assembled AutoNex vehicle" width="460">
+
+The workshop photographs show the physical electronics integration and assembled vehicle. Do not infer hidden connections, pin assignments or supply voltages from a photo. The [track-driving clip](../video/wro-2026/track-driving.mp4) records the car in motion, not an electrical load or reliability test. [All photos and videos / Todas las fotos y videos](WRO_2026.md).
+
 This document describes the vehicle's electrical installation: the selected components, the
 power distribution, the signal wiring and the bring-up procedure. Its purpose is that any
 team member can identify a conductor, know what it does and anticipate the consequences of

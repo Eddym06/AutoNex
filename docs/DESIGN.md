@@ -2,23 +2,31 @@
 
 **WRO 2026 · Future Engineers · Self-Driving Cars**  
 **Owner:** Sebastian — Mechanical & Design Engineer  
-**Status:** v2 designed and documented; **not yet tested on the track**  
-**Last updated:** 12 November 2026  
+**Status:** WRO 2026 project completed; physical build and track-driving media archived.<br>
+**Last updated:** 29 December 2026 (project closure and media).<br>
 **Related:** [README](../README.md) · [Electronics](ELECTRONICS.md) · [Ackermann notes](../ACKERMANN.md)
 
 > [!IMPORTANT]
-> This page separates **measured** values from **CAD** values and **pending** work. The v2 chassis has not been driven. The car has not been weighed, its centre of gravity has not been measured, and the steering angles have not been measured at the road wheels. Anything marked `[CAD]` or `[calculated]` is a design value, not a test result.
+> This page separates **measured** values from **CAD** values and **pending** work. The project reached a physical build and track driving; see the [closing gallery](WRO_2026.md). The technical test plans and pending tags below preserve the development record, not a current construction checklist. The supplied media does not add mass, centre-of-gravity or road-wheel-angle measurements. Anything marked `[CAD]` or `[calculated]` remains a design value, not a test result.
 
 ## In two minutes
 
 - AutoNex is a rear-wheel-drive car with **Ackermann front steering**. The v2 chassis is **260 × 120 × 45.65 mm** in CAD and **260 × 130 × ~80 mm** assembled, with a **163 mm wheelbase** and **34 mm** of ground clearance.
 - The first chassis (v1) was tested and failed because the **rear axle had no bearings and the car slipped**. v2 adds **10 × 15 × 4 bearings** and a **mechanical bevel-gear differential**.
 - The chassis is **PETG printed in 3D**: 4 mm base, 3 mm walls in the motor cradle. It is light and quick to iterate, but the mass has **not been weighed** and the centre of gravity has **not been measured**.
-- The car is **designed, not validated**. There is no numerical comparison between v1 and v2 because v2 has not run and neither version was measured.
-- The next milestone is a **measurement pass**: mass, CG, wheelbase, track width, wheel diameter, road-wheel angles, turning radius, gear ratio, servo and LiDAR models. Those values then go into the firmware configuration.
+- The project reached the **printed, assembled and driven car**. The closing media does not provide a controlled numerical comparison between chassis revisions.
+- The development measurement checklist is retained below as a record of what was known and what was not documented at closure, rather than a promise of future work.
 
 ![AutoNex v2, dimetric CAD view](assets/vehicle/dimetric.jpg)
 *AutoNex v2 in SolidWorks. The rear axle carries the motor, the gear train and the differential; the front axle carries the steering.*
+
+### Physical manufacturing and assembly · WRO 2026
+
+| 3D printing | Printed chassis | Rolling chassis |
+|---|---|---|
+| ![Chassis on the printer](assets/manufacturing/wro-2026/chassis-on-printer.jpg) | ![Printed chassis on the workbench](assets/manufacturing/wro-2026/printed-chassis.jpg) | ![Chassis and wheels during assembly](assets/manufacturing/wro-2026/rolling-chassis.jpg) |
+
+The photos document fabrication and assembly of the real parts. The [manual differential-check video](../video/wro-2026/differential-check.mp4) shows the wheels and exposed drivetrain being checked; it is not a calibrated gear-ratio or load test. See the [full experience gallery](WRO_2026.md) for the assembled car and track clip.
 
 **Status tags used in this document**
 
@@ -443,7 +451,7 @@ Quantities, purchased-part numbers and fastener lengths are not stored in the CA
 
 **What happened in v1.** The car ran, but the rear end slipped and derailed. The rear axle had no bearings to support it, and there was no differential. The motor was a yellow DC unit with a shaft on each side. The v1 manual documents 8 parts and 1 assembly, but its assembly has the steering and the `nuevo chasis` suppressed, so the steering geometry of v1 is not documented.
 
-**What changed in v2.** The chassis was redesigned around a single JGB37-520 motor with an encoder, a bearing-supported rear axle and a bevel-gear differential. The v2 manual documents 24 parts + 2 assemblies. The car is **designed and documented but not run**.
+**What changed in v2.** The chassis was redesigned around a single JGB37-520 motor with an encoder, a bearing-supported rear axle and a bevel-gear differential. The v2 manual documents 24 parts + 2 assemblies. The project subsequently reached the physical build and track driving shown in the [closing media](WRO_2026.md); the quantitative test tables retain their documented scope.
 
 **What is missing from the comparison.** There are no measurements of mass, centre of gravity, stiffness, torsion, slip, wheel angle or turning radius for either version. The v1 CAD mass is invalid because no material was assigned. There is therefore **no numerical comparison** between v1 and v2: the improvement is a design change, not a measured result.
 
@@ -482,7 +490,7 @@ The firmware already has a vehicle model. These are the mechanical values it use
 
 | Priority | Issue | Impact | Closure criterion |
 |---|---|---|---|
-| **P0** | v2 has not been tested | No evidence that the traction fix works | Full track test: map, three laps, parking |
+| **P0** | No complete-mission validation established by the closing media | A short driving clip does not quantify the traction fix | Full track test: map, three laps, parking |
 | **P0** | Mass and CG not measured | 1.5 kg limit and handling model are unverified | Scale and CG measurement recorded |
 | **P0** | Road-wheel angles and turning radius not measured | Steering limit and parking are guesses | Left/right angles and floor radius recorded |
 | Done | Wheelbase 184.5 → 163 mm in firmware | Parking not yet re-validated on the car | Parking tested on the car |
@@ -531,9 +539,9 @@ The firmware already has a vehicle model. These are the mechanical values it use
 
 The v2 chassis is a direct answer to the v1 traction failure: a bearing-supported rear axle and a mechanical differential inside a compact PETG structure. It is a sensible design direction, and it is documented well enough to build.
 
-It is **not validated**. The car has not been weighed, the centre of gravity is unknown, the road-wheel angles have not been measured, and the wheelbase in the firmware is 21.5 mm longer than the real one. The servo and LiDAR models are still unresolved between the CAD, the electronics document and the firmware. Those are not details: they decide whether the car steers, stops and parks where the planner expects.
+The **WRO 2026 project is completed**, with photographs of manufacturing and assembly, a manual differential check and a track-driving clip. This closes the project experience without claiming that every model parameter or full-mission test was validated. Missing measurements and development-stage assumptions remain identified in the technical record; photos do not establish mass, centre of gravity or steering calibration.
 
-The next step is a measurement pass, not another CAD revision. Once the numbers are in the firmware and the car has run three laps, the design can be judged on results instead of intentions.
+The [WRO 2026 gallery](WRO_2026.md) connects the CAD work to the physical car. The test plan above remains useful for anyone who continues or reproduces the design; it is not an unfinished-delivery commitment by the team.
 
 ---
 

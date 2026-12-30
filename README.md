@@ -2,7 +2,7 @@
 
 <img src="t-photos/TeamLogo.webp" alt="Team AutoNex (RDX), Instituto Tecnológico de Las Américas" width="470">
 
-<sub>Team AutoNex (RDX) · Instituto Tecnológico de Las Américas · 14 November 2026</sub>
+<sub>Team AutoNex (RDX) · Instituto Tecnológico de Las Américas · WRO 2026 · Project completed</sub>
 
 # AutoNex
 
@@ -15,7 +15,7 @@
 ![MCU](https://img.shields.io/badge/Main%20MCU-ESP32--P4-E7352C?style=flat-square)
 ![Vision](https://img.shields.io/badge/Vision-ESP32--S3-E7352C?style=flat-square)
 ![Language](https://img.shields.io/badge/Firmware-C99-555?style=flat-square)
-![Status](https://img.shields.io/badge/Validated-in%20simulation-orange?style=flat-square)
+![Status](https://img.shields.io/badge/Project-completed-success?style=flat-square)
 
 <img src="docs/assets/round.svg" alt="Animation of a simulated round: lap 1 maps the field at 34 cm/s, laps 2 and 3 follow the optimised line up to 150 cm/s, then the car parks" width="900">
 
@@ -23,7 +23,15 @@
 
 </div>
 
-The software is finished and tested in simulation. The full mission, the parking manoeuvre and the motor control give repeatable results: 24 of 24 rounds with 62 points and no contacts. The physical car is another story. The v2 chassis exists in CAD and has not been printed yet, so the car has not driven. Throughout this document, every figure states where it comes from: measured, CAD or assumed.
+**AutoNex's WRO 2026 project is complete.** We went from CAD and simulation to a printed chassis, an assembled vehicle and driving on a real track. This repository records our first WRO experience: design, manufacturing, electronics, software and teamwork. See the [photos, videos and project retrospective](docs/WRO_2026.md).
+
+<div align="center">
+<img src="v-photos/wro-2026/assembled-vehicle.jpg" alt="The assembled AutoNex vehicle in the workshop" width="380">
+<img src="docs/assets/competition/wro-2026/track-and-vehicle.jpg" alt="AutoNex on the track at the event" width="470">
+<br><sub>The physical car and the track: from the workshop to WRO 2026.</sub>
+</div>
+
+The 24 of 24 rounds with 62 points and no contacts reported below are **simulation results**, not official competition scores. The new media shows the physical build and track driving; it does not establish a final ranking or a completed autonomous parking mission. Technical measurements and earlier open items are retained as development history, not as a promise of further work.
 
 ---
 
@@ -42,7 +50,7 @@ The software is finished and tested in simulation. The full mission, the parking
 11. [Repository guide](#11-repository-guide)
 12. [Build and run](#12-build-and-run)
 13. [Rule compliance](#13-rule-compliance)
-14. [What comes next](#14-what-comes-next)
+14. [Project completed: our experience](#14-project-completed-our-experience)
 15. [Credits](#15-credits)
 
 ---
@@ -65,7 +73,7 @@ If something goes wrong (it loses its pose, the path is blocked, an unexpected o
 | Institution | Instituto Tecnológico de Las Américas (ITLA), Boca Chica, Santo Domingo, Dominican Republic |
 | Category | WRO 2026 · Future Engineers · Self-Driving Cars |
 | Vehicle | Ackermann steering with a servo, rear-wheel drive, mechanical differential, two ESP32 |
-| Status | Software validated in simulation, hardware under construction |
+| Status | Project completed; physical build and track-driving media archived |
 | Repository | [github.com/Eddym06/AutoNex](https://github.com/Eddym06/AutoNex) |
 
 ---
@@ -78,7 +86,7 @@ Because the track changes, recording a trajectory is useless. The car has to rea
 
 We decided to simulate before soldering. The track changed every round and the chassis was not ready, so we built a simulator that runs the same C firmware compiled to WebAssembly, with LiDAR, synthetic vision, IMU, noise and latency. There we closed the mission logic and found errors that would have cost us an afternoon each in the workshop.
 
-That has a limit worth stating: until the car drives, everything is simulation. Grip, weight distribution, servo delay and motor speed are values we set by hand, not measurements.
+Simulation had a limit worth stating: driving the real car did not automatically validate every model parameter. Grip, weight distribution and servo delay remain assumptions wherever no measurement is recorded.
 
 ### 2.1 The surprise rule
 
@@ -114,6 +122,11 @@ Rafael Vargas joins us as coach. His support is more logistical than technical.
 
 This is our first WRO.
 
+<div align="center">
+<img src="t-photos/wro-2026/team-at-event.jpg" alt="AutoNex team members at the WRO event" width="420">
+<br><sub>A moment from our WRO 2026 experience. More in the <a href="docs/WRO_2026.md">project gallery</a>.</sub>
+</div>
+
 ---
 
 ## 4. The vehicle
@@ -138,7 +151,7 @@ This is our first WRO.
 | Actuators | SCS0009 bus servo, JGB37-520 motor at 800 rpm with encoder, DRV8871 H-bridge | Datasheet |
 | Power | 7 V 5200 mAh battery, 5 V buck converter (logic/sensors) and 12.3 V DC-DC boost converter (motor) | Datasheet |
 
-Three figures are missing that can only be taken with the car assembled: mass, centre of gravity and track width. We will fill them in when the chassis is printed. Until they exist, any track number would be a guess.
+The car was printed and assembled. Mass, centre of gravity and track width are not documented in this summary; photographs cannot supply those measurements.
 
 ### 4.2 The six views
 
@@ -159,7 +172,7 @@ Three figures are missing that can only be taken with the car assembled: mass, c
 </table>
 </div>
 
-These images are renders of the complete CAD assembly, not photographs of the assembled car. They are here to show the geometry and the packaging. As soon as the chassis is assembled we will replace them with real photographs, keeping the same file names.
+These six images remain CAD renders, clearly identified as such. The real assembled car appears above and in the [physical-build gallery](docs/WRO_2026.md#2-integration--integración). The new workshop photographs do not cover all six prescribed views, so they do not replace these labelled renders.
 
 <div align="center">
 <img src="docs/assets/vehicle/dimetric.jpg" alt="Isometric view of the v2 CAD assembly" width="700">
@@ -228,13 +241,19 @@ The first version did not fail on paper. It failed on the track: it slipped and 
 | Servo angle | 70° programmed | 62° programmed |
 | Chassis (CAD) | 300 × 38 × 150 mm | 260 × 120 × 45.65 mm |
 | Mass | Not weighed | Not weighed |
-| Tested? | Yes, rear-slip failure | No |
+| Development-stage test record | Yes, rear-slip failure | No quantified comparison recorded; see the closing build and track media |
 
 Between v1 and v2 there was an intermediate step: the JGB37-520 with a 1:1 two-gear transmission. The axle took the same force and the slip stayed the same. That is what pushed us to the differential and the bearings.
 
 There is no numerical comparison between v1 and v2 because we did not measure weight, stiffness, torsion, slip or wheel angles. The improvement is in the design, not in measured results.
 
 ### 5.2 Chassis and manufacturing
+
+| Printed chassis | Assembly with wheels |
+|---|---|
+| <img src="docs/assets/manufacturing/wro-2026/printed-chassis.jpg" alt="The physical printed chassis" width="280"> | <img src="docs/assets/manufacturing/wro-2026/rolling-chassis.jpg" alt="Chassis with wheels during assembly" width="280"> |
+
+Physical manufacturing photos from the completed project. [More manufacturing details](docs/DESIGN.md#physical-manufacturing-and-assembly--wro-2026).
 
 The v2 chassis is a printed structure of 260 × 120 × 45.65 mm, with a 4 mm base and 3 mm walls in the motor cradle. There is no folded sheet, laser cutting or drilling: the only processes are printing and assembly.
 
@@ -322,6 +341,10 @@ A `Servo-MG90S.SLDPRT` was left in `Electronic part` and no longer matches the c
 ---
 
 ## 6. Electronics
+
+<img src="v-photos/wro-2026/electronics-integration.jpg" alt="Wiring and electronics integration in the physical AutoNex car" width="420">
+
+Physical integration during the project. The [electronics document](docs/ELECTRONICS.md#physical-integration--project-closure) includes this workshop record alongside the technical descriptions.
 
 ### 6.1 Blocks
 
@@ -668,11 +691,13 @@ The 16 November measurements changed two things. First, the C on the P4 runs abo
 
 Three things have been measured on real hardware. The camera on the S3 runs at 71.4 fps for 120 s with no bad tables. The motor turns at 844 rpm with no load at 12.0 V, which is why the documentation uses 800 rpm. The P4 was timed with the real firmware: the controller scan, the Intelligent Trajectory plan and the parking A* all have real numbers now, and the memory and pin map were checked against the board.
 
-The motors, encoders, LiDAR, IMU, servo and the flash map save are integrated in the firmware but have not been tested on the car. The power electronics is documented and being assembled, with final measurements pending. The VL53L0X is bought and its use is defined, but it is not wired or in the firmware yet.
+The final media now records the physical build, the integrated electronics and driving on the event track. The [26-second track clip](video/wro-2026/track-driving.mp4) and [17-second manual differential check](video/wro-2026/differential-check.mp4) document those activities, not calibrated performance figures or a complete official mission. Earlier subsystem notes and bench measurements remain in the repository with their original scope.
 
-The v1 chassis was tested and failed because of rear slip. The v2 is still untested, unweighed and without a measured centre of gravity or real angle.
+The v1 chassis was tested and failed because of rear slip. The project progressed to the printed and assembled vehicle shown in the [manufacturing and integration photos](docs/WRO_2026.md). No new mass, centre-of-gravity or road-wheel-angle measurement is inferred from those images.
 
-### 9.3 Risks when moving to the real car
+### 9.3 Simulation-to-hardware limits recorded during development
+
+The following table preserves the development-stage validation concerns. It is not a current build-status checklist; the closing media does not independently resolve each measurement or subsystem test.
 
 | Risk | Why |
 |---|---|
@@ -738,8 +763,8 @@ AutoNex/
 ├── docs/                # design, electronics, logbook and README assets
 ├── CAD_File/            # SolidWorks parts and assemblies
 ├── t-photos/            # team photos
-├── v-photos/            # vehicle photos, six views
-├── video/               # competition video links
+├── v-photos/            # six CAD views and real vehicle photos in wro-2026/
+├── video/               # video index and original WRO 2026 clips
 └── ARQUITECTURA.md · ESTADO.md · ACKERMANN.md · PENDIENTES_PARQUEO.md · MEDIDAS_HARDWARE_P4.md
 ```
 
@@ -749,6 +774,7 @@ Each subsystem is documented by the engineer who built it.
 
 | Document | What it covers |
 |---|---|
+| [`docs/WRO_2026.md`](docs/WRO_2026.md) | Completed project: manufacturing, vehicle, track, team and videos |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Chassis, Ackermann geometry, mass budget, CAD and manufacturing |
 | [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Power, wiring, sensors, motor driver, bring-up |
 | [`ARQUITECTURA.md`](ARQUITECTURA.md) | Software architecture: sensors, state, decision and motors |
@@ -821,13 +847,31 @@ $env:WASI_SDK_PATH = "C:\path\to\wasi-sdk"   # or use -Download to fetch it into
 | Vehicle photos, six views | [`v-photos/`](v-photos/) |
 | Competition video | [`video/video.md`](video/video.md) |
 
-The rules ask for video of both challenges. This documentation describes the autonomous driving of the Obstacle Challenge, which is the one that requires mapping a random track. The video will include both challenges once they are recorded.
+The [video index](video/video.md) now contains the two supplied original clips: track driving and a manual differential check. They record our experience, but do not establish that both complete official challenges were filmed or passed.
 
 ---
 
-## 14. What comes next
+## 14. Project completed: our experience
 
-### 14.1 Roadmap
+### 14.1 From the workshop to the track
+
+We finished AutoNex's WRO 2026 project. It was our first experience bringing mechanics, electronics and autonomous-driving software together in one physical car. Printing the chassis, assembling the drivetrain, routing the wiring and seeing the car move on the track made the project more than a simulation.
+
+| Manufacturing | On the track |
+|---|---|
+| <img src="docs/assets/manufacturing/wro-2026/chassis-on-printer.jpg" alt="AutoNex chassis on the 3D printer" width="300"> | <img src="docs/assets/competition/wro-2026/track-and-vehicle.jpg" alt="AutoNex and the event track" width="440"> |
+
+**Watch:** [Track driving · 26 s](video/wro-2026/track-driving.mp4) · [Manual differential check · 17 s](video/wro-2026/differential-check.mp4). **Explore:** [All seven photos, both videos and our experience](docs/WRO_2026.md).
+
+| Track-driving video | Differential-check video |
+|---|---|
+| [<img src="video/wro-2026/track-driving-preview.jpg" alt="Play the track-driving clip" width="230">](video/wro-2026/track-driving.mp4) | [<img src="video/wro-2026/differential-check-preview.jpg" alt="Play the manual differential-check clip" width="230">](video/wro-2026/differential-check.mp4) |
+
+What stays with us is the connection between the three areas: a mechanical change affects the control, wiring affects the reliability, and software has to work with the car that was actually built. We leave the code, CAD, measurements and media here as a record of that shared learning.
+
+#### Development roadmap retained for reference
+
+This was the development checklist, not a list of promised future deliverables. Completion of the project does not imply that every measurement below was recorded.
 
 1. Close mechanics: weights, real wheelbase, maximum angle and sensor mounting.
 2. Measure servo and motor: speed, delay and torque of the SCS0009; speed against PWM and current of the JGB37-520.
@@ -837,7 +881,9 @@ The rules ask for video of both challenges. This documentation describes the aut
 6. Wire the VL53L0X, set its mounting height and test detection of the 50 mm sign.
 7. Run a continuous three-minute test and adjust the final times.
 
-### 14.2 Measurements still pending
+### 14.2 Measurement record and remaining documentation gaps
+
+These entries retain their development-stage scope. Missing final measurements and official results are not filled in from photographs or short clips.
 
 | Figure | Why it matters |
 |---|---|
@@ -851,7 +897,7 @@ The rules ask for video of both challenges. This documentation describes the aut
 | Map accuracy at 34 cm/s | The map is the base of the Intelligent Trajectory and parking |
 | Plan time on the P4 | Today we only know the PC time, about 0.4 s |
 | Wheel price and supplier | The only budget line still without a cost |
-| Track times | They do not exist yet. Any number would be invented |
+| Official track times and scores | Not provided with the closing media; not inferred from clip length |
 | Height and detection range of the VL53L0X | The 50 mm sign only appears if the ToF is aimed at the right band |
 
 ---
@@ -869,6 +915,6 @@ We thank ITLA for the space, the tools and the support to take the project to WR
 
 <div align="center">
 
-**AutoNex** · built by the team, documented for the judges, proven in simulation.
+**AutoNex** · project completed · built, driven and documented as our WRO 2026 experience.
 
 </div>
